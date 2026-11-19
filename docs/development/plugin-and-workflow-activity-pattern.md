@@ -8,20 +8,20 @@ The repository prefers low-code. This pattern governs the code-based components 
 
 Read a migrated slice before writing a new one. The source is the reference; this guide does not duplicate it.
 
-| Shape | Entry point | Follow it through |
-| ----- | ----------- | ----------------- |
-| Plug-in, one step, no images | `Defra.Imports.Plugins.Itahc.FlagRecordOnWatchList` | `FlagRecordOnWatchListHandler` → `IWatchFlagCreator` → `WatchFlagQueries` |
-| Plug-in, several steps, images | `Defra.Imports.Plugins.ImportApplication.DetermineInspectionRequirement` | `DetermineInspectionRequirementHandler` → `IInspectionRequirementDeterminer` |
-| CWA | `Defra.Imports.Workflows.ImportApplication.InspectionPlaceOfOriginChange` | `InspectionPlaceOfOriginChangeHandler` → `IInspectionPlaceOfOriginChanger` |
+| Shape                          | Entry point                                                               | Follow it through                                                            |
+| ------------------------------ | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Plug-in, one step, no images   | `Defra.Imports.Plugins.Itahc.FlagRecordOnWatchList`                       | `FlagRecordOnWatchListHandler` → `IWatchFlagCreator` → `WatchFlagQueries`    |
+| Plug-in, several steps, images | `Defra.Imports.Plugins.ImportApplication.DetermineInspectionRequirement`  | `DetermineInspectionRequirementHandler` → `IInspectionRequirementDeterminer` |
+| CWA                            | `Defra.Imports.Workflows.ImportApplication.InspectionPlaceOfOriginChange` | `InspectionPlaceOfOriginChangeHandler` → `IInspectionPlaceOfOriginChanger`   |
 
 ## Layers
 
-| Project | Holds | Must not hold |
-| ------- | ----- | ------------- |
-| `Defra.Imports.Plugins`, `Defra.Imports.Workflows` (deployment heads) | Entry-point classes, their handlers, and the head's composition root. | Business rules or query construction. |
-| `Defra.Imports.Application` | Use-case services, business rules, `Constants`, `ReferenceData`, and shared registration methods. | Handlers, or any dependency on `IPluginExecutionContext`, `CodeActivityContext` or a plug-in class. |
-| `Defra.Imports.Dataverse` | Generated model (`Model`), query classes (`Queries`), narrow input types (`Projections`) and the extension methods that create them (`Extensions`). | Hand-written types in the generated `Model` namespace. |
-| `Defra.Imports.Infrastructure` | The container, host adapters, handler contracts, identity provider, logging and plug-in constants. | Anything specific to a business capability. |
+| Project                                                               | Holds                                                                                                                                               | Must not hold                                                                                       |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `Defra.Imports.Plugins`, `Defra.Imports.Workflows` (deployment heads) | Entry-point classes, their handlers, and the head's composition root.                                                                               | Business rules or query construction.                                                               |
+| `Defra.Imports.Application`                                           | Use-case services, business rules, `Constants`, `ReferenceData`, and shared registration methods.                                                   | Handlers, or any dependency on `IPluginExecutionContext`, `CodeActivityContext` or a plug-in class. |
+| `Defra.Imports.Dataverse`                                             | Generated model (`Model`), query classes (`Queries`), narrow input types (`Projections`) and the extension methods that create them (`Extensions`). | Hand-written types in the generated `Model` namespace.                                              |
+| `Defra.Imports.Infrastructure`                                        | The container, host adapters, handler contracts, identity provider, logging and plug-in constants.                                                  | Anything specific to a business capability.                                                         |
 
 ### Handlers
 
@@ -56,13 +56,13 @@ Read a migrated slice before writing a new one. The source is the reference; thi
 - Services and queries that both heads need are registered by one extension method per capability in `Application` (for example `InspectionRequirementRegistrations.AddInspectionRequirements`). Handlers and host-specific choices, such as the log writer, stay in each head's root.
 - The adapters lend the following to each execution scope. They are never disposed by the scope.
 
-  | Plug-in scope | Workflow scope |
-  | ------------- | -------------- |
-  | `IPluginExecutionContext`, `IPluginExecution` | `IWorkflowContext`, `CodeActivityContext`, the concrete activity |
-  | `IOrganizationService` (executing user) | `IOrganizationService` (executing user) |
-  | `IOrganizationServiceFactory`, `ITracingService` | `IOrganizationServiceFactory`, `ITracingService` |
-  | `IExecutionServiceProvider` | `IExecutionServiceProvider` |
-  | `ILogger`, only if Dataverse supplied one | |
+  | Plug-in scope                                    | Workflow scope                                                   |
+  | ------------------------------------------------ | ---------------------------------------------------------------- |
+  | `IPluginExecutionContext`, `IPluginExecution`    | `IWorkflowContext`, `CodeActivityContext`, the concrete activity |
+  | `IOrganizationService` (executing user)          | `IOrganizationService` (executing user)                          |
+  | `IOrganizationServiceFactory`, `ITracingService` | `IOrganizationServiceFactory`, `ITracingService`                 |
+  | `IExecutionServiceProvider`                      | `IExecutionServiceProvider`                                      |
+  | `ILogger`, only if Dataverse supplied one        |                                                                  |
 
 - `WorkflowActivityBase<THandler>` registers the activity under its concrete type, so a handler must request that exact type, not `CodeActivity`.
 - Never store a handler, scope, context, service or execution value on a root, a plug-in or an activity. Plug-in and activity instances are cached and invoked concurrently.
@@ -101,7 +101,7 @@ Both adapters apply the same order of precedence:
 
 Migrate one use case at a time, moving its handler, application logic and Dataverse dependencies together. Do not migrate a legacy class only to complete the structure.
 
-1. Characterise the existing behaviour with tests first: success and failure paths, changes to the `Target`, outputs, and the order and timing of reads and writes.
+1. Characterise the existing behaviour with tests first: success and failure paths, changes to the `Target`, outputs, and the order and timing of reads and writes. Write these tests through the entry point, so that the same tests run before and after the migration, confirm that they pass against the legacy code, and commit them separately. The [migration plan](../../architecture/plugin-workflow-migration-log.md) sets out the detail.
 2. Keep the entry point's identity: class name, namespace, assembly, step registration (message, stage, mode, execution order, filtering attributes, images, impersonation) and activity argument names, types and defaults. No step is re-registered and no workflow is reconfigured.
 3. Preserve observable behaviour:
    - what is written, when, and by which identity;
@@ -127,6 +127,7 @@ Test support is in `tests\Defra.Imports.UnitTests\Support`.
 - `PluginRuntime` simulates the services Dataverse supplies to one plug-in execution. `ForStep(message, entity, stage, mode)` and `WithTarget(target)` describe the step that the handler checks.
 - Test a workflow handler through its activity and `WorkflowInvoker`, because a `CodeActivityContext` cannot be constructed. `WorkflowInvoker` wraps failures, so search the inner exceptions for the expected type.
 - A strict `IOrganizationService` mock is the simplest proof that an invalid invocation read and wrote nothing.
+- Tests are organised in four tiers (entry point, handler, application service and queries), each with one job. The [migration plan](../../architecture/plugin-workflow-migration-log.md) defines them under "Test tiers".
 
 Behaviour of the early-bound LINQ provider, established by unit tests against the SDK's client-side provider and not yet confirmed in a deployed environment:
 

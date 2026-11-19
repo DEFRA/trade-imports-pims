@@ -9,7 +9,7 @@
 Related documents:
 
 - [Plug-in and custom workflow activity pattern](../../docs/development/plugin-and-workflow-activity-pattern.md): the rules and steps for using the pattern.
-- [Plug-in and workflow migration log](../plugin-workflow-migration-log.md): what each migration changed, preserved and left for investigation.
+- [Plug-in and workflow migration plan and log](../plugin-workflow-migration-log.md): the work packages for the remaining components, and what each completed migration changed, preserved and left for investigation.
 
 ## Context
 
@@ -27,11 +27,11 @@ Adopt a small, owned dependency injection scaffold and a three-layer shared-sour
 
 1. **Three Shared Projects** are compiled into both deployment heads and `Container`:
 
-   | Project | Responsibility |
-   | ------- | -------------- |
+   | Project                        | Responsibility                                                                                                                                                                                |
+   | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
    | `Defra.Imports.Infrastructure` | The embedded `PluginContainer`, the host adapters `PluginBase<THandler>` and `WorkflowActivityBase<THandler>`, the handler contracts, the identity-aware service provider and shared logging. |
-   | `Defra.Imports.Application` | Targeted, use-case-shaped services and business rules, with `Constants` and `ReferenceData`. No handlers. |
-   | `Defra.Imports.Dataverse` | Generated early-bound types and `ImportsContext`, the context factory, query classes, and the projections that carry narrow inputs to application services. |
+   | `Defra.Imports.Application`    | Targeted, use-case-shaped services and business rules, with `Constants` and `ReferenceData`. No handlers.                                                                                     |
+   | `Defra.Imports.Dataverse`      | Generated early-bound types and `ImportsContext`, the context factory, query classes, and the projections that carry narrow inputs to application services.                                   |
 
    The legacy `Defra.Imports.Model` project is retired.
 
@@ -54,16 +54,16 @@ Adopt a small, owned dependency injection scaffold and a three-layer shared-sour
 
 ## Alternatives Considered
 
-| Option | Description | Why rejected |
-| ------ | ----------- | ------------ |
+| Option                                   | Description                                                                                           | Why rejected                                                                                                                                                                            |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Move the logic to declarative components | Replace the plug-ins and CWAs with workflows, actions or flows, in line with the low-code preference. | This is a refactoring of working legacy logic. Re-platforming it would risk runtime differences in transactions, timing and error behaviour, and is a separate decision per capability. |
-| Status quo | Keep manual construction in each plug-in. | Construction is duplicated across the plug-ins, nothing prevents per-execution state being captured in a static field, and the CWA base classes are inconsistent. |
-| Third-party container | Bundle a lightweight NuGet container. | Each deployed assembly must stay self-contained in the sandbox; a bundled package adds licensing, update and assembly-binding concerns for very little saved code. |
-| One composition root per plug-in | Each plug-in owns its registrations. | Duplicates registrations and invites drift without improving isolation, which the per-execution scope already provides. |
-| Task-returning handlers | Asynchronous handler contract bridged synchronously. | No asynchronous requirement exists and the platform does not support it. |
-| One handler abstraction for both hosts | CWAs reuse `PluginBase<THandler>`. | A CWA has no plug-in execution context or `ILogger`, so the adapter would have to fabricate them. |
-| Migrate everything at once | Move all legacy logic and entry points in one change. | Unnecessarily broad and high-risk. |
-| AI or agentic option | | Not relevant to internal composition plumbing. |
+| Status quo                               | Keep manual construction in each plug-in.                                                             | Construction is duplicated across the plug-ins, nothing prevents per-execution state being captured in a static field, and the CWA base classes are inconsistent.                       |
+| Third-party container                    | Bundle a lightweight NuGet container.                                                                 | Each deployed assembly must stay self-contained in the sandbox; a bundled package adds licensing, update and assembly-binding concerns for very little saved code.                      |
+| One composition root per plug-in         | Each plug-in owns its registrations.                                                                  | Duplicates registrations and invites drift without improving isolation, which the per-execution scope already provides.                                                                 |
+| Task-returning handlers                  | Asynchronous handler contract bridged synchronously.                                                  | No asynchronous requirement exists and the platform does not support it.                                                                                                                |
+| One handler abstraction for both hosts   | CWAs reuse `PluginBase<THandler>`.                                                                    | A CWA has no plug-in execution context or `ILogger`, so the adapter would have to fabricate them.                                                                                       |
+| Migrate everything at once               | Move all legacy logic and entry points in one change.                                                 | Unnecessarily broad and high-risk.                                                                                                                                                      |
+| AI or agentic option                     |                                                                                                       | Not relevant to internal composition plumbing.                                                                                                                                          |
 
 ## Consequences
 
@@ -76,23 +76,23 @@ Adopt a small, owned dependency injection scaffold and a three-layer shared-sour
 
 ### Non-functional considerations
 
-| Category | Assessment |
-| -------- | ---------- |
-| Security | The default service is the executing user. Other identities must be requested explicitly, and a CWA request for an identity its host cannot supply fails. No new roles or credentials. |
-| Performance | Scope creation and reflective resolution add per-execution overhead that has not been measured. |
-| Supportability | Failures are traced with the handler name. Resolution errors (missing registration, missing host service) are new to support staff. |
-| Maintainability | Improved: one composition and lifecycle path per host. |
+| Category        | Assessment                                                                                                                                                                             |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Security        | The default service is the executing user. Other identities must be requested explicitly, and a CWA request for an identity its host cannot supply fails. No new roles or credentials. |
+| Performance     | Scope creation and reflective resolution add per-execution overhead that has not been measured.                                                                                        |
+| Supportability  | Failures are traced with the handler name. Resolution errors (missing registration, missing host service) are new to support staff.                                                    |
+| Maintainability | Improved: one composition and lifecycle path per host.                                                                                                                                 |
 
 ### Risks
 
-| Risk | Likelihood | Impact | Mitigation |
-| ---- | ---------- | ------ | ---------- |
-| Migrated components behave differently in Dataverse from the unit tests (sandbox type resolution, images, write timing, transactions). | Medium | High | Deploy to an isolated environment and run the integration, specification and scenario suites before merging. |
-| Unit tests exercise `Container.dll`, not the code compiled into the Release assemblies. | Low | Medium | The same deployed-environment test run. |
-| A migration changes persistence timing, error contracts or output values. | Medium | High | Characterise before migrating; the pattern guide lists what must be preserved; behaviour changes need approval. |
-| The identity provider returns the wrong user, or a context is reused across identities. | Medium | High | No consumer exists yet; validate effective identity in Dataverse before the first one. |
-| A handler starts asynchronous or parallel work. | Low | High | Synchronous contract and review. |
-| A cached plug-in or activity retains per-execution state. | Low | High | Scope and services are local to the adapter's execution path; concurrent-use tests cover both adapters. |
+| Risk                                                                                                                                   | Likelihood | Impact | Mitigation                                                                                                      |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------ | --------------------------------------------------------------------------------------------------------------- |
+| Migrated components behave differently in Dataverse from the unit tests (sandbox type resolution, images, write timing, transactions). | Medium     | High   | Deploy to an isolated environment and run the integration, specification and scenario suites before merging.    |
+| Unit tests exercise `Container.dll`, not the code compiled into the Release assemblies.                                                | Low        | Medium | The same deployed-environment test run.                                                                         |
+| A migration changes persistence timing, error contracts or output values.                                                              | Medium     | High   | Characterise before migrating; the pattern guide lists what must be preserved; behaviour changes need approval. |
+| The identity provider returns the wrong user, or a context is reused across identities.                                                | Medium     | High   | No consumer exists yet; validate effective identity in Dataverse before the first one.                          |
+| A handler starts asynchronous or parallel work.                                                                                        | Low        | High   | Synchronous contract and review.                                                                                |
+| A cached plug-in or activity retains per-execution state.                                                                              | Low        | High   | Scope and services are local to the adapter's execution path; concurrent-use tests cover both adapters.         |
 
 ## Open Questions / Assumptions
 

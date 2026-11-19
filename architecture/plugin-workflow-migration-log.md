@@ -1,15 +1,292 @@
-# Plug-in and workflow migration log
+# Plug-in and workflow migration plan and log
 
-This log records each migration of an existing plug-in or custom workflow activity (CWA) to the pattern decided in [ADR 0001](adr/0001-plugin-workflow-di-scaffold.md) and described in the [pattern guide](../docs/development/plugin-and-workflow-activity-pattern.md). Each entry states what kept its identity, where the logic now lives, what behaviour was preserved or changed, and which suspected defects were left in place for a later decision.
+This document is the working plan for migrating the remaining plug-ins and custom workflow activities (CWAs) to the pattern decided in [ADR 0001](adr/0001-plugin-workflow-di-scaffold.md), and the record of the migrations already done. It is written so that an agent can pick up one work package and complete it without further context.
+
+- **Part 1** is the plan: what is left, what can run in parallel, and the procedure for each work package.
+- **Part 2** is the log: what each completed migration changed, preserved and left for investigation.
+
+Read the [pattern guide](../docs/development/plugin-and-workflow-activity-pattern.md) before starting a work package. It holds the rules; this document holds the work.
+
+## Status
+
+|                            | Migrated | Remaining |
+| -------------------------- | -------- | --------- |
+| Plug-ins                   | 6        | 11        |
+| Custom workflow activities | 2        | 15        |
+
+No migrated component has been validated in a live Dataverse environment.
+
+# Part 1: Plan
+
+## How the work packages were derived
+
+A work package is a set of entry points that must move together because they share legacy business logic. The grouping comes from a static analysis, on 2026-11-19, of the classes each unmigrated entry point reaches in `Defra.Imports.BusinessLogic` and `Defra.Imports.Repositories`.
+
+- **Shared business-logic classes** bind entry points into one work package.
+- **Shared legacy repositories or shared target classes** put work packages in the same lane, where they run in order.
+- **Generic plumbing** was ignored: the legacy base classes, `RepositoryFactory`, `CrmRepository`, extension methods, constants and logging. Every legacy component uses it, and it is retired last (WP-99).
+
+Limits of the analysis, stated so that they are not mistaken for facts:
+
+- It covers code dependencies only. It does not cover runtime interaction, such as two plug-ins registered on the same table whose order matters. Parallel here means "can be changed independently", not "can be validated in isolation".
+- Step and activity registrations in the solution metadata were not read. Each work package must read its own (procedure step 1).
+- The "likely reuse" notes are suggestions from class names and signatures. Confirm them by reading the code.
+
+## Parallel lanes
+
+Work packages in different lanes share no business logic, repository or target class, so they can be migrated at the same time. Within a lane, work packages run in the order shown.
+
+| Lane | Order                          | Work packages                                 | What ties the lane together                                            |
+| ---- | ------------------------------ | --------------------------------------------- | ---------------------------------------------------------------------- |
+| 0    | First, before lanes A, B and C | WP-00                                         | Prerequisite for every package that reads a configuration parameter.   |
+| A    | WP-01, then WP-02              | Autonumber activities; `RandomRiskAssessment` | `AutonumberRepository` and `AutonumberCounters`.                       |
+| B    | WP-03                          | Place of origin counters                      | `PlaceOfOriginRepository` and `PlaceOfOriginCounters`.                 |
+| C    | WP-04                          | Devolved office                               | `PopulateDevolvedOfficeBusinessLogic`.                                 |
+| D    | WP-05                          | Field mapping activities                      | `MapFieldsFromOneRecordToAnotherBusinessLogic` and the mapper classes. |
+| E    | WP-06                          | FetchXML activities                           | `FetchService` and `FetchTemplateParser`.                              |
+| F    | Any order, all independent     | WP-07 to WP-16                                | Nothing. Each is a single entry point with its own logic.              |
+| Z    | Last, after everything         | WP-99                                         | Retires the legacy plumbing.                                           |
+
+Lanes A, B and C depend on WP-00 only because each reads configuration parameters through `ConfigurationParameterRepository`. Lanes D, E and F do not, and can start immediately.
+
+The largest number of packages that can be in progress at once is fifteen: one each from lanes A to E, and all ten in lane F.
+
+### Files that every work package edits
+
+These files are shared by all packages, so parallel packages will conflict in them. The conflicts are additive, one line or one block each. Resolve them by keeping both sides.
+
+| File                                                                                                                                             | Why it is edited                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `src/pluginassemblies/Defra.Imports.Plugins/PluginCompositionRoot.cs`                                                                            | New plug-in handler and service registrations.                                                                         |
+| `src/pluginassemblies/Defra.Imports.Workflows/WorkflowCompositionRoot.cs`                                                                        | New workflow handler and service registrations.                                                                        |
+| `tests/Defra.Imports.UnitTests/Plugins/PluginCompositionRootTests.cs`, `tests/Defra.Imports.UnitTests/Workflows/WorkflowCompositionRootTests.cs` | A resolution test for each new handler.                                                                                |
+| `src/common/Defra.Imports.BusinessLogic/Defra.Imports.BusinessLogic.projitems`                                                                   | Lists files explicitly, so each deleted legacy class removes an entry.                                                 |
+| This document                                                                                                                                    | Status and the package's log entry. Each package edits only its own section and its own row, which keeps merges clean. |
+
+Rules for running packages in parallel:
+
+- Use one branch or worktree per work package. Do not run two packages in one working tree.
+- Integrate one package at a time, and build and test after each integration.
+- Do not delete a legacy repository while a package in another lane still uses it. The "Legacy repositories" table below says which package deletes each one.
+- Do not edit a class that another lane owns. If a package needs a change to a shared class that this plan does not anticipate, stop and raise it.
+
+### Legacy repositories
+
+| Repository                                                 | Used by             | Deleted by |
+| ---------------------------------------------------------- | ------------------- | ---------- |
+| `ConfigurationParameterRepository`                         | WP-02, WP-03, WP-04 | WP-99      |
+| `AutonumberRepository`                                     | WP-01, WP-02        | WP-02      |
+| `PlaceOfOriginRepository`                                  | WP-03               | WP-03      |
+| `PostcodeRegionRepository`                                 | WP-04               | WP-04      |
+| `ImportApplicationRepository`, `ImportRiskLevelRepository` | WP-02               | WP-02      |
+| `AnnotationsRepository`                                    | WP-07               | WP-07      |
+| `CrmRepository`, `RepositoryFactory` and their interfaces  | Most packages       | WP-99      |
+
+## Procedure for every work package
+
+Follow these steps in order. The pattern guide explains the rules behind them.
+
+1. **Read.** Read the entry points, every legacy class in the package, their tests, and the step or activity registration in `src/solutions/defra_Imports`. Read the reference implementation of the same shape named in the pattern guide.
+2. **Characterise.** Before changing any production code, make sure tests pin the current behaviour, run them against the legacy code and confirm that they pass.
+   - **Test through the entry point.** Drive a plug-in through `IPlugin.Execute` with `PluginRuntime`, and an activity through `WorkflowInvoker` with `WorkflowRuntime`. The entry point keeps its identity, so the same test runs before and after the migration. Tests on a legacy business-logic class do not count, because they are rewritten when that class is deleted.
+   - **Assert on what is observable:** the requests sent to `IOrganizationService` and their order, changes to the `Target`, activity outputs, and exceptions. Do not assert on internal classes.
+   - **Scale the depth to the risk.** Cover each branch that reads or writes and each failure path, then stop. A pass-through activity needs two or three tests; counters and risk logic need thorough coverage. Coverage figures are not the aim.
+   - **Reuse existing tests** where they already exercise the entry point, and add only what is missing.
+   - **Keep to the test tiers** set out below. The entry-point tier is the one written in this step.
+   - **Where entry points share logic,** write the full set of cases through one primary entry point and a short set through each of the others, as "Entry points that share logic" describes.
+   - **Commit these tests on their own** before the migration, so that the history shows them passing against the legacy code.
+3. **Migrate.** Create the handler beside the entry point, the application service, and any query class or projection. Register them. Keep the entry point's class name, namespace and arguments unchanged.
+4. **Preserve.** Do not change what is written, when, or under which identity. Do not fix suspected defects: mark each with a code comment and list it in the package's log entry. The characterisation tests from step 2 must pass with their assertions unchanged. Only the following may change in them, and each change must be listed in the log entry:
+   - **Mock set-up for reads.** A legacy `QueryExpression` read reaches the service as `RetrieveMultiple`; an early-bound LINQ query reaches it as `Execute(RetrieveMultipleRequest)`. The existing helpers in `tests\Defra.Imports.UnitTests\Support` (`ReturnsRecords`, `VerifyQueried`) answer the `Execute` shape only.
+   - **Failure expectations affected by the two accepted differences** in the ADR: the step-contract check, and `PluginBase<THandler>` wrapping exceptions that are not `InvalidPluginExecutionException`.
+5. **Delete.** Remove the legacy classes, their `.projitems` entries and their tests, once every active test case has been ported. Delete only what the "Legacy repositories" table assigns to this package.
+6. **Verify.** All three commands must succeed, and the touched files must add no analyser warnings:
+
+   ```powershell
+   dotnet build src\pluginassemblies\Defra.Imports.Plugins\Defra.Imports.Plugins.csproj --configuration Release
+   ```
+
+   ```powershell
+   dotnet build src\pluginassemblies\Defra.Imports.Workflows\Defra.Imports.Workflows.csproj --configuration Release
+   ```
+
+   ```powershell
+   dotnet test tests\Defra.Imports.UnitTests\Defra.Imports.UnitTests.csproj -p:Configuration=UnitTest
+   ```
+
+7. **Consolidate tests.** Only for a package whose entry points share logic (WP-04, WP-05 and WP-06): once step 6 passes, move the full set of cases from the primary entry point's tests to the application service's tests, as "Entry points that share logic" describes. Run step 6 again. Every other package skips this step and keeps its cases at the entry point.
+8. **Record.** Set the package's status in the table below, and add its entry to Part 2 using the headings of the existing entries: entry point identity, layers, deleted, behaviour preserved, step-contract validation, items for later investigation.
+9. **Commit.** Make the following commits per work package, in this order:
+   - `test: characterise <component>`, holding the step 2 tests only. It changes no production code, so it needs no solution version line.
+   - `refactor: migrate <component>`, holding the migration, with `+solutionVer(defra_Imports): patch` in the body. The step 2 tests must pass at this commit.
+   - `test: move <component> cases to service tests`, for step 7 only. It changes no production code, so it needs no solution version line.
+
+**Stop and ask** when any of the following is true:
+
+- Preserving behaviour is impossible within the pattern.
+- A registration in the solution metadata disagrees with what the code assumes.
+- The package needs to edit a class owned by another lane.
+- A change in behaviour, other than the step-contract check, would result.
+
+### Test tiers
+
+A migrated component has up to four tiers of tests. Each tier has one job, so that the same behaviour is not asserted several times. `FlagRecordOnWatchList` and `DetermineInspectionRequirement` show all four.
+
+| Tier                                                                                     | Drives                                                                                              | Its job                                                                                                                                                                   | Not its job                  | Written                                                                        |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------ |
+| Entry point (`Plugins\<Area>\<Name>Tests.cs`, `Workflows\<Area>\<Name>ActivityTests.cs`) | The real plug-in or activity, with the real composition root and a simulated `IOrganizationService` | Behaviour, in full: every read, write and failure path. This is the proof that behaviour was preserved. Entry points that share logic are the exception, described below. | Internal structure.          | Step 2, before the migration. Step-contract failure cases are added in step 3. |
+| Handler (`<Name>HandlerTests.cs`)                                                        | The handler, with its application service replaced                                                  | The step-contract check, and how the context, images or arguments are adapted and passed on.                                                                              | Business rules.              | Step 3.                                                                        |
+| Application service (`Application\<Domain>\<Service>Tests.cs`)                           | The service, with a simulated `IOrganizationService`                                                | For a single entry point: only the branches and edge cases that are awkward to reach through it. For shared logic: the full set of cases, once.                           | Repeating entry-point cases. | Step 3 where needed; step 7 for shared logic.                                  |
+| Queries (`Dataverse\Queries\<Name>QueriesTests.cs`)                                      | The query class                                                                                     | The table, filters, columns and ordering of each query sent, which entry-point tests do not pin well.                                                                     | Business rules.              | Step 3, for each new query.                                                    |
+
+#### Entry points that share logic
+
+Where several entry points run the same logic (WP-04, WP-05 and WP-06), the full set of cases is written once. It starts at one entry point, so that it can prove the migration, and ends in the application service's tests, beside the logic it covers.
+
+Before the migration (step 2):
+
+- **Read every caller first** and list what differs between them: the table, columns, lookups, images or arguments each passes to the shared logic.
+- **Choose one primary entry point** and write the full set of cases through it.
+- **Give each other entry point a short set:** one case for each difference on the list, one success case and one failure case. If the list of differences is long or uncertain, write the full set for that entry point too; do not assume that two callers behave alike.
+
+After the migration (step 7), once every step 2 test passes against the migrated code:
+
+- **Move the full set, one case for one case,** from the primary entry point's tests to the application service's tests. Keep the names and the assertions; only the arrangement changes, because the service is called directly.
+- **State the number of cases before and after** in the package's log entry, so that a reviewer can see that none was dropped.
+- **Leave every entry point, including the primary, with a short set:** its step-contract checks, one case for each difference, one success case and one failure case. These keep proving that the entry point is wired to the shared logic.
+- **Change no production code** in this step.
+
+Packages with a single entry point do not do this. Their cases stay at the entry point, where they do not depend on how the logic is divided internally.
+
+The components migrated before this rule (the two `FlagRecordOnWatchList` plug-ins, the two `AssociateWatchFlags` plug-ins and `DetermineInspectionRequirement`) already hold their full set of cases in the application service tests, which is the same end state.
+
+#### Other rules
+
+- When a legacy test on a business-logic class is deleted in step 5, move each of its cases to the tier whose job it is. Most belong at the entry point.
+- Where a component reads and writes several tables, prefer a small in-memory stand-in for Dataverse, as `InspectionDataverse` is for the inspection tests, to setting up each call on a mock.
+- `PluginTestBase` and `PluginRuntime` were written for migrated plug-ins. The legacy `Plugin` base requests its service with `Guid.Empty`, whereas `PluginRuntime` sets the factory up for the executing user's identifier. This has been read from the code, not run: expect to adjust the test support so that it can drive a legacy entry point, and make that adjustment once, in the first package that needs it.
+
+A work package is done when its steps are complete and its status is updated. It is not validated until it has run in a Dataverse environment, which is tracked separately in the ADR.
+
+## Work packages
+
+Status values: `Not started`, `In progress`, `Done (unit-tested)`.
+
+| ID    | Lane | Components                                                                                                                                                     | Type              | Depends on   | Status      |
+| ----- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------ | ----------- |
+| WP-00 | 0    | `ConfigurationParameterQueries` (new shared query class)                                                                                                       | Prerequisite      |              | Not started |
+| WP-01 | A    | `IncrementAutonumber`, `DecrementAutonumber`, `ResetAutonumber`                                                                                                | 3 CWAs            |              | Not started |
+| WP-02 | A    | `RandomRiskAssessment`                                                                                                                                         | 1 CWA             | WP-00, WP-01 | Not started |
+| WP-03 | B    | `ImporterNotificationCountManager`, `PrimaryITAHCCountManager`, `InspectionsSinceLastCheckCounterManager`, `DecrementPlaceOfOriginCounters`                    | 3 plug-ins, 1 CWA | WP-00        | Not started |
+| WP-04 | C    | `ImporterNotification.PopulateDevolvedOffice`, `Itahc.PopulateDevolvedOffice`                                                                                  | 2 plug-ins        | WP-00        | Not started |
+| WP-05 | D    | `MapFieldsFromItahcToImportRecord`, `MapFieldsFromNotificationToImportRecord`, `PopulateImportRecordFromITAHC`, `PopulateImportRecordFromImporterNotification` | 4 CWAs            |              | Not started |
+| WP-06 | E    | `PotentialRelatedImportRecordSearch`, `CountRecordsByFetchXml`                                                                                                 | 2 CWAs            |              | Not started |
+| WP-07 | F    | `CloneProcessesImportQuery`                                                                                                                                    | 1 plug-in         |              | Not started |
+| WP-08 | F    | `ImporterNotification.PopulateCountriesOfTransit`                                                                                                              | 1 plug-in         |              | Not started |
+| WP-09 | F    | `PopulateImpType`                                                                                                                                              | 1 plug-in         |              | Not started |
+| WP-10 | F    | `PopulateReplacesAndReplacedBy`                                                                                                                                | 1 plug-in         |              | Not started |
+| WP-11 | F    | `PopulateIdentificationFormatJson`                                                                                                                             | 1 plug-in         |              | Not started |
+| WP-12 | F    | `PopulateIntegrationFormattedValues`                                                                                                                           | 1 plug-in         |              | Not started |
+| WP-13 | F    | `UpsertImporterNotification`                                                                                                                                   | 1 CWA             |              | Not started |
+| WP-14 | F    | `AutomatedRiskLevelAssignment`                                                                                                                                 | 1 CWA             |              | Not started |
+| WP-15 | F    | `PopulateCountriesOfTransitFromNotification`                                                                                                                   | 1 CWA             |              | Not started |
+| WP-16 | F    | `AssociateImportRecordToMatchRecord`                                                                                                                           | 1 CWA             |              | Not started |
+| WP-99 | Z    | Legacy plumbing                                                                                                                                                | Clean-up          | All others   | Not started |
+
+Paths below are relative to `src/common/Defra.Imports.BusinessLogic` (legacy logic), `src/common/Defra.Imports.Repositories` (repositories) and `tests/Defra.Imports.UnitTests` (tests) unless a full path is given.
+
+### WP-00: Shared configuration parameter query
+
+- **Why:** three lanes read configuration parameters through `ConfigurationParameterRepository`. A configuration parameter query already exists as `InspectionQueries.GetConfigurationParameterValue`, inside a class that belongs to the inspection capability. Without a shared home, parallel packages would each move or duplicate it.
+- **Do:** move that method to a new `ConfigurationParameterQueries` class in `Defra.Imports.Dataverse.Queries`, update the inspection services that call it, and register the class for both heads. Keep its behaviour identical.
+- **Check:** compare it with `ConfigurationParameterRepository` and record any difference (matching, ordering, missing-key behaviour) in the log, so that later packages know whether they can use it unchanged.
+- **Does not delete** `ConfigurationParameterRepository`; WP-99 does.
+- This package is a recommendation of the plan, not an existing decision. If it is not wanted, lanes A, B and C must run one after another instead.
+
+### WP-01: Autonumber activities
+
+- **Entry points:** `Workflows/Autonumber/IncrementAutonumber.cs`, `DecrementAutonumber.cs`, `ResetAutonumber.cs`. Each is about 36 lines and calls `AutonumberRepository` directly; there is no business-logic class.
+- **Existing tests:** `Workflows/Autonumber/IncrementAutonumberTests.cs`, `DecrementAutonumberTests.cs`, `ResetAutonumberTests.cs`.
+- **Likely reuse:** `AutonumberCounters` (`Increment`, `Decrement`, `Set`) and `AutonumberQueries`, already registered for both heads by `AddInspectionRequirements`. Confirm that their reads and writes match the repository's before using them.
+- **Does not delete** `AutonumberRepository`; WP-02 still uses it.
+
+### WP-02: Random risk assessment
+
+- **Entry point:** `Workflows/ImportApplication/RandomRiskAssessment.cs` (118 lines). It is the only activity on the legacy `WorkFlowActivityBase`, and the logic is in the activity itself.
+- **Legacy dependencies:** `AutonumberRepository`, `ConfigurationParameterRepository`, `ImportApplicationRepository`, `ImportRiskLevelRepository`.
+- **Existing tests:** none found. Characterisation tests must be written first.
+- **Note:** the logic is random. Find out how the random source is obtained and keep it injectable in tests without changing production behaviour.
+- **Deletes:** `AutonumberRepository`, `ImportApplicationRepository`, `ImportRiskLevelRepository`, their interfaces, and `WorkFlowActivityBase` if nothing else derives from it.
+
+### WP-03: Place of origin counters
+
+- **Entry points:** plug-ins `ImportApplication/ImporterNotificationCountManager.cs`, `PrimaryITAHCCountManager.cs` and `InspectionsSinceLastCheckCounterManager.cs`; CWA `Workflows/ImportApplication/DecrementPlaceOfOriginCounters.cs`.
+- **Legacy logic:** `ImportApplication/CounterManagers/PrimaryImpoterNotificationCountManagerBusinessLogic.cs`, `PrimaryITAHCCountManagerBusinessLogic.cs`, `InspectionsSinceLastCheckCounterManagerBusinessLogic.cs` (75 to 83 lines each). The activity calls the repositories directly.
+- **Existing tests:** none found. Characterisation tests must be written first.
+- **Likely reuse:** `PlaceOfOriginCounters` and `PlaceOfOriginQueries`; `ConfigurationParameterQueries` from WP-00.
+- **Note:** migrate the four entry points one after another within the package, because they extend the same target classes. These counters interact with the migrated inspection requirement logic at run time, so read the fourth log entry first.
+- **Deletes:** the three business-logic classes and `PlaceOfOriginRepository` with its interface.
+
+### WP-04: Devolved office
+
+- **Entry points:** plug-ins `ImporterNotification/PopulateDevolvedOffice.cs` and `Itahc/PopulateDevolvedOffice.cs`. The two classes have the same name in different namespaces.
+- **Legacy logic:** `Itahc/PopulateDevolvedOfficeBusinessLogic.cs` (78 lines), shared by both.
+- **Existing tests:** `BusinessLogic/Itahc/PopulateDevolvedOfficeBusinessLogicTests.cs`.
+- **Likely shape:** one application service with a handler per plug-in, as in the second log entry. `ConfigurationParameterQueries` from WP-00.
+- **Tests:** shared logic, so step 7 applies. Choose either plug-in as the primary entry point; the two differ mainly in the table they act on.
+- **Deletes:** the business-logic class and `PostcodeRegionRepository` with its interface.
+
+### WP-05: Field mapping activities
+
+- **Entry points:** `Workflows/ImportApplication/MapFieldsFromItahcToImportRecord.cs`, `MapFieldsFromNotificationToImportRecord.cs`, `Workflows/MatchRecord/PopulateImportRecordFromITAHC.cs`, `PopulateImportRecordFromImporterNotification.cs`.
+- **Legacy logic:** `Utils/MapFieldsFromOneRecordToAnotherBusinessLogic.cs`, `GenericEntityMapper.cs`, `FieldMappingConfigParser.cs`, `WebResourceXMLRetriever.cs`, their interfaces, and `Utils/MatchXMLGenerators/MatchXMLGenerator.cs` (the two `MatchRecord` activities only).
+- **Existing tests:** `BusinessLogic/Utils/GenericEntityMapperTests.cs`, `FieldMappingConfigParserTests.cs`. The activities themselves have none.
+- **Tests:** shared logic, so step 7 applies. Write the mapping cases through one primary activity. The match XML cases belong only to the two `MatchRecord` activities, so one of those needs them as well.
+- **Note:** the mapper is already generic and configuration-driven, which is what the repository standard asks of code. Move it with as little change as possible. It uses `RepositoryFactory`; replace that use and leave the deletion to WP-99.
+
+### WP-06: FetchXML activities
+
+- **Entry points:** `Workflows/MatchRecord/PotentialRelatedImportRecordSearch.cs`, `Workflows/Utils/CountRecordsByFetchXml.cs`.
+- **Legacy logic:** `Utils/FetchService.cs`, `FetchTemplateParser.cs`, their interfaces; `Utils/NNRelationshipAssociator.cs` and its interface (the search activity only).
+- **Existing tests:** none found for the activities.
+- **Tests:** shared logic, so step 7 applies. Write the FetchXML template and query cases through one primary activity. The relationship association cases belong to the search activity alone and stay with it.
+- **Note:** these activities take an `IFetchService` workflow extension that exists only so tests can substitute it. Replace that seam with test-specific composition; do not reproduce it.
+
+### WP-07 to WP-16: Independent entry points
+
+Each of these has its own logic and shares none with any other package.
+
+| ID    | Entry point                                                                     | Legacy logic                                                                                                                                     | Existing tests                                                                                                                                              | Notes                                                                                                                    |
+| ----- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| WP-07 | Plug-in `ImportQuery/CloneProcessesImportQuery.cs`                              | `Import Query/AddNotesToCloneImportQuery.cs` (55 lines); `AnnotationsRepository`                                                                 | None found                                                                                                                                                  | Deletes `AnnotationsRepository` and its interface.                                                                       |
+| WP-08 | Plug-in `ImporterNotification/PopulateCountriesOfTransit.cs`                    | `ImporterNotification/PopulateCountriesOfTransitBusinessLogic.cs` (111 lines)                                                                    | None found                                                                                                                                                  | Same business area as WP-15 but separate code.                                                                           |
+| WP-09 | Plug-in `ImporterNotification/PopulateImpType.cs`                               | `ImporterNotification/PopulateImpTypeBusinessLogic.cs` (51 lines)                                                                                | `BusinessLogic/ImporterNotification/PopulateImpTypeBusinessLogicTests.cs`                                                                                   | Uses `RepositoryFactory`.                                                                                                |
+| WP-10 | Plug-in `Itahc/PopulateReplacesAndReplacedBy.cs`                                | `Itahc/PopulateReplacesAndReplacedByBusinessLogic.cs` (57 lines)                                                                                 | `BusinessLogic/Itahc/PopulateReplacesAndReplacedByBusinessLogicTests.cs`                                                                                    | Uses `RepositoryFactory`.                                                                                                |
+| WP-11 | Plug-in `ImporterNotification/PopulateIdentificationFormatJson.cs`              | `ImporterNotification/PopulateJSONTextFields.cs` (212 lines) and `ImporterNotification/JsonFormatterClassObjects/IdentificationOfAnimalsObjects` | `BusinessLogic/ImporterNotification/FormatCommodityComplementAndIdentificationJsonTests.cs`                                                                 | Confirm which package owns `ImporterNotification/JsonFormatterClassObjects/CommodityComplementObjects` before moving it. |
+| WP-12 | Plug-in `Itahc/PopulateIntegrationFormattedValues.cs`                           | `Itahc/PopulateFormattedJSONTextFields.cs` (140 lines) and `Itahc/JsonFormatterClassObjects`                                                     | `BusinessLogic/Itahc/PopulateFormattedJSONTextFieldsTests.cs`                                                                                               |                                                                                                                          |
+| WP-13 | CWA `Workflows/ImporterNotification/UpsertImporterNotification.cs`              | `ImporterNotification/ProcessINSASBMessage.cs` (944 lines) and the 35 classes in `ImporterNotification/JsonFormatterClassObjects/INSObject`      | `BusinessLogic/ImporterNotification/ProcessINSASBMessageTests.cs`, `INSObjectTests.cs`, `Workflows/ImporterNotification/UpsertImporterNotificationTests.cs` | The largest package. Plan it as several commits.                                                                         |
+| WP-14 | CWA `Workflows/ImportApplication/AutomatedRiskLevelAssignment.cs` (106 lines)   | In the activity; uses `CrmRepository`                                                                                                            | `Workflows/ImportApplication/AutomatedRiskLevelAssignmentTests.cs`                                                                                          |                                                                                                                          |
+| WP-15 | CWA `Workflows/ImportApplication/PopulateCountriesOfTransitFromNotification.cs` | `ImportApplication/PopulateCountriesOfTransitFromNotificationBusinessLogic.cs` (85 lines)                                                        | `BusinessLogic/ImportApplication/PopulateCountriesOfTransitFromNotificationBusinessLogicTests.cs`                                                           | Same business area as WP-08 but separate code.                                                                           |
+| WP-16 | CWA `Workflows/Utils/AssociateImportRecordToMatchRecord.cs` (50 lines)          | In the activity                                                                                                                                  | None found                                                                                                                                                  | The smallest package; a good first one for a new agent.                                                                  |
+
+WP-08 and WP-15 both populate countries of transit. They can be migrated in parallel as they stand. If one shared service is wanted for both, run them one after the other and record that decision here first.
+
+### WP-99: Retire the legacy plumbing
+
+- **When:** after every other package is done.
+- **Do:** delete `BusinessLogic/Plugin.cs`, `BusinessLogic/WorkflowActivity.cs`, `Workflows/WorkflowActivity.cs`, `RepositoryFactory`, `CrmRepository`, `ConfigurationParameterRepository`, the remaining repository interfaces and `CrmPluginRegistrationAttribute`, each only once a search shows no remaining reference. Remove the `Defra.Imports.BusinessLogic` and `Defra.Imports.Repositories` shared projects if they are then empty, including their imports in both heads and `Container`.
+- **Then:** update the ADR's status section and consequences, which currently say two patterns coexist.
+
+# Part 2: Log of completed migrations
 
 Every migration below is proven by unit tests only. None has been validated in a live Dataverse environment.
 
-| Migration | Components | Remaining legacy |
-| --------- | ---------- | ---------------- |
-| 1 | `PopulateAnimalNumber` | |
-| 2 | `FlagRecordOnWatchList`, `FlagRecordOnWatchListNotification` | |
-| 3 | `AssociateWatchFlagsFromNotification`, `AssociateWatchFlagsFromPrimaryItahc` | |
-| 4 | `DetermineInspectionRequirement` (plug-in and CWA), `InspectionPlaceOfOriginChange` (CWA) | 11 plug-ins and the other CWAs still use the legacy base classes. |
+| Migration | Components                                                                                |
+| --------- | ----------------------------------------------------------------------------------------- |
+| 1         | `PopulateAnimalNumber`                                                                    |
+| 2         | `FlagRecordOnWatchList`, `FlagRecordOnWatchListNotification`                              |
+| 3         | `AssociateWatchFlagsFromNotification`, `AssociateWatchFlagsFromPrimaryItahc`              |
+| 4         | `DetermineInspectionRequirement` (plug-in and CWA), `InspectionPlaceOfOriginChange` (CWA) |
 
 ## 1. `PopulateAnimalNumber`
 
