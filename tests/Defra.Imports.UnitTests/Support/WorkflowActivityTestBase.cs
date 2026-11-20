@@ -19,12 +19,24 @@ namespace Defra.Imports.UnitTests.Support
             return this.Runtime.Invoke(this.Activity, inputName, input);
         }
 
+        protected IDictionary<string, object> Invoke(IDictionary<string, object> inputs)
+        {
+            return this.Runtime.Invoke(this.Activity, inputs);
+        }
+
         // WorkflowInvoker wraps failures, so the expected exception is searched for among the inner exceptions.
         // The strict service mock proves nothing was read or written.
         protected void AssertInvokeFailsWithoutCallingService<TInner>(string inputName, object input)
             where TInner : Exception
         {
-            var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(inputName, input));
+            this.AssertInvokeFailsWithoutCallingService<TInner>(new Dictionary<string, object> { { inputName, input } });
+        }
+
+        // The same check for an activity that takes several arguments.
+        protected void AssertInvokeFailsWithoutCallingService<TInner>(IDictionary<string, object> inputs)
+            where TInner : Exception
+        {
+            var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(inputs));
 
             Assert.Contains(exception.Flatten(), inner => inner is TInner);
             this.Runtime.Service.VerifyNoOtherCalls();

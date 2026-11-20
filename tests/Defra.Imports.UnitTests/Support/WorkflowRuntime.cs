@@ -37,6 +37,13 @@ namespace Defra.Imports.UnitTests.Support
 
         public IDictionary<string, object> Invoke(CodeActivity activity, string inputName, object input)
         {
+            return this.Invoke(activity, new Dictionary<string, object> { { inputName, input } });
+        }
+
+        // Runs an activity that takes several arguments. A required argument that is left out of the dictionary is
+        // rejected by the workflow runtime before the activity executes, as it is in Dataverse.
+        public IDictionary<string, object> Invoke(CodeActivity activity, IDictionary<string, object> inputs)
+        {
             var invoker = new WorkflowInvoker(activity);
             if (this.provideWorkflowContext)
             {
@@ -45,7 +52,7 @@ namespace Defra.Imports.UnitTests.Support
 
             invoker.Extensions.Add(this.Factory.Object);
             invoker.Extensions.Add<ITracingService>(() => this.Tracing);
-            return invoker.Invoke(new Dictionary<string, object> { { inputName, input } });
+            return invoker.Invoke(inputs);
         }
     }
 }
