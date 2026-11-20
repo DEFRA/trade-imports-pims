@@ -12,7 +12,7 @@ Read the [pattern guide](../docs/development/plugin-and-workflow-activity-patter
 |                            | Migrated | Remaining |
 | -------------------------- | -------- | --------- |
 | Plug-ins                   | 6        | 11        |
-| Custom workflow activities | 2        | 15        |
+| Custom workflow activities | 3        | 14        |
 
 No migrated component has been validated in a live Dataverse environment.
 
@@ -61,11 +61,12 @@ These files are shared by all packages, so parallel packages will conflict in th
 | `src/pluginassemblies/Defra.Imports.Workflows/WorkflowCompositionRoot.cs`                                                                        | New workflow handler and service registrations.                                                                        |
 | `tests/Defra.Imports.UnitTests/Plugins/PluginCompositionRootTests.cs`, `tests/Defra.Imports.UnitTests/Workflows/WorkflowCompositionRootTests.cs` | A resolution test for each new handler.                                                                                |
 | `src/common/Defra.Imports.BusinessLogic/Defra.Imports.BusinessLogic.projitems`                                                                   | Lists files explicitly, so each deleted legacy class removes an entry.                                                 |
+| `tests/Defra.Imports.UnitTests/Support`                                                                                                          | Shared by every entry-point test. Do not change it without asking; "Test support" under "Test tiers" lists the two changes that are still expected. |
 | This document                                                                                                                                    | Status and the package's log entry. Each package edits only its own section and its own row, which keeps merges clean. |
 
 Rules for running packages in parallel:
 
-- Use one branch or worktree per work package. Do not run two packages in one working tree.
+- Use one branch or worktree per work package. Do not run two packages in one working tree. Create it from the integration branch that holds this plan, the pattern guide, ADR 0001 and the test support; a worktree cut from `main` before those are merged has none of them.
 - Integrate one package at a time, and build and test after each integration.
 - Do not delete a legacy repository while a package in another lane still uses it. The "Legacy repositories" table below says which package deletes each one.
 - Do not edit a class that another lane owns. If a package needs a change to a shared class that this plan does not anticipate, stop and raise it.
@@ -86,21 +87,21 @@ Rules for running packages in parallel:
 
 Follow these steps in order. The pattern guide explains the rules behind them.
 
-1. **Read.** Read the entry points, every legacy class in the package, their tests, and the step or activity registration in `src/solutions/defra_Imports`. Read the reference implementation of the same shape named in the pattern guide.
+1. **Read.** Read the entry points, every legacy class in the package, their tests, and the step or activity registration in `src/solutions/defra_Imports`. Read the reference implementation of the same shape named in the pattern guide. Compare the argument names in the solution's activity registration, and in the workflows that call the activity, with the class; the `[CrmPluginRegistration]` attribute in the code is not authoritative and may disagree with the solution metadata (it did for WP-16).
 2. **Characterise.** Before changing any production code, make sure tests pin the current behaviour, run them against the legacy code and confirm that they pass.
    - **Test through the entry point.** Drive a plug-in through `IPlugin.Execute` with `PluginRuntime`, and an activity through `WorkflowInvoker` with `WorkflowRuntime`. The entry point keeps its identity, so the same test runs before and after the migration. Tests on a legacy business-logic class do not count, because they are rewritten when that class is deleted.
-   - **Assert on what is observable:** the requests sent to `IOrganizationService` and their order, changes to the `Target`, activity outputs, and exceptions. Do not assert on internal classes.
+   - **Assert on what is observable:** the requests sent to `IOrganizationService` and their order, changes to the `Target`, activity outputs, and exceptions. Do not assert on internal classes. For an activity, also pin the argument contract (names, types, display names, reference targets, required) and what happens when a required argument is omitted, null or empty; the registered workflows depend on all of it.
    - **Scale the depth to the risk.** Cover each branch that reads or writes and each failure path, then stop. A pass-through activity needs two or three tests; counters and risk logic need thorough coverage. Coverage figures are not the aim.
-   - **Reuse existing tests** where they already exercise the entry point, and add only what is missing.
+   - **Reuse existing tests** where they already exercise the entry point, and add only what is missing. Tests on the older `WorkflowActivityTests<T>` base also run through `WorkflowInvoker`, but with loose mocks and `RetrieveMultiple` set-up; keep them only if they meet the rules above.
    - **Keep to the test tiers** set out below. The entry-point tier is the one written in this step.
    - **Where entry points share logic,** write the full set of cases through one primary entry point and a short set through each of the others, as "Entry points that share logic" describes.
    - **Commit these tests on their own** before the migration, so that the history shows them passing against the legacy code.
-3. **Migrate.** Create the handler beside the entry point, the application service, and any query class or projection. Register them. Keep the entry point's class name, namespace and arguments unchanged.
+3. **Migrate.** Create the handler beside the entry point, the application service, and any query class or projection. Register them. Keep the entry point's class name, namespace and arguments unchanged. Remove the `[CrmPluginRegistration]` attribute, as the earlier migrations did, and seal the class. A handler that reads a required argument checks it itself, because the legacy `GetRequired` extension is retired with `Defra.Imports.BusinessLogic`; keep the legacy check order and exception type. Add the handler and service tests the tiers call for, and a resolution test in the composition root tests.
 4. **Preserve.** Do not change what is written, when, or under which identity. Do not fix suspected defects: mark each with a code comment and list it in the package's log entry. The characterisation tests from step 2 must pass with their assertions unchanged. Only the following may change in them, and each change must be listed in the log entry:
-   - **Mock set-up for reads.** A legacy `QueryExpression` read reaches the service as `RetrieveMultiple`; an early-bound LINQ query reaches it as `Execute(RetrieveMultipleRequest)`. The existing helpers in `tests\Defra.Imports.UnitTests\Support` (`ReturnsRecords`, `VerifyQueried`) answer the `Execute` shape only.
+   - **Mock set-up for reads.** A legacy `QueryExpression` read reaches the service as `RetrieveMultiple`; an early-bound LINQ query reaches it as `Execute(RetrieveMultipleRequest)`. The existing helpers in `tests\Defra.Imports.UnitTests\Support` (`ReturnsRecords`, `VerifyQueried`) answer the `Execute` shape only. This exception stands: WP-16 makes no reads, so the pilot did not build or test a helper that answers both shapes. The first package that reads must add one (see "Test support"), after which this exception can be removed.
    - **Failure expectations affected by the two accepted differences** in the ADR: the step-contract check, and `PluginBase<THandler>` wrapping exceptions that are not `InvalidPluginExecutionException`.
-5. **Delete.** Remove the legacy classes, their `.projitems` entries and their tests, once every active test case has been ported. Delete only what the "Legacy repositories" table assigns to this package.
-6. **Verify.** All three commands must succeed, and the touched files must add no analyser warnings:
+5. **Delete.** Remove the legacy classes, their `.projitems` entries and their tests, once every active test case has been ported. Delete only what the "Legacy repositories" table assigns to this package. A package whose logic lives in the entry point itself (WP-16) deletes nothing here, because the legacy code is replaced in place in step 3.
+6. **Verify.** All three commands must succeed, and the touched files must add no analyser warnings. The builds report well over a thousand warnings in untouched files, so search the output for the names of the files you changed rather than reading the totals:
 
    ```powershell
    dotnet build src\pluginassemblies\Defra.Imports.Plugins\Defra.Imports.Plugins.csproj --configuration Release
@@ -115,11 +116,12 @@ Follow these steps in order. The pattern guide explains the rules behind them.
    ```
 
 7. **Consolidate tests.** Only for a package whose entry points share logic (WP-04, WP-05 and WP-06): once step 6 passes, move the full set of cases from the primary entry point's tests to the application service's tests, as "Entry points that share logic" describes. Run step 6 again. Every other package skips this step and keeps its cases at the entry point.
-8. **Record.** Set the package's status in the table below, and add its entry to Part 2 using the headings of the existing entries: entry point identity, layers, deleted, behaviour preserved, step-contract validation, items for later investigation.
+8. **Record.** Set the package's status in the table below, and add its entry to Part 2 using the headings of the existing entries: entry point identity, layers, deleted, behaviour preserved, step-contract validation, items for later investigation. A package with no step contract (an activity) says so under the step-contract heading and lists the host-contract differences instead. State the number of characterisation tests, and list every assertion or set-up that changed.
 9. **Commit.** Make the following commits per work package, in this order:
    - `test: characterise <component>`, holding the step 2 tests only. It changes no production code, so it needs no solution version line.
    - `refactor: migrate <component>`, holding the migration, with `+solutionVer(defra_Imports): patch` in the body. The step 2 tests must pass at this commit.
    - `test: move <component> cases to service tests`, for step 7 only. It changes no production code, so it needs no solution version line.
+   - `docs: record <component> migration`, holding the step 8 edits to this document and nothing else. Step 8 comes first so that the record is written once the package is verified; its commit is last so that the code commits stay free of edits to the one file that every package changes.
 
 **Stop and ask** when any of the following is true:
 
@@ -164,7 +166,15 @@ The components migrated before this rule (the two `FlagRecordOnWatchList` plug-i
 
 - When a legacy test on a business-logic class is deleted in step 5, move each of its cases to the tier whose job it is. Most belong at the entry point.
 - Where a component reads and writes several tables, prefer a small in-memory stand-in for Dataverse, as `InspectionDataverse` is for the inspection tests, to setting up each call on a mock.
-- `PluginTestBase` and `PluginRuntime` were written for migrated plug-ins. The legacy `Plugin` base requests its service with `Guid.Empty`, whereas `PluginRuntime` sets the factory up for the executing user's identifier. This has been read from the code, not run: expect to adjust the test support so that it can drive a legacy entry point, and make that adjustment once, in the first package that needs it.
+
+#### Test support
+
+`tests\Defra.Imports.UnitTests\Support` was written for migrated components. WP-16 (an activity) established the following by running it.
+
+- **Legacy activity: works as it stands, with one addition.** The legacy `WorkflowActivity` base requests its service with `IWorkflowContext.UserId`, which is what `WorkflowRuntime` sets up, so `WorkflowActivityTestBase<TActivity>` drives the legacy and the migrated activity alike. It could pass only one argument, so `WorkflowRuntime.Invoke(activity, inputs)`, `WorkflowActivityTestBase.Invoke(inputs)` and `AssertInvokeFailsWithoutCallingService<TInner>(inputs)` now take a dictionary; the single-argument forms are unchanged. A required argument that is omitted fails in the workflow runtime before the activity runs, as it does in Dataverse.
+- **`Associate` calls.** `RecordsAssociations()` (`OrganizationServiceMockExtensions`) accepts every `Associate` on the strict service and returns a list of `AssociateCall` (table, record, relationship, related records). `Associate` has one shape, so the same set-up serves before and after a migration. Use it for any package that associates records (WP-06 will).
+- **Legacy plug-in: the mismatch is confirmed, and not yet fixed.** A probe plug-in derived from the legacy `Plugin` base, run under `PluginRuntime`, received a null `IOrganizationService`: the base asks the factory for `Guid.Empty`, and the factory double is set up only for `PluginRuntime.UserId`, so it answers null. The probe was thrown away. WP-16 has no plug-in, so `PluginRuntime` is unchanged. The first plug-in package must make the factory answer `Guid.Empty` with the same service, once, and ask first (see the shared files table). The migrated `PluginBase` uses `UserId`, so both must be answered.
+- **Reads: not yet done.** No helper answers both `RetrieveMultiple(QueryExpression)` and `Execute(RetrieveMultipleRequest)`. The first package that reads must extend `ReturnsRecords` and `VerifyQueried`, or add a sibling, so that one set-up answers both, and then update the "Mock set-up for reads" exception in step 4.
 
 A work package is done when its steps are complete and its status is updated. It is not validated until it has run in a Dataverse environment, which is tracked separately in the ADR.
 
@@ -190,7 +200,7 @@ Status values: `Not started`, `In progress`, `Done (unit-tested)`.
 | WP-13 | F    | `UpsertImporterNotification`                                                                                                                                   | 1 CWA             |              | Not started |
 | WP-14 | F    | `AutomatedRiskLevelAssignment`                                                                                                                                 | 1 CWA             |              | Not started |
 | WP-15 | F    | `PopulateCountriesOfTransitFromNotification`                                                                                                                   | 1 CWA             |              | Not started |
-| WP-16 | F    | `AssociateImportRecordToMatchRecord`                                                                                                                           | 1 CWA             |              | Not started |
+| WP-16 | F    | `AssociateImportRecordToMatchRecord`                                                                                                                           | 1 CWA             |              | Done (unit-tested) |
 | WP-99 | Z    | Legacy plumbing                                                                                                                                                | Clean-up          | All others   | Not started |
 
 Paths below are relative to `src/common/Defra.Imports.BusinessLogic` (legacy logic), `src/common/Defra.Imports.Repositories` (repositories) and `tests/Defra.Imports.UnitTests` (tests) unless a full path is given.
@@ -287,6 +297,7 @@ Every migration below is proven by unit tests only. None has been validated in a
 | 2         | `FlagRecordOnWatchList`, `FlagRecordOnWatchListNotification`                              |
 | 3         | `AssociateWatchFlagsFromNotification`, `AssociateWatchFlagsFromPrimaryItahc`              |
 | 4         | `DetermineInspectionRequirement` (plug-in and CWA), `InspectionPlaceOfOriginChange` (CWA) |
+| 5         | `AssociateImportRecordToMatchRecord` (CWA), work package WP-16                            |
 
 ## 1. `PopulateAnimalNumber`
 
@@ -335,6 +346,19 @@ The plug-in that determines the inspection requirement of an import application,
 - **Behaviour preserved:** the order of reads and writes, including the reads made when a counter manager is created (the risk level name twice, the gold/bronze rules, the autonumbers and the place of origin) whether or not the manager is used; every counter update and counter history record; the outcome payload (including the declined reason and the original values) written even when unchanged; the log messages and the `DetermineInspectionLogic` tag; the use of the risk level name from the post-image and a read by identifier for the pre-image; the creation branch, which only the workflow activity reaches; the columns that each activity retrieves; and no catch anywhere.
 - **Step-contract validation:** the plug-in handler validates the entity, mode (synchronous), message (`Update`, `SetState` or `Delete`, ignoring case), stage (post-operation for `Update` and `SetState`, pre-operation for `Delete`), the `Target` (an entity for `Update`, a reference for `Delete`) or `EntityMoniker` (a reference), and the images (`PreImage` always, `PostImage` except for `Delete`). It fails loudly with `InvalidOperationException`, surfaced as `InvalidPluginExecutionException`. This changes behaviour for a misconfigured registration only: the legacy plug-in treated a missing `PostImage` as a deletion. The activity handlers add no validation. Separately, `PluginBase` wraps any other plug-in failure in an `InvalidPluginExecutionException` (the legacy base let the raw exception escape), and the unused legacy trace writer is no longer created. The workflow activities now follow `WorkflowActivityBase`, so failures are traced and rethrown unchanged.
 - **Items for later investigation (preserved, commented in code):** `DetermineInspectionRequirement` (activity) and `InspectionPlaceOfOriginChange` retrieve columns that omit the import application type, so the strategies treat the record as having no certificate and write nothing for P1, P2, P3 and TB; references are compared by object when the place of origin is checked for a change, so an unchanged place counts as changed; deactivation and deletion fail when the record had no risk level, because there is no counter manager; a missing coverage rule, place of origin, configuration parameter or autonumber fails with a null reference, or a parsing error for the TRACES setting; the decrement of an autonumber counter records the quota counter's values in its history; taking a quota flags the record as counted, and setting a place of origin's quota sets its application counter; the catch of `NullReferenceException` in the gold/bronze check cannot catch the `TargetInvocationException` that the query provider throws; lookups of autonumbers, coverage rules and gold/bronze rules take the first match with no ordering; and counters and flags are updated unconditionally, which triggers downstream plug-ins, flows and audit. Culture-sensitive `ToLower` calls on risk level names became `ToLowerInvariant`, which does not change the result for the ASCII names in use.
+
+## 5. `AssociateImportRecordToMatchRecord` (WP-16, the pilot)
+
+The custom workflow activity that associates an import record with a match record now follows the pattern. It was the pilot for the migration procedure and the shared test support.
+
+- **Entry point identity:** `Defra.Imports.Workflows.Utils.AssociateImportRecordToMatchRecord` keeps its name, namespace and assembly. The three arguments keep their property names (`RelationshipName`, `MatchRecord`, `ImportRecord`), types, display names, required flags and reference targets, so the `MatchRecord-CreateImportRecordfromITAHC` workflow, which binds them by property name, needs no reconfiguration. The `[CrmPluginRegistration]` attribute was removed. It disagreed with the solution metadata (it named the group `Defra.Imports.Utils`; the solution registers the type under `Defra.Imports.Workflows (1.0.0.0)`), and no tool reads it. The class is now sealed.
+- **Layers:** `AssociateImportRecordToMatchRecordHandler` sits beside the activity, checks the three arguments in the legacy order and passes them to `IMatchRecordAssociator.Associate` (`Defra.Imports.Application.MatchRecords`). `MatchRecordAssociator` issues the single `Associate` request. There is no query class, projection or context, because nothing is read. Both are registered in `WorkflowCompositionRoot`.
+- **Deleted:** nothing. The logic lived in the activity, so it was replaced in place. `Workflows/WorkflowActivity.cs` and the `BusinessLogic` argument extension remain, because other activities use them.
+- **Behaviour preserved:** one `Associate` on the import record's table and identifier, with the relationship named by the argument (no entity role) and the match record as the only related record; the executing user's service; no reads, no other writes and no outputs; the check order, with an empty relationship name failing with `ArgumentNullException` naming `RelationshipName`; and no catch, so a service fault reaches the caller unchanged.
+- **Characterisation tests:** 12 test methods, 19 cases, written through `WorkflowInvoker` and run against the legacy activity before the migration. After the migration the same 19 pass with no change to any assertion or set-up. The migration added 8 cases: 3 handler constructor checks, 3 service checks and 2 composition root resolution tests.
+- **Step-contract validation:** none applies to an activity. The differences from the legacy base are in the host contract only: a host that supplies no workflow context, tracing service or organisation service now fails with `InvalidOperationException` where the legacy base failed with `NullReferenceException`, and the base now traces `Completed workflow handler ...` or the failure, which the legacy base did not. Neither is exercised by a unit test and neither can arise in Dataverse.
+- **Items for later investigation (preserved, commented in code):** neither reference is checked against the tables that the relationship joins, so the reference targets are designer hints only; the relationship is named without an entity role, so a self-referential relationship takes the platform default; nothing checks whether the records are already associated, so a repeat may fault in Dataverse (not verified); the first argument is displayed as "Relationship Logical Name" but `Associate` needs the schema name; and an empty relationship name passes the workflow runtime's required check and fails only when the activity runs. The legacy summary on `RelationshipName` described FetchXML filters and was wrong; it is corrected.
+- **Pilot findings:** see "Test support" under "Test tiers" and the procedure steps that were clarified (1, 2, 3, 5, 6, 8 and 9).
 
 ## Changes to the scaffold after the migrations (2026-11-19)
 
