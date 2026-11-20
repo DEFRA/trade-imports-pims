@@ -4,7 +4,6 @@ namespace Defra.Imports.UnitTests.Workflows
     using System.Activities;
     using System.Runtime.Serialization;
     using Defra.Imports.Application.InspectionRequirements;
-    using Defra.Imports.Application.MatchRecords;
     using Defra.Imports.Dataverse.Contexts;
     using Defra.Imports.Infrastructure.Execution;
     using Defra.Imports.Infrastructure.Logging;
@@ -78,19 +77,6 @@ namespace Defra.Imports.UnitTests.Workflows
                 var handler = scope.Resolve<AssociateImportRecordToMatchRecordHandler>();
 
                 Assert.NotNull(handler);
-            }
-        }
-
-        [Fact]
-        public void Root_ExecutionScopeWithOrganizationService_ResolvesTheMatchRecordAssociator()
-        {
-            using (var scope = WorkflowCompositionRoot.Root.CreateExecutionScope())
-            {
-                scope.Register<IOrganizationService>(Mock.Of<IOrganizationService>());
-
-                var associator = scope.Resolve<IMatchRecordAssociator>();
-
-                Assert.IsType<MatchRecordAssociator>(associator);
             }
         }
 

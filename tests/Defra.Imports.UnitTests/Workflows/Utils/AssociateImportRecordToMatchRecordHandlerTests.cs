@@ -3,8 +3,8 @@ namespace Defra.Imports.UnitTests.Workflows.Utils
     using System;
     using System.Activities;
     using System.Runtime.Serialization;
-    using Defra.Imports.Application.MatchRecords;
     using Defra.Imports.Workflows.Utils;
+    using Microsoft.Xrm.Sdk;
     using Moq;
     using Xunit;
 
@@ -16,7 +16,7 @@ namespace Defra.Imports.UnitTests.Workflows.Utils
             Assert.Throws<ArgumentNullException>(() => new AssociateImportRecordToMatchRecordHandler(
                 null,
                 UninitialisedContext(),
-                new Mock<IMatchRecordAssociator>(MockBehavior.Strict).Object));
+                new Mock<IOrganizationService>(MockBehavior.Strict).Object));
         }
 
         [Fact]
@@ -25,11 +25,11 @@ namespace Defra.Imports.UnitTests.Workflows.Utils
             Assert.Throws<ArgumentNullException>(() => new AssociateImportRecordToMatchRecordHandler(
                 new AssociateImportRecordToMatchRecord(),
                 null,
-                new Mock<IMatchRecordAssociator>(MockBehavior.Strict).Object));
+                new Mock<IOrganizationService>(MockBehavior.Strict).Object));
         }
 
         [Fact]
-        public void Handler_NullAssociator_ThrowsArgumentNullException()
+        public void Handler_NullService_ThrowsArgumentNullException()
         {
             Assert.Throws<ArgumentNullException>(() => new AssociateImportRecordToMatchRecordHandler(
                 new AssociateImportRecordToMatchRecord(),

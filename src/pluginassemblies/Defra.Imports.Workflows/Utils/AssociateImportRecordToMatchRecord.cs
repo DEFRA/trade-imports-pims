@@ -1,4 +1,4 @@
-﻿namespace Defra.Imports.Workflows.Utils
+namespace Defra.Imports.Workflows.Utils
 {
     using System.Activities;
     using Defra.Imports.Infrastructure.Workflows;
@@ -8,7 +8,7 @@
     /// <summary>
     /// Associates an import record with a match record through a named relationship. The class name, the activity
     /// registration and the arguments are retained; <see cref="AssociateImportRecordToMatchRecordHandler"/> adapts
-    /// the arguments and the application service makes the association.
+    /// the arguments and makes the association.
     /// </summary>
     public sealed class AssociateImportRecordToMatchRecord : WorkflowActivityBase<AssociateImportRecordToMatchRecordHandler>
     {

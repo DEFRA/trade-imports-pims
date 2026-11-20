@@ -2,7 +2,6 @@ namespace Defra.Imports.Workflows
 {
     using System;
     using Defra.Imports.Application.InspectionRequirements;
-    using Defra.Imports.Application.MatchRecords;
     using Defra.Imports.Dataverse.Contexts;
     using Defra.Imports.Dataverse.Model;
     using Defra.Imports.Infrastructure.DependencyInjection;
@@ -27,7 +26,6 @@ namespace Defra.Imports.Workflows
             root.Register<DetermineInspectionRequirementHandler>();
             root.Register<InspectionPlaceOfOriginChangeHandler>();
 
-            root.Register<IMatchRecordAssociator, MatchRecordAssociator>();
             root.Register<AssociateImportRecordToMatchRecordHandler>();
 
             // The legacy workflow activities traced without timestamps.
