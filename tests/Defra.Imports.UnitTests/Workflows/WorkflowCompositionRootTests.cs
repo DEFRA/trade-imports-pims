@@ -4,12 +4,14 @@ namespace Defra.Imports.UnitTests.Workflows
     using System.Activities;
     using System.Runtime.Serialization;
     using Defra.Imports.Application.InspectionRequirements;
+    using Defra.Imports.Application.MatchRecords;
     using Defra.Imports.Dataverse.Contexts;
     using Defra.Imports.Infrastructure.Execution;
     using Defra.Imports.Infrastructure.Logging;
     using Defra.Imports.UnitTests.Support;
     using Defra.Imports.Workflows;
     using Defra.Imports.Workflows.ImportApplication;
+    using Defra.Imports.Workflows.Utils;
     using Microsoft.Xrm.Sdk;
     using Moq;
     using Xunit;
@@ -57,6 +59,38 @@ namespace Defra.Imports.UnitTests.Workflows
                 var handler = scope.Resolve<InspectionPlaceOfOriginChangeHandler>();
 
                 Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithRuntimeServices_ResolvesAssociateImportRecordToMatchRecordHandler()
+        {
+            using (var scope = WorkflowCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IOrganizationService>(Mock.Of<IOrganizationService>());
+                scope.Register<ITracingService>(new RecordingTracingService());
+
+                // The host supplies a CodeActivityContext that cannot be constructed outside the workflow runtime;
+                // resolution only stores it, so an uninitialised instance is enough to prove the graph resolves.
+                scope.Register<CodeActivityContext>((CodeActivityContext)FormatterServices.GetUninitializedObject(typeof(CodeActivityContext)));
+                scope.Register<AssociateImportRecordToMatchRecord>(new AssociateImportRecordToMatchRecord());
+
+                var handler = scope.Resolve<AssociateImportRecordToMatchRecordHandler>();
+
+                Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithOrganizationService_ResolvesTheMatchRecordAssociator()
+        {
+            using (var scope = WorkflowCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IOrganizationService>(Mock.Of<IOrganizationService>());
+
+                var associator = scope.Resolve<IMatchRecordAssociator>();
+
+                Assert.IsType<MatchRecordAssociator>(associator);
             }
         }
 

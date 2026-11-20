@@ -2,11 +2,13 @@ namespace Defra.Imports.Workflows
 {
     using System;
     using Defra.Imports.Application.InspectionRequirements;
+    using Defra.Imports.Application.MatchRecords;
     using Defra.Imports.Dataverse.Contexts;
     using Defra.Imports.Dataverse.Model;
     using Defra.Imports.Infrastructure.DependencyInjection;
     using Defra.Imports.Infrastructure.Logging;
     using Defra.Imports.Workflows.ImportApplication;
+    using Defra.Imports.Workflows.Utils;
 
     /// <summary>Owns registration metadata shared by new workflow activity handlers.</summary>
     internal static class WorkflowCompositionRoot
@@ -24,6 +26,9 @@ namespace Defra.Imports.Workflows
             root.AddInspectionRequirements();
             root.Register<DetermineInspectionRequirementHandler>();
             root.Register<InspectionPlaceOfOriginChangeHandler>();
+
+            root.Register<IMatchRecordAssociator, MatchRecordAssociator>();
+            root.Register<AssociateImportRecordToMatchRecordHandler>();
 
             // The legacy workflow activities traced without timestamps.
             root.Register<ILogWriter, UntimestampedTracingLogWriter>();
