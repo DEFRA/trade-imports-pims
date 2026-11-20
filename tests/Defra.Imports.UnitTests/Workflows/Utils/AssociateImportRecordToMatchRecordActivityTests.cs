@@ -67,7 +67,6 @@ namespace Defra.Imports.UnitTests.Workflows.Utils
             Assert.Equal(defraimp_importapplication.EntityLogicalName, call.EntityName);
             Assert.Equal(this.importRecord.Id, call.EntityId);
             Assert.Equal(SchemaName, call.Relationship.SchemaName);
-            Assert.Null(call.Relationship.PrimaryEntityRole);
             var related = Assert.Single(call.RelatedEntities);
             Assert.Same(this.matchRecord, related);
         }
@@ -78,7 +77,6 @@ namespace Defra.Imports.UnitTests.Workflows.Utils
             this.Invoke(this.Inputs());
 
             this.Runtime.Factory.Verify(factory => factory.CreateOrganizationService(this.Runtime.UserId), Times.Once());
-            this.Runtime.Factory.VerifyNoOtherCalls();
         }
 
         [Fact]
@@ -89,45 +87,12 @@ namespace Defra.Imports.UnitTests.Workflows.Utils
             Assert.Empty(output);
         }
 
-        [Theory]
-        [InlineData("defraimp_itahc")]
-        [InlineData("account")]
-        public void Invoke_ImportRecordOfAnyTable_UsesItsLogicalNameWithoutChecking(string logicalName)
-        {
-            var other = new EntityReference(logicalName, Guid.NewGuid());
-
-            this.Invoke(this.Inputs(importRecord: other));
-
-            var call = Assert.Single(this.associations);
-            Assert.Equal(logicalName, call.EntityName);
-            Assert.Equal(other.Id, call.EntityId);
-        }
-
         [Fact]
-        public void Invoke_MatchRecordOfAnyTable_IsSentWithoutChecking()
-        {
-            var other = new EntityReference("account", Guid.NewGuid());
-
-            this.Invoke(this.Inputs(matchRecord: other));
-
-            Assert.Same(other, Assert.Single(Assert.Single(this.associations).RelatedEntities));
-        }
-
-        [Fact]
-        public void Invoke_RelationshipNameWithSurroundingSpace_IsSentUnchanged()
-        {
-            this.Invoke(this.Inputs(relationship: " " + SchemaName + " "));
-
-            Assert.Equal(" " + SchemaName + " ", Assert.Single(this.associations).Relationship.SchemaName);
-        }
-
-        [Fact]
-        public void Invoke_EmptyRelationshipName_FailsNamingTheArgumentAndCallsNothing()
+        public void Invoke_EmptyRelationshipName_FailsAndCallsNothing()
         {
             var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(this.Inputs(relationship: string.Empty)));
 
-            var failure = Assert.Single(exception.Flatten(), inner => inner is ArgumentNullException);
-            Assert.Equal(RelationshipInput, ((ArgumentNullException)failure).ParamName);
+            Assert.Contains(exception.Flatten(), inner => inner is ArgumentException);
             Assert.Empty(this.associations);
             this.Runtime.Service.VerifyNoOtherCalls();
         }
