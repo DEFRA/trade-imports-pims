@@ -1,23 +1,18 @@
-﻿using Defra.Imports.Application.FieldMapping;
-using System.Collections.Generic;
-using Xunit;
-
-namespace Defra.Imports.UnitTests.Application.FieldMapping
+﻿namespace Defra.Imports.UnitTests.Application.FieldMapping
 {
-    public class FieldMappingConfigParserTests
-    {
-        private FieldMappingConfigParser _fieldMappingConfigParser;
+    using System.Collections.Generic;
+    using Defra.Imports.Application.FieldMapping;
+    using Xunit;
 
-        public FieldMappingConfigParserTests()
-        {
-            _fieldMappingConfigParser = new FieldMappingConfigParser();
-        }
+    public sealed class FieldMappingConfigParserTests
+    {
+        private readonly FieldMappingConfigParser fieldMappingConfigParser = new FieldMappingConfigParser();
 
         [Fact]
         public void ParserMappingConfig_AnXMLConfigStringWithOneRule_ReturnsADictionaryWithOneItem()
         {
             string xmlString = @"<FieldMappings><FieldMapping mapfrom='address1_city' mapto='address1_city' /></FieldMappings>";
-            Dictionary<string, string> mappingDictionary = _fieldMappingConfigParser.ParseMappingConfig(xmlString);
+            Dictionary<string, string> mappingDictionary = this.fieldMappingConfigParser.ParseMappingConfig(xmlString);
             Assert.True(mappingDictionary.Count == 1);
         }
 
@@ -25,13 +20,12 @@ namespace Defra.Imports.UnitTests.Application.FieldMapping
         public void ParserMappingConfig_AnXMLConfigStringWithOneRule_ReturnsADictionaryWithTheCorrectKeyValuePair()
         {
             string xmlString = @"<FieldMappings><FieldMapping mapfrom='firstname' mapto='accountname' /></FieldMappings>";
-            Dictionary<string, string> mappingDictionary = _fieldMappingConfigParser.ParseMappingConfig(xmlString);
+            Dictionary<string, string> mappingDictionary = this.fieldMappingConfigParser.ParseMappingConfig(xmlString);
 
             string predictedKey = "firstname";
             string predictedValue = "accountname";
             Assert.True(mappingDictionary.ContainsKey(predictedKey));
             Assert.Equal(predictedValue, mappingDictionary[predictedKey]);
-
         }
 
         [Fact]
@@ -44,7 +38,7 @@ namespace Defra.Imports.UnitTests.Application.FieldMapping
                     <FieldMapping mapfrom='address1_telephone1' mapto='address1_telephone2' />
                 </FieldMappings>";
 
-            Dictionary<string, string> mappingDictionary = _fieldMappingConfigParser.ParseMappingConfig(xmlString);
+            Dictionary<string, string> mappingDictionary = this.fieldMappingConfigParser.ParseMappingConfig(xmlString);
             Assert.True(mappingDictionary.Count == 3);
         }
 
@@ -58,7 +52,7 @@ namespace Defra.Imports.UnitTests.Application.FieldMapping
                     <FieldMapping mapfrom='address1_telephone1' mapto='address1_telephone2' />
                 </FieldMappings>";
 
-            Dictionary<string, string> mappingDictionary = _fieldMappingConfigParser.ParseMappingConfig(xmlString);
+            Dictionary<string, string> mappingDictionary = this.fieldMappingConfigParser.ParseMappingConfig(xmlString);
             Assert.Equal("accountname", mappingDictionary["firstname"]);
             Assert.Equal("address1_city", mappingDictionary["address1_city"]);
             Assert.Equal("address1_telephone2", mappingDictionary["address1_telephone1"]);

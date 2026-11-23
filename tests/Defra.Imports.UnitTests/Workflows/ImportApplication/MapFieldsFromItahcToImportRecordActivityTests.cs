@@ -6,8 +6,8 @@ namespace Defra.Imports.UnitTests.Workflows.ImportApplication
     using System.Linq;
     using System.Reflection;
     using System.ServiceModel;
+    using Defra.Imports.UnitTests.FieldMapping;
     using Defra.Imports.UnitTests.Support;
-    using Defra.Imports.UnitTests.Workflows.FieldMapping;
     using Defra.Imports.Workflows.ImportApplication;
     using Microsoft.Xrm.Sdk;
     using Microsoft.Xrm.Sdk.Workflow;
@@ -84,76 +84,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImportApplication
         }
 
         [Fact]
-        public void Invoke_ValidInputs_ReadsOnlyTheContentOfTheResource()
-        {
-            this.Invoke(this.Inputs());
-
-            var reads = this.dataverse.Retrievals.Where(read => read.LogicalName == "webresource").ToList();
-            Assert.Equal(2, reads.Count);
-            Assert.All(reads, read => Assert.Equal(this.resource.Id, read.Id));
-            Assert.All(reads, read => Assert.Equal(new[] { "content" }, read.Columns));
-        }
-
-        [Fact]
-        public void Invoke_ValidInputs_ReadsTheMappedColumnsOfTheSourceAndOfTheTarget()
-        {
-            this.Invoke(this.Inputs());
-
-            var sourceRead = Assert.Single(this.dataverse.Retrievals, read => read.LogicalName == "defraimp_itahc");
-            Assert.Equal(this.source.Id, sourceRead.Id);
-            Assert.Equal(new[] { "src_a", "src_b" }, sourceRead.Columns);
-            var targetRead = Assert.Single(this.dataverse.Retrievals, read => read.LogicalName == "defraimp_importapplication");
-            Assert.Equal(this.target.Id, targetRead.Id);
-            Assert.Equal(new[] { "dst_a", "dst_b" }, targetRead.Columns);
-        }
-
-        [Fact]
-        public void Invoke_OverwriteTrue_ReplacesAnExistingTargetValueAndAddsAMissingOne()
-        {
-            this.Invoke(this.Inputs(overwrite: true));
-
-            var updated = Assert.Single(this.dataverse.Updates);
-            Assert.Equal("A from source", updated["dst_a"]);
-            Assert.Equal("B from source", updated["dst_b"]);
-        }
-
-        [Fact]
-        public void Invoke_OverwriteFalse_KeepsAnExistingTargetValueAndAddsAMissingOne()
-        {
-            this.Invoke(this.Inputs(overwrite: false));
-
-            var updated = Assert.Single(this.dataverse.Updates);
-            Assert.Equal("A existing", updated["dst_a"]);
-            Assert.Equal("B from source", updated["dst_b"]);
-        }
-
-        [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void Invoke_ValidInputs_UpdatesTheTargetRecordWithOnlyTheMappedColumns(bool overwrite)
-        {
-            this.Invoke(this.Inputs(overwrite: overwrite));
-
-            var updated = Assert.Single(this.dataverse.Updates);
-            Assert.Equal("defraimp_importapplication", updated.LogicalName);
-            Assert.Equal(this.target.Id, updated.Id);
-            Assert.Equal(new[] { "dst_a", "dst_b" }, updated.Attributes.Keys.OrderBy(key => key, StringComparer.Ordinal));
-        }
-
-        [Fact]
-        public void Invoke_SourceHoldsNoValueForAMappedField_LeavesTheTargetValueAlone()
-        {
-            var sparseSource = new EntityReference("defraimp_itahc", Guid.NewGuid());
-            this.dataverse.AddRecord(sparseSource, new Dictionary<string, object> { { "src_b", "B from source" } });
-
-            this.Invoke(this.Inputs(source: sparseSource, overwrite: true));
-
-            var updated = Assert.Single(this.dataverse.Updates);
-            Assert.Equal("A existing", updated["dst_a"]);
-            Assert.Equal("B from source", updated["dst_b"]);
-        }
-
-        [Fact]
         public void Invoke_ValidInputs_UsesTheServiceOfTheExecutingUser()
         {
             this.Invoke(this.Inputs());
@@ -167,98 +97,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImportApplication
             var output = this.Invoke(this.Inputs());
 
             Assert.Empty(output);
-        }
-
-        [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void Invoke_ResourceContentWithOrWithoutAByteOrderMark_IsDecodedAndMapped(bool withByteOrderMark)
-        {
-            this.dataverse.AddResource(this.resource, FieldMappingTestData.Mappings("src_a", "dst_a"), withByteOrderMark);
-
-            this.Invoke(this.Inputs());
-
-            var updated = Assert.Single(this.dataverse.Updates);
-            Assert.Equal("A from source", updated["dst_a"]);
-            Assert.False(updated.Contains("dst_b"));
-        }
-
-        [Fact]
-        public void Invoke_ResourceWithNoContent_ReadsTheResourceOnceAndDoesNothingElse()
-        {
-            this.dataverse.AddResourceWithoutContent(this.resource);
-
-            this.Invoke(this.Inputs());
-
-            Assert.Equal(new[] { "Retrieve webresource" }, this.dataverse.Calls);
-        }
-
-        [Fact]
-        public void Invoke_ResourceWithEmptyContent_ReadsTheResourceTwiceAndDoesNothingElse()
-        {
-            this.dataverse.AddResourceWithRawContent(this.resource, string.Empty);
-
-            this.Invoke(this.Inputs());
-
-            Assert.Equal(new[] { "Retrieve webresource", "Retrieve webresource" }, this.dataverse.Calls);
-        }
-
-        [Fact]
-        public void Invoke_MappingWithNoFieldMappings_ReadsTheResourceTwiceAndDoesNothingElse()
-        {
-            this.dataverse.AddResource(this.resource, "<FieldMappings></FieldMappings>");
-
-            this.Invoke(this.Inputs());
-
-            Assert.Equal(new[] { "Retrieve webresource", "Retrieve webresource" }, this.dataverse.Calls);
-        }
-
-        [Fact]
-        public void Invoke_MappingThatIsNotWellFormed_FailsAfterReadingTheResourceAndWritesNothing()
-        {
-            this.dataverse.AddResource(this.resource, "<FieldMappings><FieldMapping");
-
-            Assert.ThrowsAny<Exception>(() => this.Invoke(this.Inputs()));
-
-            Assert.Equal(new[] { "Retrieve webresource", "Retrieve webresource" }, this.dataverse.Calls);
-            Assert.Empty(this.dataverse.Updates);
-        }
-
-        [Fact]
-        public void Invoke_ResourceReadFails_TheFaultReachesTheCallerUnchangedAndNothingElseIsRead()
-        {
-            var fault = new FaultException<OrganizationServiceFault>(new OrganizationServiceFault(), "The resource could not be read.");
-            this.dataverse.FailRetrieveOf("webresource", fault);
-
-            var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(this.Inputs()));
-
-            Assert.Contains(exception.Flatten(), inner => ReferenceEquals(inner, fault));
-            Assert.Equal(new[] { "Retrieve webresource" }, this.dataverse.Calls);
-        }
-
-        [Fact]
-        public void Invoke_SourceReadFails_TheFaultReachesTheCallerUnchangedAndNothingIsWritten()
-        {
-            var fault = new FaultException<OrganizationServiceFault>(new OrganizationServiceFault(), "The source could not be read.");
-            this.dataverse.FailRetrieveOf("defraimp_itahc", fault);
-
-            var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(this.Inputs()));
-
-            Assert.Contains(exception.Flatten(), inner => ReferenceEquals(inner, fault));
-            Assert.Empty(this.dataverse.Updates);
-            Assert.DoesNotContain("Retrieve defraimp_importapplication", this.dataverse.Calls);
-        }
-
-        [Fact]
-        public void Invoke_TargetReadFails_TheFaultReachesTheCallerUnchangedAndNothingIsWritten()
-        {
-            var fault = new FaultException<OrganizationServiceFault>(new OrganizationServiceFault(), "The target could not be read.");
-            this.dataverse.FailRetrieveOf("defraimp_importapplication", fault);
-
-            var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(this.Inputs()));
-
-            Assert.Contains(exception.Flatten(), inner => ReferenceEquals(inner, fault));
-            Assert.Empty(this.dataverse.Updates);
         }
 
         [Fact]

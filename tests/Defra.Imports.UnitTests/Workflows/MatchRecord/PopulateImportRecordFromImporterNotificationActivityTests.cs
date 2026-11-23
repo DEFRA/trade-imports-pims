@@ -5,8 +5,8 @@ namespace Defra.Imports.UnitTests.Workflows.MatchRecord
     using System.Collections.Generic;
     using System.Linq;
     using System.Reflection;
+    using Defra.Imports.UnitTests.FieldMapping;
     using Defra.Imports.UnitTests.Support;
-    using Defra.Imports.UnitTests.Workflows.FieldMapping;
     using Defra.Imports.Workflows.MatchRecord;
     using Microsoft.Xrm.Sdk;
     using Microsoft.Xrm.Sdk.Workflow;

@@ -1,4 +1,4 @@
-namespace Defra.Imports.UnitTests.Workflows.FieldMapping
+namespace Defra.Imports.UnitTests.FieldMapping
 {
     using System;
     using System.Collections.Generic;
