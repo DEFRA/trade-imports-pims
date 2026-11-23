@@ -12,16 +12,21 @@ namespace Defra.Imports.Application.InspectionRequirements
     public abstract class InspectionStrategy
     {
         /// <summary>Initializes a new instance of the <see cref="InspectionStrategy"/> class.</summary>
-        /// <param name="queries">The queries used to read configuration and coverage rules.</param>
+        /// <param name="queries">The queries used to read coverage rules.</param>
+        /// <param name="configuration">The queries used to read configuration parameters.</param>
         /// <param name="updater">The updater that records the outcome.</param>
-        protected InspectionStrategy(InspectionQueries queries, InspectionRequirementUpdater updater)
+        protected InspectionStrategy(InspectionQueries queries, ConfigurationParameterQueries configuration, InspectionRequirementUpdater updater)
         {
             this.Queries = queries ?? throw new ArgumentNullException(nameof(queries));
+            this.Configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
             this.Updater = updater ?? throw new ArgumentNullException(nameof(updater));
         }
 
-        /// <summary>Gets the queries used to read configuration and coverage rules.</summary>
+        /// <summary>Gets the queries used to read coverage rules.</summary>
         protected InspectionQueries Queries { get; }
+
+        /// <summary>Gets the queries used to read configuration parameters.</summary>
+        protected ConfigurationParameterQueries Configuration { get; }
 
         /// <summary>Gets the updater that records the outcome.</summary>
         protected InspectionRequirementUpdater Updater { get; }
@@ -45,7 +50,7 @@ namespace Defra.Imports.Application.InspectionRequirements
                 && record.Context.PrimaryItahc != null)
             {
                 // TODO: parsing the configuration parameter fails if it is missing or not a Boolean. This should be investigated, but is preserved by the refactoring.
-                return bool.Parse(this.Queries.GetConfigurationParameterValue(ConfigurationParameters.TracesEnabledKey));
+                return bool.Parse(this.Configuration.GetConfigurationParameterValue(ConfigurationParameters.TracesEnabledKey));
             }
 
             if (type == defraimp_importapplication_defraimp_importapplicationtype.ImportNotification && record.Context.PrimaryImporterNotification != null)
@@ -64,7 +69,7 @@ namespace Defra.Imports.Application.InspectionRequirements
 
             if (type == defraimp_importapplication_defraimp_importapplicationtype.ITAHC || type == defraimp_importapplication_defraimp_importapplicationtype.ITAHCLandbridge)
             {
-                if (bool.Parse(this.Queries.GetConfigurationParameterValue(ConfigurationParameters.TracesEnabledKey)))
+                if (bool.Parse(this.Configuration.GetConfigurationParameterValue(ConfigurationParameters.TracesEnabledKey)))
                 {
                     this.Updater.PrimaryItahcMissing(record.Id);
                 }

@@ -15,11 +15,16 @@ namespace Defra.Imports.Application.InspectionRequirements
         private readonly AutonumberCounters autonumbers;
 
         /// <summary>Initializes a new instance of the <see cref="P3InspectionStrategy"/> class.</summary>
-        /// <param name="queries">The queries used to read configuration and coverage rules.</param>
+        /// <param name="queries">The queries used to read coverage rules.</param>
+        /// <param name="configuration">The queries used to read configuration parameters.</param>
         /// <param name="updater">The updater that records the outcome.</param>
         /// <param name="autonumbers">The autonumber counters.</param>
-        public P3InspectionStrategy(InspectionQueries queries, InspectionRequirementUpdater updater, AutonumberCounters autonumbers)
-            : base(queries, updater)
+        public P3InspectionStrategy(
+            InspectionQueries queries,
+            ConfigurationParameterQueries configuration,
+            InspectionRequirementUpdater updater,
+            AutonumberCounters autonumbers)
+            : base(queries, configuration, updater)
         {
             this.autonumbers = autonumbers ?? throw new ArgumentNullException(nameof(autonumbers));
         }

@@ -8,7 +8,7 @@ namespace Defra.Imports.Dataverse.Queries
     using Microsoft.Xrm.Sdk.Client;
 
     /// <summary>
-    /// Read-only queries over inspection coverage rules, import risk levels, configuration parameters and the
+    /// Read-only queries over inspection coverage rules, import risk levels and the
     /// gold/bronze commodity rules that decide how an import application is inspected.
     /// </summary>
     public class InspectionQueries
@@ -85,22 +85,6 @@ namespace Defra.Imports.Dataverse.Queries
                 };
 
             return query.FirstOrDefault();
-        }
-
-        /// <summary>Gets the value of a configuration parameter.</summary>
-        /// <param name="key">The key of the configuration parameter.</param>
-        /// <returns>The value, or null if there is no such parameter or it has no value.</returns>
-        public string GetConfigurationParameterValue(string key)
-        {
-            var query =
-                from parameter in this.context.defraexp_configurationparameterSet
-                where parameter.defraexp_Key == key
-                select new defraexp_configurationparameter
-                {
-                    defraexp_Value = parameter.defraexp_Value,
-                };
-
-            return query.FirstOrDefault()?.defraexp_Value;
         }
 
         /// <summary>

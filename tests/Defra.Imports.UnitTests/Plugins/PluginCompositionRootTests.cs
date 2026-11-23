@@ -5,6 +5,7 @@ namespace Defra.Imports.UnitTests.Plugins
     using Defra.Imports.Application.InspectionRequirements;
     using Defra.Imports.Application.WatchLists;
     using Defra.Imports.Dataverse.Contexts;
+    using Defra.Imports.Dataverse.Queries;
     using Defra.Imports.Infrastructure.Execution;
     using Defra.Imports.Infrastructure.Logging;
     using Defra.Imports.Infrastructure.Plugins;
@@ -173,6 +174,21 @@ namespace Defra.Imports.UnitTests.Plugins
                 var determiner = scope.Resolve<IInspectionRequirementDeterminer>();
 
                 Assert.IsType<InspectionRequirementDeterminer>(determiner);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithOrganizationService_ResolvesTheSharedConfigurationParameterQueries()
+        {
+            var runtime = new PluginRuntime();
+            using (var scope = PluginCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IOrganizationService>(runtime.Service.Object);
+                scope.Register<ITracingService>(runtime.Tracing);
+
+                var queries = scope.Resolve<ConfigurationParameterQueries>();
+
+                Assert.NotNull(queries);
             }
         }
 

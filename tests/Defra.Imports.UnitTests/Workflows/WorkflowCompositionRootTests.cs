@@ -5,6 +5,7 @@ namespace Defra.Imports.UnitTests.Workflows
     using System.Runtime.Serialization;
     using Defra.Imports.Application.InspectionRequirements;
     using Defra.Imports.Dataverse.Contexts;
+    using Defra.Imports.Dataverse.Queries;
     using Defra.Imports.Infrastructure.Execution;
     using Defra.Imports.Infrastructure.Logging;
     using Defra.Imports.UnitTests.Support;
@@ -105,6 +106,20 @@ namespace Defra.Imports.UnitTests.Workflows
                 var changer = scope.Resolve<IInspectionPlaceOfOriginChanger>();
 
                 Assert.IsType<InspectionPlaceOfOriginChanger>(changer);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithOrganizationService_ResolvesTheSharedConfigurationParameterQueries()
+        {
+            using (var scope = WorkflowCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IOrganizationService>(Mock.Of<IOrganizationService>());
+                scope.Register<ITracingService>(new RecordingTracingService());
+
+                var queries = scope.Resolve<ConfigurationParameterQueries>();
+
+                Assert.NotNull(queries);
             }
         }
 

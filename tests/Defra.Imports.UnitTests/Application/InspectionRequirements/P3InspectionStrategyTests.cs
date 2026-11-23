@@ -24,19 +24,25 @@ namespace Defra.Imports.UnitTests.Application.InspectionRequirements
         [Fact]
         public void Constructor_NullQueries_ThrowsArgumentNullException()
         {
-            Assert.Throws<ArgumentNullException>(() => new P3InspectionStrategy(null, this.services.Updater, this.services.AutonumberCounters));
+            Assert.Throws<ArgumentNullException>(() => new P3InspectionStrategy(null, this.services.ConfigurationQueries, this.services.Updater, this.services.AutonumberCounters));
+        }
+
+        [Fact]
+        public void Constructor_NullConfiguration_ThrowsArgumentNullException()
+        {
+            Assert.Throws<ArgumentNullException>(() => new P3InspectionStrategy(this.services.Queries, null, this.services.Updater, this.services.AutonumberCounters));
         }
 
         [Fact]
         public void Constructor_NullUpdater_ThrowsArgumentNullException()
         {
-            Assert.Throws<ArgumentNullException>(() => new P3InspectionStrategy(this.services.Queries, null, this.services.AutonumberCounters));
+            Assert.Throws<ArgumentNullException>(() => new P3InspectionStrategy(this.services.Queries, this.services.ConfigurationQueries, null, this.services.AutonumberCounters));
         }
 
         [Fact]
         public void Constructor_NullAutonumbers_ThrowsArgumentNullException()
         {
-            Assert.Throws<ArgumentNullException>(() => new P3InspectionStrategy(this.services.Queries, this.services.Updater, null));
+            Assert.Throws<ArgumentNullException>(() => new P3InspectionStrategy(this.services.Queries, this.services.ConfigurationQueries, this.services.Updater, null));
         }
 
         [Fact]

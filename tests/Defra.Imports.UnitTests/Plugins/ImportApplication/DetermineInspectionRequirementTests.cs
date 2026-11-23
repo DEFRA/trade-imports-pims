@@ -144,49 +144,6 @@ namespace Defra.Imports.UnitTests.Plugins.ImportApplication
             Assert.Equal(2, this.ConfigurationParameterReads());
         }
 
-        // Suspected defect, pinned for the migration only and deleted once it has been verified: a missing setting fails
-        // with a parsing error, and nothing is written.
-        [Fact]
-        public void Execute_UpdateOfAnItahcWhenTheTracesSettingIsMissing_FailsWithoutWriting()
-        {
-            this.SetTracesSettingKey("another_key");
-            this.ForUpdateOfAnItahcWithAP1RiskLevel();
-
-            var exception = Assert.Throws<InvalidPluginExecutionException>(this.Execute);
-
-            Assert.IsType<ArgumentNullException>(exception.InnerException);
-            Assert.Empty(this.dataverse.Updates);
-            Assert.Empty(this.dataverse.Creates);
-        }
-
-        // Suspected defect, pinned for the migration only and deleted once it has been verified: a setting with no value
-        // fails with a parsing error, and nothing is written.
-        [Fact]
-        public void Execute_UpdateOfAnItahcWhenTheTracesSettingHasNoValue_FailsWithoutWriting()
-        {
-            this.SetTracesSetting(null);
-            this.ForUpdateOfAnItahcWithAP1RiskLevel();
-
-            var exception = Assert.Throws<InvalidPluginExecutionException>(this.Execute);
-
-            Assert.IsType<ArgumentNullException>(exception.InnerException);
-            Assert.Empty(this.dataverse.Updates);
-        }
-
-        // Suspected defect, pinned for the migration only and deleted once it has been verified: a setting that is not a
-        // Boolean fails with a parsing error, and nothing is written.
-        [Fact]
-        public void Execute_UpdateOfAnItahcWhenTheTracesSettingIsNotABoolean_FailsWithoutWriting()
-        {
-            this.SetTracesSetting("not a boolean");
-            this.ForUpdateOfAnItahcWithAP1RiskLevel();
-
-            var exception = Assert.Throws<InvalidPluginExecutionException>(this.Execute);
-
-            Assert.IsType<FormatException>(exception.InnerException);
-            Assert.Empty(this.dataverse.Updates);
-        }
-
         [Fact]
         public void Execute_WrongMessage_ThrowsInvalidPluginExecutionWithoutCallingTheService()
         {
@@ -315,13 +272,6 @@ namespace Defra.Imports.UnitTests.Plugins.ImportApplication
         {
             var setting = this.dataverse.StoredRecords<defraexp_configurationparameter>().Single();
             setting.defraexp_Value = value;
-            this.dataverse.Replace(setting);
-        }
-
-        private void SetTracesSettingKey(string key)
-        {
-            var setting = this.dataverse.StoredRecords<defraexp_configurationparameter>().Single();
-            setting.defraexp_Key = key;
             this.dataverse.Replace(setting);
         }
 

@@ -9,10 +9,11 @@ namespace Defra.Imports.Application.InspectionRequirements
     public sealed class UnknownInspectionStrategy : InspectionStrategy
     {
         /// <summary>Initializes a new instance of the <see cref="UnknownInspectionStrategy"/> class.</summary>
-        /// <param name="queries">The queries used to read configuration.</param>
+        /// <param name="queries">The queries used to read coverage rules.</param>
+        /// <param name="configuration">The queries used to read configuration parameters.</param>
         /// <param name="updater">The updater that records the outcome.</param>
-        public UnknownInspectionStrategy(InspectionQueries queries, InspectionRequirementUpdater updater)
-            : base(queries, updater)
+        public UnknownInspectionStrategy(InspectionQueries queries, ConfigurationParameterQueries configuration, InspectionRequirementUpdater updater)
+            : base(queries, configuration, updater)
         {
         }
 

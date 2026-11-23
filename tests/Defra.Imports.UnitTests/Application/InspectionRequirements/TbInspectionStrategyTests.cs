@@ -24,13 +24,19 @@ namespace Defra.Imports.UnitTests.Application.InspectionRequirements
         [Fact]
         public void Constructor_NullQueries_ThrowsArgumentNullException()
         {
-            Assert.Throws<ArgumentNullException>(() => new TbInspectionStrategy(null, this.services.Updater));
+            Assert.Throws<ArgumentNullException>(() => new TbInspectionStrategy(null, this.services.ConfigurationQueries, this.services.Updater));
+        }
+
+        [Fact]
+        public void Constructor_NullConfiguration_ThrowsArgumentNullException()
+        {
+            Assert.Throws<ArgumentNullException>(() => new TbInspectionStrategy(this.services.Queries, null, this.services.Updater));
         }
 
         [Fact]
         public void Constructor_NullUpdater_ThrowsArgumentNullException()
         {
-            Assert.Throws<ArgumentNullException>(() => new TbInspectionStrategy(this.services.Queries, null));
+            Assert.Throws<ArgumentNullException>(() => new TbInspectionStrategy(this.services.Queries, this.services.ConfigurationQueries, null));
         }
 
         [Fact]

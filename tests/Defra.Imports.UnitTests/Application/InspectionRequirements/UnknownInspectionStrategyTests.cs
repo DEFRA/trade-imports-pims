@@ -20,13 +20,19 @@ namespace Defra.Imports.UnitTests.Application.InspectionRequirements
         [Fact]
         public void Constructor_NullQueries_ThrowsArgumentNullException()
         {
-            Assert.Throws<ArgumentNullException>(() => new UnknownInspectionStrategy(null, this.services.Updater));
+            Assert.Throws<ArgumentNullException>(() => new UnknownInspectionStrategy(null, this.services.ConfigurationQueries, this.services.Updater));
+        }
+
+        [Fact]
+        public void Constructor_NullConfiguration_ThrowsArgumentNullException()
+        {
+            Assert.Throws<ArgumentNullException>(() => new UnknownInspectionStrategy(this.services.Queries, null, this.services.Updater));
         }
 
         [Fact]
         public void Constructor_NullUpdater_ThrowsArgumentNullException()
         {
-            Assert.Throws<ArgumentNullException>(() => new UnknownInspectionStrategy(this.services.Queries, null));
+            Assert.Throws<ArgumentNullException>(() => new UnknownInspectionStrategy(this.services.Queries, this.services.ConfigurationQueries, null));
         }
 
         [Fact]
@@ -34,7 +40,7 @@ namespace Defra.Imports.UnitTests.Application.InspectionRequirements
         {
             var application = InspectionTestData.Application();
             var record = new InspectionRecord(application);
-            var strategy = new UnknownInspectionStrategy(this.services.Queries, this.services.Updater);
+            var strategy = new UnknownInspectionStrategy(this.services.Queries, this.services.ConfigurationQueries, this.services.Updater);
 
             strategy.Execute(record, null);
 

@@ -29,6 +29,7 @@ namespace Defra.Imports.Application.InspectionRequirements
             root.Register<AutonumberCounters>();
             root.Register<PlaceOfOriginCounters>();
             root.Register<InspectionQueries>();
+            root.Register<ConfigurationParameterQueries>();
             root.Register<AutonumberQueries>();
             root.Register<PlaceOfOriginQueries>();
         }

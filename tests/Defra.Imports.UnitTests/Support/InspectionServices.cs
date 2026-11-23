@@ -14,12 +14,13 @@ namespace Defra.Imports.UnitTests.Support
             var service = dataverse.Service.Object;
             this.Dataverse = dataverse;
             this.Queries = new InspectionQueries(new ImportsContext(service));
+            this.ConfigurationQueries = new ConfigurationParameterQueries(new ImportsContext(service));
             this.AutonumberCounters = new AutonumberCounters(new AutonumberQueries(new ImportsContext(service)), service);
             this.PlaceOfOriginCounters = new PlaceOfOriginCounters(new PlaceOfOriginQueries(new ImportsContext(service)), service);
             this.Updater = new InspectionRequirementUpdater(service);
             this.Auditor = new ImportRiskCounterAuditor(service);
             this.CounterManagerFactory = new RiskCounterManagerFactory(this.Queries, this.AutonumberCounters, this.PlaceOfOriginCounters, this.Auditor, service, this.Logger);
-            this.StrategyFactory = new InspectionStrategyFactory(this.Queries, this.Updater, this.AutonumberCounters, this.PlaceOfOriginCounters);
+            this.StrategyFactory = new InspectionStrategyFactory(this.Queries, this.ConfigurationQueries, this.Updater, this.AutonumberCounters, this.PlaceOfOriginCounters);
             this.Determiner = new InspectionRequirementDeterminer(this.Queries, this.PlaceOfOriginCounters, this.CounterManagerFactory, this.StrategyFactory, service, this.Logger);
             this.Changer = new InspectionPlaceOfOriginChanger(this.Queries, this.PlaceOfOriginCounters, this.StrategyFactory, service);
         }
@@ -29,6 +30,8 @@ namespace Defra.Imports.UnitTests.Support
         public RecordingLogWriter Logger { get; } = new RecordingLogWriter();
 
         public InspectionQueries Queries { get; }
+
+        public ConfigurationParameterQueries ConfigurationQueries { get; }
 
         public AutonumberCounters AutonumberCounters { get; }
 
