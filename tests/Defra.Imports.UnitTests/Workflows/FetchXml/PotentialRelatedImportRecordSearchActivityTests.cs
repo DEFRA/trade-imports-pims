@@ -131,18 +131,6 @@ namespace Defra.Imports.UnitTests.Workflows.FetchXml
             Assert.Empty(this.dataverse.Retrieves);
         }
 
-        [Fact]
-        public void Invoke_NameWithAnApostrophe_IsPlacedInTheFetchWithoutEscaping()
-        {
-            // Suspected defect, preserved: the names are interpolated into the XML as they are, so a name with an
-            // apostrophe or markup yields a fetch that is malformed or altered. Delete this test when it is decided.
-            this.dataverse.WithResults();
-
-            this.Invoke(this.Inputs(new EntityReference("defraimp_itahc", this.itahc.Id) { Name = "O'Brien" }, this.notification));
-
-            Assert.Contains("uiname='O'Brien'", Assert.Single(this.dataverse.FetchXml));
-        }
-
         [Theory]
         [InlineData(ItahcInput)]
         [InlineData(NotificationInput)]

@@ -1,78 +1,38 @@
-﻿using Defra.Imports.BusinessLogic;
-using Defra.Imports.BusinessLogic.Extensions;
-using Defra.Imports.BusinessLogic.Utils;
-using Defra.Imports.Infrastructure.Logging;
-using Microsoft.Xrm.Sdk;
-using Microsoft.Xrm.Sdk.Workflow;
-using System;
-using System.Activities;
-using System.Globalization;
-using System.Linq;
-
-namespace Defra.Imports.Workflows.Utils
+﻿namespace Defra.Imports.Workflows.Utils
 {
+    using System.Activities;
+    using Defra.Imports.Infrastructure.Workflows;
+    using Microsoft.Xrm.Sdk.Workflow;
 
-    [CrmPluginRegistration(
-      nameof(CountRecordsByFetchXml),
-      "Counts records by FetchXML",
-      "Counts records using a FetchXML query",
-      "Defra.Imports.Utils",
-      IsolationModeEnum.Sandbox)]
-    public class CountRecordsByFetchXml : WorkflowActivity
+    /// <summary>
+    /// Counts the records that match FetchXML conditions. The class name, the activity registration and the
+    /// arguments are retained; <see cref="CountRecordsByFetchXmlHandler"/> adapts the arguments and the shared
+    /// application service builds and runs the query.
+    /// </summary>
+    public sealed class CountRecordsByFetchXml : WorkflowActivityBase<CountRecordsByFetchXmlHandler>
     {
-        /// <summary>
-        /// Gets or sets the fetch XML used to retrieve the records.
-        /// </summary>
+        /// <summary>Initializes a new instance of the <see cref="CountRecordsByFetchXml"/> class.</summary>
+        public CountRecordsByFetchXml()
+            : base(WorkflowCompositionRoot.Root)
+        {
+        }
+
+        /// <summary>Gets or sets the schema name of the table whose records are counted.</summary>
         [Input("Lookup Entity (Schema) Name")]
         [RequiredArgument]
         public InArgument<string> EntitySchemaName { get; set; }
 
-        /// <summary>
-        /// Gets or sets the fetch XML filters used to retrieve the records.
-        /// </summary>
+        /// <summary>Gets or sets the FetchXML conditions, placed inside the filter of the query.</summary>
         [Input("Fetch XML Conditions")]
         [RequiredArgument]
         public InArgument<string> FetchXmlConditions { get; set; }
 
-        /// <summary>
-        /// Gets or sets the fetch XML link entities used to retrieve the records.
-        /// </summary>
+        /// <summary>Gets or sets the optional FetchXML link entities, placed after the filter of the query.</summary>
         [Input("Fetch XML Link Entities")]
         public InArgument<string> FetchXmlLinkEntities { get; set; }
 
-        /// <summary>
-        /// Gets or sets optional parameter used to change the primary entity from which to populate the FetchXML.
-        /// </summary>
+        /// <summary>Gets or sets the number of records that match.</summary>
         [Output("Count")]
         public OutArgument<int> Count { get; set; }
-
-        internal override void ExecuteWorkflowActivity(CodeActivityContext context, IWorkflowContext workflowContext, IOrganizationService orgSvc, ILogWriter logWriter)
-        {
-            string entitySchemaName = this.EntitySchemaName.GetRequired(context, nameof(this.EntitySchemaName));
-            string fetchXmlConditions = this.FetchXmlConditions.GetRequired(context, nameof(this.FetchXmlConditions));
-            string fetchXmlLinkEntities = this.FetchXmlLinkEntities.Get(context);
-
-            var fetchXml =
-                $"<fetch aggregate='true'><entity name='{entitySchemaName}' >" +
-                $"<attribute name='statecode' alias='count' aggregate='count' />" +
-                $"<filter>{fetchXmlConditions}</filter>{fetchXmlLinkEntities}" +
-                $"</entity></fetch>";
-
-            logWriter.Log(
-                    Severity.Info,
-                    nameof(CountRecordsByFetchXml),
-                    $"Called to make request: {fetchXml}");
-
-            var primaryEntity = new EntityReference(workflowContext.PrimaryEntityName, workflowContext.PrimaryEntityId);
-
-            var fetchService = context.GetExtension<IFetchService>() ??
-                new FetchService(orgSvc, logWriter, new FetchTemplateParser(orgSvc, logWriter));
-
-            var fetchResult = fetchService.FetchByTemplate(fetchXml, primaryEntity);
-            var aliasedValue = ((AliasedValue)fetchResult.First().Attributes["count"]).Value;
-            var result = Convert.ToInt32(aliasedValue, CultureInfo.InvariantCulture);
-
-            this.Count.Set(context, result);
-        }
     }
 }

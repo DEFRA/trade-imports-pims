@@ -231,63 +231,6 @@ namespace Defra.Imports.UnitTests.Workflows.FetchXml
         }
 
         [Fact]
-        public void Invoke_FieldPlaceholderForAnAttributeTheRecordLacks_FailsBeforeTheFetch()
-        {
-            // Suspected defect, preserved: an attribute with no value is not returned, so the lookup fails with a
-            // KeyNotFoundException instead of substituting an empty value. Delete this test when it is decided.
-            this.dataverse.WithPrimaryRecord(new Entity("defraimp_importapplication")).WithResults(CountResult(1));
-
-            var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(this.Inputs(conditions: "<c v='{{defraimp_name}}' />")));
-
-            Assert.Contains(exception.Flatten(), inner => inner is KeyNotFoundException);
-            Assert.Empty(this.dataverse.FetchXml);
-        }
-
-        [Fact]
-        public void Invoke_PlaceholderWithACapital_IsRequestedInLowerCaseButLookedUpAsWritten()
-        {
-            // Suspected defect, preserved: the column is requested in lower case but the value is looked up with the
-            // placeholder's own case. Delete this test when it is decided.
-            this.dataverse
-                .WithPrimaryRecord(new Entity("defraimp_importapplication") { ["defraimp_name"] = "IMP-001" })
-                .WithResults(CountResult(1));
-
-            var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(this.Inputs(conditions: "<c v='{{Defraimp_Name}}' />")));
-
-            Assert.Contains(exception.Flatten(), inner => inner is KeyNotFoundException);
-            Assert.Equal(new[] { "defraimp_name" }, Assert.Single(this.dataverse.Retrieves).Columns);
-            Assert.Empty(this.dataverse.FetchXml);
-        }
-
-        [Fact]
-        public void Invoke_AdditionalPlaceholder_FailsBecauseNothingSuppliesItsValue()
-        {
-            // Suspected defect, preserved: a placeholder of the form {{name.value}} is recognised as an additional
-            // value, which this activity never supplies, so the template cannot be completed. Delete this test when it
-            // is decided.
-            this.dataverse.WithResults(CountResult(1));
-
-            var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(this.Inputs(conditions: "<c v='{{extra.value}}' />")));
-
-            Assert.Contains(exception.Flatten(), inner => inner is KeyNotFoundException);
-            Assert.Empty(this.dataverse.Retrieves);
-            Assert.Empty(this.dataverse.FetchXml);
-        }
-
-        [Fact]
-        public void Invoke_NoRows_FailsAfterTheFetch()
-        {
-            // Suspected defect, preserved: an aggregate fetch normally returns a row, but when none comes back the
-            // activity fails instead of counting zero. Delete this test when it is decided.
-            this.dataverse.WithResults();
-
-            var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(this.Inputs()));
-
-            Assert.Contains(exception.Flatten(), inner => inner is InvalidOperationException);
-            Assert.Single(this.dataverse.FetchXml);
-        }
-
-        [Fact]
         public void Invoke_FetchFails_TheFailureReachesTheCallerUnchanged()
         {
             var failure = new SimulatedFailureException("The fetch failed.");

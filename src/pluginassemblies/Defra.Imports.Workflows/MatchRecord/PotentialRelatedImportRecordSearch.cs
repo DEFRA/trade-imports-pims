@@ -1,63 +1,34 @@
 ﻿namespace Defra.Imports.Workflows.MatchRecord
 {
-    using Defra.Imports.BusinessLogic;
-    using Defra.Imports.BusinessLogic.Extensions;
-    using Defra.Imports.BusinessLogic.Utils;
-    using Defra.Imports.Dataverse.Model;
-    using Defra.Imports.Infrastructure.Logging;
+    using System.Activities;
+    using Defra.Imports.Infrastructure.Workflows;
     using Microsoft.Xrm.Sdk;
     using Microsoft.Xrm.Sdk.Workflow;
-    using System.Activities;
-    using System.Collections.Generic;
 
-    [CrmPluginRegistration(
-      nameof(PotentialRelatedImportRecordSearch),
-      "Find potentially related Import Records for Match Record",
-      "Finds potentially related Import Records for the given Match Record",
-      "Defra.Imports.Workflows.MatchRecord",
-      IsolationModeEnum.Sandbox)]
-    public class PotentialRelatedImportRecordSearch : WorkflowActivity
+    /// <summary>
+    /// Finds the import applications that potentially relate to a match record and associates them with it. The class
+    /// name, the activity registration and the arguments are retained;
+    /// <see cref="PotentialRelatedImportRecordSearchHandler"/> adapts the arguments and the shared application
+    /// service does the work.
+    /// </summary>
+    public sealed class PotentialRelatedImportRecordSearch : WorkflowActivityBase<PotentialRelatedImportRecordSearchHandler>
     {
+        /// <summary>Initializes a new instance of the <see cref="PotentialRelatedImportRecordSearch"/> class.</summary>
+        public PotentialRelatedImportRecordSearch()
+            : base(WorkflowCompositionRoot.Root)
+        {
+        }
+
+        /// <summary>Gets or sets the ITAHC whose import applications are potentially related.</summary>
         [Input("ITAHC")]
         [RequiredArgument]
         [ReferenceTarget("defraimp_itahc")]
         public InArgument<EntityReference> ITAHC { get; set; }
 
+        /// <summary>Gets or sets the importer notification whose import applications are potentially related.</summary>
         [Input("Importer Notification")]
         [RequiredArgument]
         [ReferenceTarget("defraimp_importernotification")]
         public InArgument<EntityReference> ImporterNotification { get; set; }
-
-        protected override void ExecuteWorkflowActivity(CodeActivityContext context, IWorkflowContext workflowContext, IOrganizationService orgSvc, ILogWriter logWriter)
-        {
-            string targetEntitySchemaName = defraimp_importapplication.EntityLogicalName;
-            EntityReference itahcRef = ITAHC.GetRequired(context, nameof(this.ITAHC));
-            EntityReference importerNotificationRef = ImporterNotification.GetRequired(context, nameof(this.ImporterNotification));
-
-            var fetchXml =
-                $"<fetch version='1.0' output-format='xml - platform' mapping='logical' distinct='false'>" +
-                $"<entity name='{defraimp_importapplication.EntityLogicalName}'>" +
-                $"<filter type='or'>" +
-                $"<condition attribute='defraimp_primaryitahcid' operator='eq' uiname='{itahcRef.Name}' uitype='defraimp_itahc' value='{{{itahcRef.Id}}}' />" +
-                $"<condition attribute='defraimp_primaryimporternotificationid' operator='eq' uiname='{importerNotificationRef.Name}' uitype='defraimp_importernotification' value='{{{importerNotificationRef.Id}}}'/>" +
-                $"</filter></entity></fetch>";
-
-            logWriter.Log(
-                Severity.Info,
-                nameof(PotentialRelatedImportRecordSearch),
-                $"Called to make request: {fetchXml}");
-
-            EntityReference primaryEntity = new EntityReference(workflowContext.PrimaryEntityName, workflowContext.PrimaryEntityId);
-
-            var fetchService = context.GetExtension<IFetchService>() ??
-                new FetchService(orgSvc, logWriter, new FetchTemplateParser(orgSvc, logWriter));
-
-            var fetchResult = fetchService.FetchByTemplate(fetchXml, primaryEntity);
-            List<Entity> entities = new List<Entity>(fetchResult);
-
-            InnRelationshipAssociator relationshipAssociator = new NNRelationshipAssociator(primaryEntity, entities, orgSvc);
-            relationshipAssociator.RunLogic();
-
-        }
     }
 }

@@ -72,15 +72,9 @@
     <Compile Include="$(MSBuildThisFileDirectory)Itahc\PopulateFormattedJSONTextFields.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Itahc\PopulateReplacesAndReplacedByBusinessLogic.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)RepoInterfaces\IAnnotationRepository.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Utils\Interfaces\InnRelationshipAssociator.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Utils\NNRelationshipAssociator.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Plugin.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)RepoInterfaces\IConfigurationParameterRepository.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)RepositoryFactory.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Utils\FetchService.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Utils\FetchTemplateParser.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Utils\IFetchService.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Utils\IFetchTemplateParser.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)WorkflowActivity.cs" />
   </ItemGroup>
   <ItemGroup>
