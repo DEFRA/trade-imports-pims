@@ -227,5 +227,24 @@ namespace Defra.Imports.UnitTests.Workflows
                 Assert.Throws<InvalidOperationException>(() => scope.Resolve<DetermineInspectionRequirement>());
             }
         }
+
+        [Fact]
+        public void Root_ExecutionScopeWithRuntimeServices_ResolvesDecrementPlaceOfOriginCountersHandler()
+        {
+            using (var scope = WorkflowCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IOrganizationService>(Mock.Of<IOrganizationService>());
+                scope.Register<ITracingService>(new RecordingTracingService());
+
+                // The host supplies a CodeActivityContext that cannot be constructed outside the workflow runtime;
+                // resolution only stores it, so an uninitialised instance is enough to prove the graph resolves.
+                scope.Register<CodeActivityContext>((CodeActivityContext)FormatterServices.GetUninitializedObject(typeof(CodeActivityContext)));
+                scope.Register<DecrementPlaceOfOriginCounters>(new DecrementPlaceOfOriginCounters());
+
+                var handler = scope.Resolve<DecrementPlaceOfOriginCountersHandler>();
+
+                Assert.NotNull(handler);
+            }
+        }
     }
 }

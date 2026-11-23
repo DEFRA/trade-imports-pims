@@ -235,16 +235,47 @@ namespace Defra.Imports.UnitTests.Plugins.ImportApplication
             Assert.Empty(this.dataverse.Events);
         }
 
-        // Suspected defect: a count can go below zero, because a decrement of a place with no count gives -1.
-        [Fact]
-        public void Execute_DecrementOfAPlaceWithNoCount_GivesMinusOne()
+        [Theory]
+        [InlineData("OtherEntity")]
+        [InlineData("PreOperationStage")]
+        [InlineData("Asynchronous")]
+        [InlineData("Create")]
+        [InlineData("Delete")]
+        [InlineData("NoTarget")]
+        [InlineData("NoPreImage")]
+        [InlineData("NoPostImage")]
+        public void Execute_WithAStepThatDoesNotMatchTheRegistration_FailsWithoutCallingTheService(string mismatch)
         {
-            var place = this.SeedPlace(null);
-            this.Runtime.ForUpdate(this.Application(place.Id, true, null), this.Application(place.Id, false, null));
+            var place = this.SeedPlace(7);
+            this.Runtime.ForUpdate(this.Application(place.Id, false, null), this.Application(place.Id, true, Satisfactory));
+            switch (mismatch)
+            {
+                case "OtherEntity":
+                    this.Runtime.ForStep("Update", "account", 40, 0);
+                    break;
+                case "PreOperationStage":
+                    this.Runtime.ForStep("Update", defraimp_importapplication.EntityLogicalName, 20, 0);
+                    break;
+                case "Asynchronous":
+                    this.Runtime.ForStep("Update", defraimp_importapplication.EntityLogicalName, 40, 1);
+                    break;
+                case "Create":
+                case "Delete":
+                    this.Runtime.ForStep(mismatch, defraimp_importapplication.EntityLogicalName, 40, 0);
+                    break;
+                case "NoTarget":
+                    this.Runtime.WithoutTarget();
+                    break;
+                case "NoPreImage":
+                    this.Runtime.PreImages.Clear();
+                    break;
+                default:
+                    this.Runtime.PostImages.Clear();
+                    break;
+            }
 
-            this.Execute();
-
-            this.AssertCount(place, -1);
+            Assert.Throws<InvalidPluginExecutionException>(() => this.Execute());
+            Assert.Empty(this.dataverse.Events);
         }
 
         [Fact]

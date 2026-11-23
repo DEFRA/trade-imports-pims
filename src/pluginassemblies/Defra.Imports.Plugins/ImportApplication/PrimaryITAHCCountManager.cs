@@ -1,75 +1,21 @@
 ﻿namespace Defra.Imports.Plugins.ImportApplication
 {
-    using Defra.Imports.BusinessLogic;
-    using Defra.Imports.BusinessLogic.ImportApplication;
-    using Defra.Imports.Dataverse.Model;
-    using Defra.Imports.Infrastructure.Logging;
-    using Defra.Imports.Repositories;
-    using Microsoft.Xrm.Sdk;
+    using Defra.Imports.Infrastructure.Plugins;
 
-    [CrmPluginRegistration(
-    MessageNameEnum.Create,
-    nameof(defraimp_importapplication),
-    StageEnum.PostOperation,
-    ExecutionModeEnum.Synchronous,
-    "defraimp_placeoforiginid,defraimp_primaryitahcid",
-    "Create Step",
-    0,
-    IsolationModeEnum.Sandbox,
-    Image1Attributes = "defraimp_placeoforiginid,defraimp_primaryitahcid",
-    Image1Name = "PostImage",
-    Image1Type = ImageTypeEnum.PostImage)]
-
-    [CrmPluginRegistration(
-        MessageNameEnum.Update,
-        nameof(defraimp_importapplication),
-        StageEnum.PostOperation,
-        ExecutionModeEnum.Synchronous,
-        "defraimp_placeoforiginid,defraimp_primaryitahcid",
-        "Update Step",
-        0,
-        IsolationModeEnum.Sandbox,
-        Image1Attributes = "defraimp_placeoforiginid,defraimp_primaryitahcid",
-        Image1Name = "PreImage",
-        Image1Type = ImageTypeEnum.PreImage,
-        Image2Attributes = "defraimp_placeoforiginid,defraimp_primaryitahcid",
-        Image2Name = "PostImage",
-        Image2Type = ImageTypeEnum.PostImage)]
-
-    [CrmPluginRegistration(
-    MessageNameEnum.Delete,
-    nameof(defraimp_importapplication),
-    StageEnum.PostOperation,
-    ExecutionModeEnum.Synchronous,
-    "defraimp_placeoforiginid,defraimp_primaryitahcid",
-    "Delete Step",
-    0,
-    IsolationModeEnum.Sandbox,
-    Image1Attributes = "defraimp_placeoforiginid,defraimp_primaryitahcid",
-    Image1Name = "PreImage",
-    Image1Type = ImageTypeEnum.PreImage)]
-
-    public class PrimaryITAHCCountManager : Plugin
+    /// <summary>
+    /// Keeps the count of applications of a place of origin that have a primary ITAHC up to date, when the TRACES
+    /// setting is on. The class name is retained for the registered steps;
+    /// <see cref="PrimaryITAHCCountManagerHandler"/> adapts them and the shared application service does the work.
+    /// Registered as three post-operation, synchronous steps of defraimp_importapplication, each filtering on
+    /// defraimp_placeoforiginid and defraimp_primaryitahcid: Create with a PostImage, Update with a PreImage and a
+    /// PostImage on the Target, and Delete with a PreImage.
+    /// </summary>
+    public sealed class PrimaryITAHCCountManager : PluginBase<PrimaryITAHCCountManagerHandler>
     {
-        protected override void Execute(IPluginExecutionContext context, IOrganizationService orgSvc, TracingServiceLogWriter logWriter, RepositoryFactory repositoryFactory)
+        /// <summary>Initializes a new instance of the <see cref="PrimaryITAHCCountManager"/> class.</summary>
+        public PrimaryITAHCCountManager()
+            : base(PluginCompositionRoot.Root)
         {
-            // Ensure the depth is 1
-            if (context.Depth == 1)
-            {
-                // Try to retrieve a pre-image. This won't work if it's the correct step, so we will pass in a null object which the business logic will handle.
-                defraimp_importapplication preImageApplication = context.PreEntityImages.Contains("PreImage") ? context.PreEntityImages["PreImage"].ToEntity<defraimp_importapplication>() : null;
-
-                // Get the post image
-                defraimp_importapplication postImageApplication = context.PostEntityImages.Contains("PostImage") ? context.PostEntityImages["PostImage"].ToEntity<defraimp_importapplication>() : null;
-
-                // Create an import application and place of origin repository
-                IPlaceOfOriginRepository placeOfOriginRepo = new PlaceOfOriginRepository(orgSvc);
-                ImportsContext crmContext = new ImportsContext(orgSvc);
-
-                // Start the business logic
-                PrimaryITAHCCountManagerBusinessLogic primaryITAHCCountManagerBusinessLogic = new PrimaryITAHCCountManagerBusinessLogic(preImageApplication, postImageApplication, crmContext, placeOfOriginRepo, logWriter);
-                primaryITAHCCountManagerBusinessLogic.RunLogic();
-            }
         }
     }
 }

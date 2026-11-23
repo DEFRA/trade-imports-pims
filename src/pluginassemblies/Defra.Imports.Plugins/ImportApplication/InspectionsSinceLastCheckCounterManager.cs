@@ -1,56 +1,20 @@
 ﻿namespace Defra.Imports.Plugins.ImportApplication
 {
-    using Defra.Imports.BusinessLogic;
-    using Defra.Imports.BusinessLogic.ImportApplication;
-    using Defra.Imports.Dataverse.Model;
-    using Defra.Imports.Infrastructure.Logging;
-    using Defra.Imports.Repositories;
-    using Microsoft.Xrm.Sdk;
+    using Defra.Imports.Infrastructure.Plugins;
 
-    [CrmPluginRegistration(
-        MessageNameEnum.Update,
-        nameof(defraimp_importapplication),
-        StageEnum.PostOperation,
-        ExecutionModeEnum.Synchronous,
-        "defraimp_movetocompletion",
-        "Update Step",
-        0,
-        IsolationModeEnum.Sandbox,
-        Image1Attributes = "defraimp_movetocompletion,defraimp_inspectionoutcome,defraimp_placeoforiginid",
-        Image1Name = "PreImage",
-        Image1Type = ImageTypeEnum.PreImage,
-        Image2Attributes = "defraimp_movetocompletion,defraimp_inspectionoutcome,defraimp_placeoforiginid",
-        Image2Name = "PostImage",
-        Image2Type = ImageTypeEnum.PostImage)]
-
-    public class InspectionsSinceLastCheckCounterManager : Plugin
+    /// <summary>
+    /// Keeps the number of applications since the last inspection of a place of origin up to date as an import
+    /// application moves to completion or back. The class name is retained for the registered step;
+    /// <see cref="InspectionsSinceLastCheckCounterManagerHandler"/> adapts it and the shared application service does
+    /// the work. Registered as one post-operation, synchronous Update step of defraimp_importapplication, filtering on
+    /// defraimp_movetocompletion, with a PreImage and a PostImage on the Target.
+    /// </summary>
+    public sealed class InspectionsSinceLastCheckCounterManager : PluginBase<InspectionsSinceLastCheckCounterManagerHandler>
     {
-        protected override void Execute(IPluginExecutionContext context, IOrganizationService orgSvc, TracingServiceLogWriter logWriter, RepositoryFactory repositoryFactory)
+        /// <summary>Initializes a new instance of the <see cref="InspectionsSinceLastCheckCounterManager"/> class.</summary>
+        public InspectionsSinceLastCheckCounterManager()
+            : base(PluginCompositionRoot.Root)
         {
-            if (context.Depth == 1)
-            {
-                // Try to retrieve a pre-image. This won't work if it's the correct step, so we will pass in a null object which the business logic will handle.
-                defraimp_importapplication preImageApplication = null;
-                if (context.PreEntityImages.Contains("PreImage"))
-                {
-                    Entity preImage = (Entity)context.PreEntityImages["PreImage"];
-                    preImageApplication = preImage.ToEntity<defraimp_importapplication>();
-                }
-
-                // Get the post image
-                defraimp_importapplication postImageApplication = null;
-                if (context.PostEntityImages.Contains("PostImage"))
-                {
-                    Entity postImage = (Entity)context.PostEntityImages["PostImage"];
-                    postImageApplication = postImage.ToEntity<defraimp_importapplication>();
-                }
-
-                // Create an import application and place of origin repository
-                IPlaceOfOriginRepository placeOfOriginRepo = new PlaceOfOriginRepository(orgSvc);
-
-                InspectionsSinceLastCheckCounterManagerBusinessLogic inspectionsSinceLastCheckCounterManagerBusinessLogic = new InspectionsSinceLastCheckCounterManagerBusinessLogic(preImageApplication, postImageApplication, placeOfOriginRepo, logWriter);
-                inspectionsSinceLastCheckCounterManagerBusinessLogic.RunLogic();
-            }
         }
     }
 }

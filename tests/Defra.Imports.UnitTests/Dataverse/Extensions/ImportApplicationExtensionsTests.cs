@@ -13,6 +13,63 @@ namespace Defra.Imports.UnitTests.Dataverse.Extensions
         private const string CommodityTypeLogicalName = "defraexp_commoditytype";
 
         [Fact]
+        public void ToPlaceOfOriginCountingContext_NullImportApplication_ThrowsArgumentNullException()
+        {
+            Assert.Throws<ArgumentNullException>(() => ((defraimp_importapplication)null).ToPlaceOfOriginCountingContext());
+        }
+
+        [Fact]
+        public void ToPlaceOfOriginCountingContext_ImportApplication_ProjectsThePlaceTheRecordsAndTheCompletionValues()
+        {
+            var placeId = Guid.NewGuid();
+            var importApplication = new defraimp_importapplication
+            {
+                Id = Guid.NewGuid(),
+                defraimp_PlaceofOriginid = new EntityReference(defraimp_placeoforigin.EntityLogicalName, placeId),
+                defraimp_PrimaryITAHCId = new EntityReference(defraimp_itahc.EntityLogicalName, Guid.NewGuid()),
+                defraimp_PrimaryImporterNotificationId = new EntityReference(defraimp_ImporterNotification.EntityLogicalName, Guid.NewGuid()),
+                defraimp_MovetoCompletion = true,
+                defraimp_InspectionOutcome = defraimp_importapplication_defraimp_inspectionoutcome.Satisfactory,
+            };
+
+            var context = importApplication.ToPlaceOfOriginCountingContext();
+
+            Assert.Equal(placeId, context.PlaceOfOriginId);
+            Assert.True(context.HasPrimaryItahc);
+            Assert.True(context.HasPrimaryImporterNotification);
+            Assert.True(context.MoveToCompletion);
+            Assert.Equal(defraimp_importapplication_defraimp_inspectionoutcome.Satisfactory, context.InspectionOutcome);
+        }
+
+        [Fact]
+        public void ToPlaceOfOriginCountingContext_ImportApplicationWithNoValues_ProjectsNullsAndAbsentRecords()
+        {
+            var context = new defraimp_importapplication { Id = Guid.NewGuid() }.ToPlaceOfOriginCountingContext();
+
+            Assert.Null(context.PlaceOfOriginId);
+            Assert.False(context.HasPrimaryItahc);
+            Assert.False(context.HasPrimaryImporterNotification);
+            Assert.Null(context.MoveToCompletion);
+            Assert.Null(context.InspectionOutcome);
+        }
+
+        [Fact]
+        public void ToPlaceOfOriginCountingContext_ImportApplication_DoesNotModifyTheImportApplication()
+        {
+            var importApplication = new defraimp_importapplication
+            {
+                Id = Guid.NewGuid(),
+                defraimp_PlaceofOriginid = new EntityReference(defraimp_placeoforigin.EntityLogicalName, Guid.NewGuid()),
+                defraimp_MovetoCompletion = false,
+            };
+            var count = importApplication.Attributes.Count;
+
+            importApplication.ToPlaceOfOriginCountingContext();
+
+            Assert.Equal(count, importApplication.Attributes.Count);
+        }
+
+        [Fact]
         public void ToAssociateItahcWatchFlagsContext_NullImportApplication_ThrowsArgumentNullException()
         {
             Assert.Throws<ArgumentNullException>(() => ((defraimp_importapplication)null).ToAssociateItahcWatchFlagsContext());

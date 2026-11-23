@@ -4,6 +4,7 @@ namespace Defra.Imports.Plugins
     using Defra.Imports.Application.CommodityComplements;
     using Defra.Imports.Application.ImpTypes;
     using Defra.Imports.Application.InspectionRequirements;
+    using Defra.Imports.Application.PlaceOfOrigin;
     using Defra.Imports.Application.WatchLists;
     using Defra.Imports.Dataverse.Contexts;
     using Defra.Imports.Dataverse.Model;
@@ -46,6 +47,13 @@ namespace Defra.Imports.Plugins
 
             root.AddInspectionRequirements();
             root.Register<DetermineInspectionRequirementHandler>();
+
+            root.Register<IPrimaryImporterNotificationCounter, PrimaryImporterNotificationCounter>();
+            root.Register<IPrimaryItahcCounter, PrimaryItahcCounter>();
+            root.Register<IInspectionsSinceLastCheckCounter, InspectionsSinceLastCheckCounter>();
+            root.Register<ImporterNotificationCountManagerHandler>();
+            root.Register<PrimaryITAHCCountManagerHandler>();
+            root.Register<InspectionsSinceLastCheckCounterManagerHandler>();
 
             root.Register<ILogWriter, TimestampedTracingLogWriter>();
             root.Register<IImportsContextFactory, ImportsContextFactory>();

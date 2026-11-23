@@ -6,8 +6,9 @@ namespace Defra.Imports.Application.InspectionRequirements
     using Microsoft.Xrm.Sdk;
 
     /// <summary>
-    /// Reads and changes the application and quota counters of a place of origin. Each change reads the place of
-    /// origin and then sends an explicit update that holds only the counter.
+    /// Reads and changes the application, quota, health certificate and since-last-inspection counters of a place of
+    /// origin. Each change reads the place of origin and then sends an explicit update that holds only the counter,
+    /// except that setting a counter to a given value does not read.
     /// </summary>
     public sealed class PlaceOfOriginCounters
     {
@@ -89,12 +90,79 @@ namespace Defra.Imports.Application.InspectionRequirements
             this.SetQuotaCounter(placeOfOriginId, this.GetQuotaCounterValue(placeOfOriginId) - 1);
         }
 
+        /// <summary>Gets the number of applications (the health certificate counter) of a place of origin.</summary>
+        /// <param name="placeOfOriginId">The identifier of the place of origin.</param>
+        /// <returns>The counter, or zero if it has none or the place of origin is not found.</returns>
+        public int GetHealthCertificateCounterValue(Guid placeOfOriginId)
+        {
+            var placeOfOrigin = this.Find(placeOfOriginId);
+            return placeOfOrigin != null ? placeOfOrigin.defraimp_NumberofApplications ?? 0 : 0;
+        }
+
+        /// <summary>Increases the health certificate counter by one and updates the place of origin.</summary>
+        /// <param name="placeOfOriginId">The identifier of the place of origin.</param>
+        public void IncrementHealthCertificateCounter(Guid placeOfOriginId)
+        {
+            this.SetHealthCertificateCounter(placeOfOriginId, this.GetHealthCertificateCounterValue(placeOfOriginId) + 1);
+        }
+
+        /// <summary>Decreases the health certificate counter by one and updates the place of origin.</summary>
+        /// <param name="placeOfOriginId">The identifier of the place of origin.</param>
+        public void DecrementHealthCertificateCounter(Guid placeOfOriginId)
+        {
+            this.SetHealthCertificateCounter(placeOfOriginId, this.GetHealthCertificateCounterValue(placeOfOriginId) - 1);
+        }
+
+        /// <summary>Gets the number of applications since the last inspection of a place of origin.</summary>
+        /// <param name="placeOfOriginId">The identifier of the place of origin.</param>
+        /// <returns>The counter, or zero if it has none or the place of origin is not found.</returns>
+        public int GetNumberOfRecordsSinceLastCheckValue(Guid placeOfOriginId)
+        {
+            var placeOfOrigin = this.Find(placeOfOriginId);
+            return placeOfOrigin != null ? placeOfOrigin.defraimp_numberofapplicationssincelastinspection ?? 0 : 0;
+        }
+
+        /// <summary>Sets the number of applications since the last inspection and updates the place of origin.</summary>
+        /// <param name="placeOfOriginId">The identifier of the place of origin.</param>
+        /// <param name="value">The new counter value.</param>
+        public void SetNumberOfRecordsSinceLastCheckValue(Guid placeOfOriginId, int value)
+        {
+            this.service.Update(new defraimp_placeoforigin
+            {
+                Id = placeOfOriginId,
+                defraimp_numberofapplicationssincelastinspection = value,
+            });
+        }
+
+        /// <summary>Increases the number of applications since the last inspection by one and updates the place of origin.</summary>
+        /// <param name="placeOfOriginId">The identifier of the place of origin.</param>
+        public void IncrementNumberOfRecordsSinceLastCheck(Guid placeOfOriginId)
+        {
+            this.SetNumberOfRecordsSinceLastCheckValue(placeOfOriginId, this.GetNumberOfRecordsSinceLastCheckValue(placeOfOriginId) + 1);
+        }
+
+        /// <summary>Decreases the number of applications since the last inspection by one and updates the place of origin.</summary>
+        /// <param name="placeOfOriginId">The identifier of the place of origin.</param>
+        public void DecrementNumberOfRecordsSinceLastCheck(Guid placeOfOriginId)
+        {
+            this.SetNumberOfRecordsSinceLastCheckValue(placeOfOriginId, this.GetNumberOfRecordsSinceLastCheckValue(placeOfOriginId) - 1);
+        }
+
         private void SetQuotaCounter(Guid placeOfOriginId, int value)
         {
             this.service.Update(new defraimp_placeoforigin
             {
                 Id = placeOfOriginId,
                 defraimp_InspectionQuotaCounter = value,
+            });
+        }
+
+        private void SetHealthCertificateCounter(Guid placeOfOriginId, int value)
+        {
+            this.service.Update(new defraimp_placeoforigin
+            {
+                Id = placeOfOriginId,
+                defraimp_NumberofApplications = value,
             });
         }
     }

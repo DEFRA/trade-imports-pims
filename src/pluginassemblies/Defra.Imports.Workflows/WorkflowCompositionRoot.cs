@@ -2,6 +2,7 @@ namespace Defra.Imports.Workflows
 {
     using System;
     using Defra.Imports.Application.InspectionRequirements;
+    using Defra.Imports.Application.PlaceOfOrigin;
     using Defra.Imports.Dataverse.Contexts;
     using Defra.Imports.Dataverse.Model;
     using Defra.Imports.Infrastructure.DependencyInjection;
@@ -32,6 +33,9 @@ namespace Defra.Imports.Workflows
             root.Register<IncrementAutonumberHandler>();
             root.Register<DecrementAutonumberHandler>();
             root.Register<ResetAutonumberHandler>();
+
+            root.Register<IPlaceOfOriginCounterDecrementer, PlaceOfOriginCounterDecrementer>();
+            root.Register<DecrementPlaceOfOriginCountersHandler>();
 
             // The legacy workflow activities traced without timestamps.
             root.Register<ILogWriter, UntimestampedTracingLogWriter>();

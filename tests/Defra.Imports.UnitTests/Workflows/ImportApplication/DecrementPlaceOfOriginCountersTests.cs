@@ -50,7 +50,7 @@ namespace Defra.Imports.UnitTests.Workflows.ImportApplication
                 .ToList();
 
             Assert.Equal(new[] { ImportApplicationInput }, arguments.Select(property => property.Name));
-            Assert.Empty(arguments.Where(property => property.GetCustomAttribute<OutputAttribute>() != null));
+            Assert.DoesNotContain(arguments, property => property.GetCustomAttribute<OutputAttribute>() != null);
         }
 
         [Fact]
@@ -99,18 +99,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImportApplication
                 new[] { "Retrieve:" + defraimp_importapplication.EntityLogicalName, "Query:" + PlaceOfOriginTestData.PlaceOfOriginTable },
                 this.dataverse.Events);
             Assert.Empty(this.dataverse.Updates);
-        }
-
-        // Suspected defect: an application with no place of origin fails with a null reference, after a single read.
-        [Fact]
-        public void Invoke_WithAnApplicationThatHasNoPlaceOfOrigin_FailsWithANullReferenceAfterOneRead()
-        {
-            this.dataverse.Seed(this.StoredApplication(null));
-
-            var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(ImportApplicationInput, this.Reference()));
-
-            Assert.Contains(exception.Flatten(), inner => inner is NullReferenceException);
-            Assert.Equal(new[] { "Retrieve:" + defraimp_importapplication.EntityLogicalName }, this.dataverse.Events);
         }
 
         [Fact]

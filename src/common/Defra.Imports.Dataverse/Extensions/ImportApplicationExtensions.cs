@@ -78,5 +78,27 @@ namespace Defra.Imports.Dataverse.Extensions
                 importApplication.defraimp_ImportRecordCounted,
                 importApplication.defraimp_ManualPostImportCheckDecision);
         }
+
+        /// <summary>
+        /// Projects an import application image onto the values needed to keep the counters of its place of origin.
+        /// The import application is not modified. An attribute that it does not hold, such as one that an image
+        /// did not include, is projected as null, or as absent for a primary record.
+        /// </summary>
+        /// <param name="importApplication">The import application image.</param>
+        /// <returns>The context holding the values that the place of origin counters depend on.</returns>
+        public static PlaceOfOriginCountingContext ToPlaceOfOriginCountingContext(this defraimp_importapplication importApplication)
+        {
+            if (importApplication == null)
+            {
+                throw new ArgumentNullException(nameof(importApplication));
+            }
+
+            return new PlaceOfOriginCountingContext(
+                importApplication.defraimp_PlaceofOriginid?.Id,
+                importApplication.defraimp_PrimaryITAHCId != null,
+                importApplication.defraimp_PrimaryImporterNotificationId != null,
+                importApplication.defraimp_MovetoCompletion,
+                importApplication.defraimp_InspectionOutcome);
+        }
     }
 }

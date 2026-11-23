@@ -6,6 +6,7 @@ namespace Defra.Imports.UnitTests.Application.InspectionRequirements
     using Defra.Imports.Dataverse.Model;
     using Defra.Imports.Dataverse.Projections;
     using Defra.Imports.Dataverse.Queries;
+    using Defra.Imports.UnitTests.PlaceOfOrigin;
     using Defra.Imports.UnitTests.Support;
     using Xunit;
 
@@ -144,6 +145,96 @@ namespace Defra.Imports.UnitTests.Application.InspectionRequirements
 
             Assert.Single(this.dataverse.Updates);
             Assert.Equal(-1, this.dataverse.Updates[0].ToEntity<defraimp_placeoforigin>().defraimp_ApplicationCounter);
+        }
+
+        [Fact]
+        public void GetHealthCertificateCounterValue_ExistsMissingOrNull_ReturnsTheCounterOrZero()
+        {
+            var counted = PlaceOfOriginTestData.Place(healthCertificateCounter: 4);
+            var uncounted = PlaceOfOriginTestData.Place();
+            this.dataverse.Seed(counted, uncounted);
+
+            Assert.Equal(4, this.counters.GetHealthCertificateCounterValue(counted.Id));
+            Assert.Equal(0, this.counters.GetHealthCertificateCounterValue(uncounted.Id));
+            Assert.Equal(0, this.counters.GetHealthCertificateCounterValue(this.missingId));
+        }
+
+        [Fact]
+        public void IncrementHealthCertificateCounter_ReadsThenSendsOneUpdateWithTheNewValue()
+        {
+            var counted = PlaceOfOriginTestData.Place(healthCertificateCounter: 4);
+            this.dataverse.Seed(counted);
+
+            this.counters.IncrementHealthCertificateCounter(counted.Id);
+
+            this.AssertSingleUpdateOf(counted, "defraimp_numberofapplications", 5, "Query:defraimp_placeoforigin", "Update:defraimp_placeoforigin");
+        }
+
+        [Fact]
+        public void DecrementHealthCertificateCounter_ReadsThenSendsOneUpdateWithTheNewValue()
+        {
+            var counted = PlaceOfOriginTestData.Place(healthCertificateCounter: 4);
+            this.dataverse.Seed(counted);
+
+            this.counters.DecrementHealthCertificateCounter(counted.Id);
+
+            this.AssertSingleUpdateOf(counted, "defraimp_numberofapplications", 3, "Query:defraimp_placeoforigin", "Update:defraimp_placeoforigin");
+        }
+
+        [Fact]
+        public void GetNumberOfRecordsSinceLastCheckValue_ExistsMissingOrNull_ReturnsTheCounterOrZero()
+        {
+            var counted = PlaceOfOriginTestData.Place(recordsSinceLastCheck: 6);
+            var uncounted = PlaceOfOriginTestData.Place();
+            this.dataverse.Seed(counted, uncounted);
+
+            Assert.Equal(6, this.counters.GetNumberOfRecordsSinceLastCheckValue(counted.Id));
+            Assert.Equal(0, this.counters.GetNumberOfRecordsSinceLastCheckValue(uncounted.Id));
+            Assert.Equal(0, this.counters.GetNumberOfRecordsSinceLastCheckValue(this.missingId));
+        }
+
+        [Fact]
+        public void SetNumberOfRecordsSinceLastCheckValue_SendsOneUpdateWithoutReading()
+        {
+            var counted = PlaceOfOriginTestData.Place(recordsSinceLastCheck: 6);
+            this.dataverse.Seed(counted);
+
+            this.counters.SetNumberOfRecordsSinceLastCheckValue(counted.Id, 0);
+
+            this.AssertSingleUpdateOf(counted, "defraimp_numberofapplicationssincelastinspection", 0, "Update:defraimp_placeoforigin");
+        }
+
+        [Fact]
+        public void IncrementNumberOfRecordsSinceLastCheck_ReadsThenSendsOneUpdateWithTheNewValue()
+        {
+            var counted = PlaceOfOriginTestData.Place(recordsSinceLastCheck: 6);
+            this.dataverse.Seed(counted);
+
+            this.counters.IncrementNumberOfRecordsSinceLastCheck(counted.Id);
+
+            this.AssertSingleUpdateOf(counted, "defraimp_numberofapplicationssincelastinspection", 7, "Query:defraimp_placeoforigin", "Update:defraimp_placeoforigin");
+        }
+
+        [Fact]
+        public void DecrementNumberOfRecordsSinceLastCheck_ReadsThenSendsOneUpdateWithTheNewValue()
+        {
+            var counted = PlaceOfOriginTestData.Place(recordsSinceLastCheck: 6);
+            this.dataverse.Seed(counted);
+
+            this.counters.DecrementNumberOfRecordsSinceLastCheck(counted.Id);
+
+            this.AssertSingleUpdateOf(counted, "defraimp_numberofapplicationssincelastinspection", 5, "Query:defraimp_placeoforigin", "Update:defraimp_placeoforigin");
+        }
+
+        private void AssertSingleUpdateOf(defraimp_placeoforigin counted, string counterAttribute, int expectedValue, params string[] expectedEvents)
+        {
+            Assert.Equal(expectedEvents, this.dataverse.Events);
+            var update = Assert.Single(this.dataverse.Updates);
+            Assert.Equal(counted.Id, update.Id);
+            Assert.Equal(
+                new[] { counterAttribute, "defraimp_placeoforiginid" },
+                update.Attributes.Select(attribute => attribute.Key).OrderBy(key => key, StringComparer.Ordinal).ToArray());
+            Assert.Equal(expectedValue, update.GetAttributeValue<int?>(counterAttribute));
         }
 
         private void AssertSingleUpdate(string counterAttribute, int expectedValue, params string[] expectedEvents)

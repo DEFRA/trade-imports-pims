@@ -28,13 +28,10 @@ namespace Defra.Imports.UnitTests.PlaceOfOrigin
                 .Returns(this.Dataverse.Service.Object);
         }
 
-        // Whether the plug-in counts when the TRACES setting is on (the ITAHC plug-in) or off (the importer notification plug-in).
-        protected abstract bool CountsWhenTracesAreEnabled { get; }
-
         internal PlaceOfOriginDataverse Dataverse { get; }
 
-        // Sets or clears the primary record that the plug-in counts on an import application image.
-        protected abstract void SetPrimaryRecord(defraimp_importapplication application, bool present);
+        // Whether the plug-in counts when the TRACES setting is on (the ITAHC plug-in) or off (the importer notification plug-in).
+        protected abstract bool CountsWhenTracesAreEnabled { get; }
 
         [Fact]
         public void Execute_RecordRemovedFromAnApplicationWithAPlace_DecrementsThatPlace()
@@ -332,44 +329,47 @@ namespace Defra.Imports.UnitTests.PlaceOfOrigin
             Assert.Empty(this.Dataverse.Events);
         }
 
-        // Suspected defect: a counter can go below zero, because a decrement of a place with no counter gives -1.
-        [Fact]
-        public void Execute_DecrementOfAPlaceWithNoCounter_GivesMinusOne()
+        [Theory]
+        [InlineData("OtherEntity")]
+        [InlineData("PreOperationStage")]
+        [InlineData("Asynchronous")]
+        [InlineData("UnsupportedMessage")]
+        [InlineData("NoTarget")]
+        [InlineData("NoPreImage")]
+        [InlineData("NoPostImage")]
+        public void Execute_WithAStepThatDoesNotMatchTheRegistration_FailsWithoutCallingTheService(string mismatch)
         {
-            var place = this.SeedPlace(null);
+            var place = this.SeedPlace(5);
             this.WhenCounting();
-            this.Runtime.ForUpdate(this.Application(place.Id, true), this.Application(place.Id, false));
-
-            this.Execute();
-
-            this.AssertCounterChange(place, -1);
-        }
-
-        // Suspected defect: a missing setting fails the parse. The failure is neither a business error nor traced.
-        [Fact]
-        public void Execute_WithNoSetting_FailsAfterReadingOnlyTheSetting()
-        {
-            var place = this.SeedPlace(5);
             this.Runtime.ForUpdate(this.Application(place.Id, false), this.Application(place.Id, true));
+            this.Dataverse.Events.Clear();
+            switch (mismatch)
+            {
+                case "OtherEntity":
+                    this.Runtime.ForStep("Update", "account", 40, 0);
+                    break;
+                case "PreOperationStage":
+                    this.Runtime.ForStep("Update", defraimp_importapplication.EntityLogicalName, 20, 0);
+                    break;
+                case "Asynchronous":
+                    this.Runtime.ForStep("Update", defraimp_importapplication.EntityLogicalName, 40, 1);
+                    break;
+                case "UnsupportedMessage":
+                    this.Runtime.ForStep("Assign", defraimp_importapplication.EntityLogicalName, 40, 0);
+                    break;
+                case "NoTarget":
+                    this.Runtime.WithoutTarget();
+                    break;
+                case "NoPreImage":
+                    this.Runtime.PreImages.Clear();
+                    break;
+                default:
+                    this.Runtime.PostImages.Clear();
+                    break;
+            }
 
-            var exception = Assert.ThrowsAny<Exception>(() => this.Execute());
-
-            Assert.Contains(exception.Flatten(), inner => inner is ArgumentNullException);
-            Assert.Equal(new[] { "Query:" + PlaceOfOriginTestData.ConfigurationParameterTable }, this.Dataverse.Events);
-        }
-
-        // Suspected defect: a setting that is not a Boolean fails the parse.
-        [Fact]
-        public void Execute_WithASettingThatIsNotABoolean_FailsAfterReadingOnlyTheSetting()
-        {
-            var place = this.SeedPlace(5);
-            this.Dataverse.WithTraces("yes");
-            this.Runtime.ForUpdate(this.Application(place.Id, false), this.Application(place.Id, true));
-
-            var exception = Assert.ThrowsAny<Exception>(() => this.Execute());
-
-            Assert.Contains(exception.Flatten(), inner => inner is FormatException);
-            Assert.Equal(new[] { "Query:" + PlaceOfOriginTestData.ConfigurationParameterTable }, this.Dataverse.Events);
+            Assert.Throws<InvalidPluginExecutionException>(() => this.Execute());
+            Assert.Empty(this.Dataverse.Events);
         }
 
         [Fact]
@@ -385,6 +385,9 @@ namespace Defra.Imports.UnitTests.PlaceOfOrigin
             Assert.Contains(exception.Flatten(), inner => inner is SimulatedFailureException);
             Assert.Empty(this.Dataverse.Updates);
         }
+
+        // Sets or clears the primary record that the plug-in counts on an import application image.
+        protected abstract void SetPrimaryRecord(defraimp_importapplication application, bool present);
 
         private defraimp_placeoforigin SeedPlace(int? healthCertificateCounter)
         {

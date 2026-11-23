@@ -249,5 +249,50 @@ namespace Defra.Imports.UnitTests.Plugins
                 Assert.IsType<ImpTypeResolver>(resolver);
             }
         }
+
+        [Fact]
+        public void Root_ExecutionScopeWithRuntimeServices_ResolvesImporterNotificationCountManagerHandler()
+        {
+            var runtime = new PluginRuntime();
+            using (var scope = PluginCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IPluginExecution>(runtime.CreateExecution());
+                scope.Register<IOrganizationService>(runtime.Service.Object);
+
+                var handler = scope.Resolve<ImporterNotificationCountManagerHandler>();
+
+                Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithRuntimeServices_ResolvesPrimaryITAHCCountManagerHandler()
+        {
+            var runtime = new PluginRuntime();
+            using (var scope = PluginCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IPluginExecution>(runtime.CreateExecution());
+                scope.Register<IOrganizationService>(runtime.Service.Object);
+
+                var handler = scope.Resolve<PrimaryITAHCCountManagerHandler>();
+
+                Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithRuntimeServices_ResolvesInspectionsSinceLastCheckCounterManagerHandler()
+        {
+            var runtime = new PluginRuntime();
+            using (var scope = PluginCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IPluginExecution>(runtime.CreateExecution());
+                scope.Register<IOrganizationService>(runtime.Service.Object);
+
+                var handler = scope.Resolve<InspectionsSinceLastCheckCounterManagerHandler>();
+
+                Assert.NotNull(handler);
+            }
+        }
     }
 }

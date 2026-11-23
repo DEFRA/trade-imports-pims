@@ -1,38 +1,28 @@
-﻿using Defra.Imports.BusinessLogic;
-using Defra.Imports.Dataverse.Model;
-using Defra.Imports.Infrastructure.Logging;
-using Defra.Imports.Repositories;
-using Microsoft.Xrm.Sdk;
-using Microsoft.Xrm.Sdk.Workflow;
-using System;
-using System.Activities;
-
-namespace Defra.Imports.Workflows.ImportApplication
+﻿namespace Defra.Imports.Workflows.ImportApplication
 {
-  [CrmPluginRegistration(
-  nameof(DecrementPlaceOfOriginCounters),
-  "Decrement Counters on the Import Application's Place of Origin",
-  "Safely manages decrement of counter fields on Place of Origin related to the import application",
-  "Defra.Imports.Workflows.ImportApplication",
-  IsolationModeEnum.Sandbox)]
-  public class DecrementPlaceOfOriginCounters : WorkflowActivity
-  {
+    using System.Activities;
+    using Defra.Imports.Infrastructure.Workflows;
+    using Microsoft.Xrm.Sdk;
+    using Microsoft.Xrm.Sdk.Workflow;
 
-    [Input("Import Application")]
-    [ReferenceTarget("defraimp_importapplication")]
-    [RequiredArgument]
-    public InArgument<EntityReference> ImportApplication { get; set; }
-
-    internal override void ExecuteWorkflowActivity(CodeActivityContext context, IWorkflowContext workflowContext, IOrganizationService orgSvc, ILogWriter logWriter)
+    /// <summary>
+    /// Is meant to decrement the counters on the place of origin of an import application. The class name, the
+    /// activity registration and the argument are retained;
+    /// <see cref="DecrementPlaceOfOriginCountersHandler"/> adapts the argument and the shared application service does
+    /// the work, which is only to read the place of origin.
+    /// </summary>
+    public sealed class DecrementPlaceOfOriginCounters : WorkflowActivityBase<DecrementPlaceOfOriginCountersHandler>
     {
-      Guid importApplicationId = context.GetValue<EntityReference>(ImportApplication).Id;
+        /// <summary>Initializes a new instance of the <see cref="DecrementPlaceOfOriginCounters"/> class.</summary>
+        public DecrementPlaceOfOriginCounters()
+            : base(WorkflowCompositionRoot.Root)
+        {
+        }
 
-      // Create an import application repository
-      ICrmRepository<defraimp_inspectioncoveragerule> coverageRulesRepo = new CrmRepository<ImportsContext, defraimp_inspectioncoveragerule>(orgSvc);
-      ICrmRepository<defraimp_importapplication> importApplicationRepo = new CrmRepository<ImportsContext, defraimp_importapplication>(orgSvc);
-      IPlaceOfOriginRepository placeOfOriginRepo = new PlaceOfOriginRepository(orgSvc);
-      defraimp_importapplication importApplication = importApplicationRepo.Retrieve(importApplicationId, new string[] { "defraimp_placeoforiginid" });
-      defraimp_placeoforigin placeOfOrigin = placeOfOriginRepo.Find(importApplication.defraimp_PlaceofOriginid.Id);
+        /// <summary>Gets or sets the import application whose place of origin counters are to be decremented.</summary>
+        [Input("Import Application")]
+        [ReferenceTarget("defraimp_importapplication")]
+        [RequiredArgument]
+        public InArgument<EntityReference> ImportApplication { get; set; }
     }
-  }
 }
