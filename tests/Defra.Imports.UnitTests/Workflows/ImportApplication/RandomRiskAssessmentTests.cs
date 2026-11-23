@@ -227,22 +227,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImportApplication
             this.Runtime.Factory.VerifyNoOtherCalls();
         }
 
-        // Suspected defect: the application's risk level is compared with the P1 reference by object, so it never
-        // matches, and an application that is already P1 is processed like any other. Delete when it is fixed.
-        [Fact]
-        public void Invoke_ApplicationAlreadyP1_IsProcessedAsIfItWereNot()
-        {
-            this.Arrange(10, "10", currentRiskLevelId: this.p1Id);
-
-            this.Invoke(ImportApplicationInput, this.Reference());
-
-            Assert.Equal(2, this.updates.Count);
-            Assert.Equal(
-                this.p1Id,
-                this.updates.First(entity => entity.LogicalName == ApplicationTable)
-                    .GetAttributeValue<EntityReference>(defraimp_importapplication.Fields.defraimp_importrisklevelid).Id);
-        }
-
         [Fact]
         public void Invoke_ApplicationRetrieveFails_IsTracedAndSwallowedAndNothingElseIsDone()
         {
@@ -332,35 +316,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImportApplication
             Assert.Contains(this.Runtime.Tracing.Messages, message => message.Contains(Faulted));
         }
 
-        // Suspected defect: the two writes are not atomic, so a failure of the second leaves the application flagged as
-        // P1 and the counter unreset, and the failure is swallowed. Delete when it is fixed.
-        [Fact]
-        public void Invoke_CounterUpdateFails_IsTracedAndSwallowedAfterTheApplicationWasAlreadyUpdated()
-        {
-            this.Arrange(10, "10");
-            this.Runtime.Service
-                .Setup(service => service.Update(It.Is<Entity>(entity => entity.LogicalName == AutonumberTable)))
-                .Throws(new InvalidPluginExecutionException("The counter could not be updated."));
-
-            this.Invoke(ImportApplicationInput, this.Reference());
-
-            Assert.Equal(
-                new[] { "Update:" + ApplicationTable, "Update:" + AutonumberTable },
-                this.Events().Where(entry => entry.StartsWith("Update:", StringComparison.Ordinal)));
-            Assert.Contains(this.Runtime.Tracing.Messages, message => message.Contains(Faulted));
-        }
-
-        private EntityReference Reference()
-        {
-            return new EntityReference(ApplicationTable, this.applicationId);
-        }
-
-        // The calls made on the service, in order, as "Retrieve:", "Query:" or "Update:" and the table.
-        private IList<string> Events()
-        {
-            return this.Runtime.Service.Invocations.Select(Describe).ToList();
-        }
-
         private static string Describe(IInvocation invocation)
         {
             switch (invocation.Method.Name)
@@ -376,6 +331,17 @@ namespace Defra.Imports.UnitTests.Workflows.ImportApplication
                 default:
                     return invocation.Method.Name;
             }
+        }
+
+        private EntityReference Reference()
+        {
+            return new EntityReference(ApplicationTable, this.applicationId);
+        }
+
+        // The calls made on the service, in order, as "Retrieve:", "Query:" or "Update:" and the table.
+        private IList<string> Events()
+        {
+            return this.Runtime.Service.Invocations.Select(Describe).ToList();
         }
 
         private void Arrange(

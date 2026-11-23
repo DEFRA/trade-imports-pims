@@ -76,8 +76,6 @@
     <Compile Include="$(MSBuildThisFileDirectory)Utils\NNRelationshipAssociator.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Plugin.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)RepoInterfaces\IConfigurationParameterRepository.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)RepoInterfaces\IImportApplicationRepository.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)RepoInterfaces\IImportRiskLevelRepository.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)RepositoryFactory.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Utils\FetchService.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Utils\FetchTemplateParser.cs" />

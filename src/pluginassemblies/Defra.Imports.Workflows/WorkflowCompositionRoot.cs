@@ -3,13 +3,16 @@ namespace Defra.Imports.Workflows
     using System;
     using Defra.Imports.Application.InspectionRequirements;
     using Defra.Imports.Application.PlaceOfOrigin;
+    using Defra.Imports.Application.RiskAssessments;
     using Defra.Imports.Dataverse.Contexts;
     using Defra.Imports.Dataverse.Model;
+    using Defra.Imports.Dataverse.Queries;
     using Defra.Imports.Infrastructure.DependencyInjection;
     using Defra.Imports.Infrastructure.Logging;
     using Defra.Imports.Workflows.Autonumber;
     using Defra.Imports.Workflows.ImportApplication;
     using Defra.Imports.Workflows.Utils;
+    using Defra.Imports.Xrm.Workflows;
 
     /// <summary>Owns registration metadata shared by new workflow activity handlers.</summary>
     internal static class WorkflowCompositionRoot
@@ -36,6 +39,10 @@ namespace Defra.Imports.Workflows
 
             root.Register<IPlaceOfOriginCounterDecrementer, PlaceOfOriginCounterDecrementer>();
             root.Register<DecrementPlaceOfOriginCountersHandler>();
+
+            root.Register<ImportRiskLevelQueries>();
+            root.Register<IRandomRiskAssessor, RandomRiskAssessor>();
+            root.Register<RandomRiskAssessmentHandler>();
 
             // The legacy workflow activities traced without timestamps.
             root.Register<ILogWriter, UntimestampedTracingLogWriter>();
