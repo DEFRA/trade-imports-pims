@@ -12,8 +12,11 @@ namespace Defra.Imports.UnitTests.Workflows.FetchXml
     using Moq;
     using Xunit;
 
-    // The primary entry point of the FetchXML activities, so the full set of cases for the template and the query is
-    // written here. It drives the real activity through WorkflowInvoker against a strict simulated service.
+    // The primary entry point of the FetchXML activities. The full set of cases for the template and the query was
+    // written here, run against the legacy code, and then moved to FetchXmlTemplateFetcherTests and
+    // FetchXmlRecordCounterTests. What remains proves that the activity is wired to that logic: its argument contract,
+    // the primary record taken from the workflow context, one success case and the failures. It drives the real
+    // activity through WorkflowInvoker against a strict simulated service.
     public sealed class CountRecordsByFetchXmlActivityTests : WorkflowActivityTestBase<CountRecordsByFetchXml>
     {
         private const string EntityInput = "EntitySchemaName";
@@ -31,17 +34,6 @@ namespace Defra.Imports.UnitTests.Workflows.FetchXml
             this.dataverse = new FetchXmlDataverse(this.Runtime.Service);
             this.Runtime.Context.SetupGet(context => context.PrimaryEntityName).Returns("defraimp_importapplication");
             this.Runtime.Context.SetupGet(context => context.PrimaryEntityId).Returns(this.primaryId);
-        }
-
-        public static IEnumerable<object[]> PlaceholderValues()
-        {
-            var id = new Guid("11111111-2222-3333-4444-555555555555");
-            yield return new object[] { "a string value", "a string value" };
-            yield return new object[] { 42, "42" };
-            yield return new object[] { new EntityReference("account", id), "{11111111-2222-3333-4444-555555555555}" };
-            yield return new object[] { id, "{11111111-2222-3333-4444-555555555555}" };
-            yield return new object[] { new OptionSetValue(7), "7" };
-            yield return new object[] { new Money(12.5m), "12.5" };
         }
 
         [Theory]
@@ -107,73 +99,6 @@ namespace Defra.Imports.UnitTests.Workflows.FetchXml
         }
 
         [Fact]
-        public void Invoke_ValidInputs_ReadsOnlyAndWritesNothing()
-        {
-            this.dataverse.WithResults(CountResult(1));
-
-            this.Invoke(this.Inputs());
-
-            // The strict service rejects any other call, and the sole call is the fetch.
-            Assert.Equal(new[] { "RetrieveMultiple" }, this.dataverse.Calls);
-        }
-
-        [Fact]
-        public void Invoke_ZeroCount_ReturnsZero()
-        {
-            this.dataverse.WithResults(CountResult(0));
-
-            var output = this.Invoke(this.Inputs());
-
-            Assert.Equal(0, output[CountOutput]);
-        }
-
-        [Fact]
-        public void Invoke_CountOfAnotherIntegralType_IsConvertedToAnInteger()
-        {
-            this.dataverse.WithResults(CountResult(5L));
-
-            var output = this.Invoke(this.Inputs());
-
-            Assert.Equal(5, output[CountOutput]);
-        }
-
-        [Fact]
-        public void Invoke_SeveralRows_UsesTheFirst()
-        {
-            this.dataverse.WithResults(CountResult(4), CountResult(9));
-
-            var output = this.Invoke(this.Inputs());
-
-            Assert.Equal(4, output[CountOutput]);
-        }
-
-        [Fact]
-        public void Invoke_LinkEntities_AreAddedAfterTheFilter()
-        {
-            this.dataverse.WithResults(CountResult(2));
-            const string links = "<link-entity name='account' from='accountid' to='defraimp_accountid' />";
-
-            this.Invoke(this.Inputs(links: links));
-
-            Assert.Equal(
-                "<fetch aggregate='true'><entity name='" + TableName + "' >"
-                + "<attribute name='statecode' alias='count' aggregate='count' />"
-                + "<filter>" + Conditions + "</filter>" + links + "</entity></fetch>",
-                Assert.Single(this.dataverse.FetchXml));
-        }
-
-        [Fact]
-        public void Invoke_NoPlaceholders_DoesNotReadThePrimaryRecord()
-        {
-            this.dataverse.WithResults(CountResult(1));
-
-            this.Invoke(this.Inputs(conditions: "<condition attribute='x' operator='eq' value='{" + Guid.Empty + "}' />"));
-
-            Assert.Empty(this.dataverse.Retrieves);
-            Assert.Contains("value='{" + Guid.Empty + "}'", Assert.Single(this.dataverse.FetchXml));
-        }
-
-        [Fact]
         public void Invoke_FieldPlaceholder_ReadsThePrimaryRecordColumnsAndSubstitutesTheValueBeforeTheFetch()
         {
             this.dataverse
@@ -190,46 +115,6 @@ namespace Defra.Imports.UnitTests.Workflows.FetchXml
             Assert.Contains("<filter><condition attribute='defraimp_ref' operator='eq' value='IMP-001' /></filter>", Assert.Single(this.dataverse.FetchXml));
         }
 
-        [Theory]
-        [MemberData(nameof(PlaceholderValues))]
-        public void Invoke_FieldPlaceholder_IsReplacedByTheValueInTheFormatTheFetchNeeds(object value, string expected)
-        {
-            this.dataverse
-                .WithPrimaryRecord(new Entity("defraimp_importapplication") { ["defraimp_value"] = value })
-                .WithResults(CountResult(1));
-
-            this.Invoke(this.Inputs(conditions: "<condition attribute='a' operator='eq' value='{{defraimp_value}}' />"));
-
-            Assert.Contains("value='" + expected + "'", Assert.Single(this.dataverse.FetchXml));
-        }
-
-        [Fact]
-        public void Invoke_SeveralPlaceholders_AreAllReplacedInPlaceAndTheColumnsAreAllRead()
-        {
-            this.dataverse
-                .WithPrimaryRecord(new Entity("defraimp_importapplication") { ["defraimp_first"] = "one", ["defraimp_second"] = "twenty-two" })
-                .WithResults(CountResult(1));
-
-            this.Invoke(this.Inputs(conditions: "<a v='{{defraimp_first}}' /><b v='{{defraimp_second}}' /><c v='{{defraimp_first}}' />"));
-
-            Assert.Contains("<filter><a v='one' /><b v='twenty-two' /><c v='one' /></filter>", Assert.Single(this.dataverse.FetchXml));
-            var columns = Assert.Single(this.dataverse.Retrieves).Columns;
-            Assert.Contains("defraimp_first", columns);
-            Assert.Contains("defraimp_second", columns);
-        }
-
-        [Fact]
-        public void Invoke_PlaceholderInTheLinkEntities_IsReplacedToo()
-        {
-            this.dataverse
-                .WithPrimaryRecord(new Entity("defraimp_importapplication") { ["defraimp_name"] = "IMP-001" })
-                .WithResults(CountResult(1));
-
-            this.Invoke(this.Inputs(links: "<link-entity name='a'><filter><condition attribute='n' operator='eq' value='{{defraimp_name}}' /></filter></link-entity>"));
-
-            Assert.Contains("value='IMP-001'", Assert.Single(this.dataverse.FetchXml));
-        }
-
         [Fact]
         public void Invoke_FetchFails_TheFailureReachesTheCallerUnchanged()
         {
@@ -239,18 +124,6 @@ namespace Defra.Imports.UnitTests.Workflows.FetchXml
             var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(this.Inputs()));
 
             Assert.Contains(exception.Flatten(), inner => ReferenceEquals(inner, failure));
-        }
-
-        [Fact]
-        public void Invoke_ReadOfThePrimaryRecordFails_TheFailureReachesTheCallerAndNothingIsFetched()
-        {
-            var failure = new SimulatedFailureException("The retrieve failed.");
-            this.dataverse.WithFailingPrimaryRecord(failure).WithResults(CountResult(1));
-
-            var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(this.Inputs(conditions: "<c v='{{defraimp_name}}' />")));
-
-            Assert.Contains(exception.Flatten(), inner => ReferenceEquals(inner, failure));
-            Assert.Empty(this.dataverse.FetchXml);
         }
 
         [Theory]
