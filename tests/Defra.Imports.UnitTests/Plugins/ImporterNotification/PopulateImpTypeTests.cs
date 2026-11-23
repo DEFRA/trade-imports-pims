@@ -148,36 +148,6 @@ namespace Defra.Imports.UnitTests.Plugins.ImporterNotification
         }
 
         [Fact]
-        public void Execute_WithAnEmptyCode_StillQueriesByTheEmptyCode()
-        {
-            // Pins incidental detail: only null is treated as no code, so an empty string is queried.
-            this.ForPreOperation("Update").WithTarget(this.Notification(string.Empty));
-            var queries = this.Runtime.Service.ReturnsRecords(defraimp_imptype.EntityLogicalName);
-
-            this.Execute();
-
-            var condition = Assert.Single(Assert.Single(queries).GetAllConditions());
-            Assert.Equal(string.Empty, Assert.Single(condition.Values));
-        }
-
-        [Fact]
-        public void Execute_WithSeveralMatchingImpTypes_UsesTheFirstReturned()
-        {
-            // Pins a suspected defect: the lookup is not ordered or limited, so a duplicated code resolves arbitrarily.
-            var first = this.ImpType();
-            var target = this.Notification(Code);
-            this.ForPreOperation("Create").WithTarget(target);
-            this.Runtime.Service.ReturnsRecords(
-                defraimp_imptype.EntityLogicalName,
-                first,
-                new defraimp_imptype { Id = Guid.NewGuid(), defraimp_imptypeId = Guid.NewGuid() });
-
-            this.Execute();
-
-            Assert.Equal(first.Id, target.defraimp_imptypeid.Id);
-        }
-
-        [Fact]
         public void Execute_WithALateBoundTarget_SetsTheLookupOnTheTarget()
         {
             // ToEntity shares the Target's attributes, so the lookup is set on a late-bound Target as well.
@@ -206,6 +176,31 @@ namespace Defra.Imports.UnitTests.Plugins.ImporterNotification
             var exception = Assert.ThrowsAny<Exception>(this.Execute);
 
             Assert.Contains("The read failed.", exception.ToString());
+        }
+
+        // Step-contract cases: added with the migration, which introduced the check. The legacy plug-in ran in any step.
+        [Fact]
+        public void Execute_WhenTheTargetIsMissing_ThrowsInvalidPluginExecutionWithoutCallingTheService()
+        {
+            this.ForPreOperation("Create").WithoutTarget();
+
+            this.AssertExecuteFailsWithoutCallingService();
+        }
+
+        [Fact]
+        public void Execute_UnsupportedMessage_ThrowsInvalidPluginExecutionWithoutCallingTheService()
+        {
+            this.ForPreOperation("Delete").WithTarget(this.Notification(Code));
+
+            this.AssertExecuteFailsWithoutCallingService();
+        }
+
+        [Fact]
+        public void Execute_PostOperationStage_ThrowsInvalidPluginExecutionWithoutCallingTheService()
+        {
+            this.Runtime.ForStep("Create", defraimp_ImporterNotification.EntityLogicalName, PluginStages.PostOperation, PluginModes.Synchronous).WithTarget(this.Notification(Code));
+
+            this.AssertExecuteFailsWithoutCallingService();
         }
 
         private PluginRuntime ForPreOperation(string message)

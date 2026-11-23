@@ -1,6 +1,7 @@
 namespace Defra.Imports.UnitTests.Plugins
 {
     using Defra.Imports.Application.CommodityComplements;
+    using Defra.Imports.Application.ImpTypes;
     using Defra.Imports.Application.InspectionRequirements;
     using Defra.Imports.Application.WatchLists;
     using Defra.Imports.Dataverse.Contexts;
@@ -201,6 +202,35 @@ namespace Defra.Imports.UnitTests.Plugins
                 var factory = scope.Resolve<IImportsContextFactory>();
 
                 Assert.IsType<ImportsContextFactory>(factory);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithRuntimeServices_ResolvesPopulateImpTypeHandler()
+        {
+            var runtime = new PluginRuntime();
+            using (var scope = PluginCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IPluginExecution>(runtime.CreateExecution());
+                scope.Register<IOrganizationService>(runtime.Service.Object);
+
+                var handler = scope.Resolve<PopulateImpTypeHandler>();
+
+                Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithOrganizationService_ResolvesTheImpTypeResolver()
+        {
+            var runtime = new PluginRuntime();
+            using (var scope = PluginCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IOrganizationService>(runtime.Service.Object);
+
+                var resolver = scope.Resolve<IImpTypeResolver>();
+
+                Assert.IsType<ImpTypeResolver>(resolver);
             }
         }
     }

@@ -61,7 +61,6 @@
     <Compile Include="$(MSBuildThisFileDirectory)ImporterNotification\JsonFormatterClassObjects\INSObject\TransportContractRelatedReferencedDocument.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ImporterNotification\JsonFormatterClassObjects\INSObject\TransportEvent.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ImporterNotification\PopulateCountriesOfTransitBusinessLogic.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)ImporterNotification\PopulateImpTypeBusinessLogic.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ImporterNotification\PopulateJSONTextFields.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ImporterNotification\ProcessINSASBMessage.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)IRepositoryFactory.cs" />

@@ -2,6 +2,7 @@ namespace Defra.Imports.Plugins
 {
     using System;
     using Defra.Imports.Application.CommodityComplements;
+    using Defra.Imports.Application.ImpTypes;
     using Defra.Imports.Application.InspectionRequirements;
     using Defra.Imports.Application.WatchLists;
     using Defra.Imports.Dataverse.Contexts;
@@ -38,6 +39,10 @@ namespace Defra.Imports.Plugins
             root.Register<IWatchFlagAssociator, WatchFlagAssociator>();
             root.Register<AssociateWatchFlagsFromPrimaryItahcHandler>();
             root.Register<AssociateWatchFlagsFromNotificationHandler>();
+
+            root.Register<IImpTypeResolver, ImpTypeResolver>();
+            root.Register<ImpTypeQueries>();
+            root.Register<PopulateImpTypeHandler>();
 
             root.AddInspectionRequirements();
             root.Register<DetermineInspectionRequirementHandler>();
