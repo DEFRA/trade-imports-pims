@@ -17,6 +17,10 @@ namespace Defra.Imports.UnitTests.Support
             this.Context.SetupGet(context => context.PreEntityImages).Returns(this.PreImages);
             this.Context.SetupGet(context => context.PostEntityImages).Returns(this.PostImages);
             this.Factory.Setup(factory => factory.CreateOrganizationService(this.UserId)).Returns(this.Service.Object);
+
+            // The legacy Plugin base asks for the service with Guid.Empty, whereas PluginBase asks for the executing
+            // user. Both receive the same service, so the same test can drive a plug-in before and after migration.
+            this.Factory.Setup(factory => factory.CreateOrganizationService(Guid.Empty)).Returns(this.Service.Object);
             this.Provider.Setup(provider => provider.GetService(typeof(IPluginExecutionContext))).Returns(this.Context.Object);
             this.Provider.Setup(provider => provider.GetService(typeof(IOrganizationServiceFactory))).Returns(this.Factory.Object);
             this.Provider.Setup(provider => provider.GetService(typeof(ITracingService))).Returns(this.Tracing);

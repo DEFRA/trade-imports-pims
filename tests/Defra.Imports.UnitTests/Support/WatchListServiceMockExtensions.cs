@@ -1,5 +1,6 @@
 namespace Defra.Imports.UnitTests.Support
 {
+    using System;
     using System.Collections.Generic;
     using System.Linq;
     using Microsoft.Xrm.Sdk;
@@ -9,18 +10,20 @@ namespace Defra.Imports.UnitTests.Support
 
     internal static class WatchListServiceMockExtensions
     {
-        // The early-bound LINQ provider issues RetrieveMultipleRequest through Execute, not RetrieveMultiple.
-        // Supplying no records simulates a query that matches nothing. The returned list records each query
-        // for the table, so tests can assert what was asked for.
+        // Answers a query for the table whichever way it reaches the service: a legacy QueryExpression read arrives as
+        // RetrieveMultiple, and an early-bound LINQ read arrives as Execute(RetrieveMultipleRequest). One set-up therefore
+        // serves a component before and after its migration. Supplying no records simulates a query that matches nothing.
+        // The returned list records each query for the table, so tests can assert what was asked for.
         public static IList<QueryExpression> ReturnsRecords(
             this Mock<IOrganizationService> service, string logicalName, params Entity[] records)
         {
             var queries = new List<QueryExpression>();
+            var collection = new EntityCollection(records.ToList()) { EntityName = logicalName };
             var response = new RetrieveMultipleResponse
             {
                 Results = new ParameterCollection
                 {
-                    { "EntityCollection", new EntityCollection(records.ToList()) { EntityName = logicalName } },
+                    { "EntityCollection", collection },
                 },
             };
 
@@ -28,6 +31,10 @@ namespace Defra.Imports.UnitTests.Support
                 .Setup(value => value.Execute(It.Is<OrganizationRequest>(request => IsFor(request, logicalName))))
                 .Callback<OrganizationRequest>(request => queries.Add((QueryExpression)((RetrieveMultipleRequest)request).Query))
                 .Returns(response);
+            service
+                .Setup(value => value.RetrieveMultiple(It.Is<QueryBase>(query => IsFor(query, logicalName))))
+                .Callback<QueryBase>(query => queries.Add((QueryExpression)query))
+                .Returns(collection);
             return queries;
         }
 
@@ -52,10 +59,21 @@ namespace Defra.Imports.UnitTests.Support
             return queries;
         }
 
-        // Counts the queries sent for a table.
+        // Counts the queries sent for a table, whichever way each reached the service (see ReturnsRecords).
         public static void VerifyQueried(this Mock<IOrganizationService> service, string logicalName, Times times)
         {
-            service.Verify(value => value.Execute(It.Is<OrganizationRequest>(request => IsFor(request, logicalName))), times);
+            // This Moq version does not expose Times for checking a count, so replay the count on a stand-in and verify that.
+            var counter = new Mock<IDisposable>();
+            foreach (var invocation in service.Invocations.Where(invocation => IsQueryFor(invocation, logicalName)))
+            {
+                counter.Object.Dispose();
+            }
+
+            counter.Verify(value => value.Dispose(), times);
+
+            // Marks the queries as verified, so that VerifyNoOtherCalls does not report them.
+            service.Verify(value => value.Execute(It.Is<OrganizationRequest>(request => IsFor(request, logicalName))), Times.AtMost(int.MaxValue));
+            service.Verify(value => value.RetrieveMultiple(It.Is<QueryBase>(query => IsFor(query, logicalName))), Times.AtMost(int.MaxValue));
         }
 
         // Counts all queries sent, whichever table they were for.
@@ -66,9 +84,25 @@ namespace Defra.Imports.UnitTests.Support
 
         private static bool IsFor(OrganizationRequest request, string logicalName)
         {
-            return request is RetrieveMultipleRequest retrieve
-                && retrieve.Query is QueryExpression expression
-                && expression.EntityName == logicalName;
+            return request is RetrieveMultipleRequest retrieve && IsFor(retrieve.Query, logicalName);
+        }
+
+        private static bool IsFor(QueryBase query, string logicalName)
+        {
+            return query is QueryExpression expression && expression.EntityName == logicalName;
+        }
+
+        private static bool IsQueryFor(IInvocation invocation, string logicalName)
+        {
+            switch (invocation.Method.Name)
+            {
+                case nameof(IOrganizationService.Execute):
+                    return IsFor((OrganizationRequest)invocation.Arguments[0], logicalName);
+                case nameof(IOrganizationService.RetrieveMultiple):
+                    return IsFor((QueryBase)invocation.Arguments[0], logicalName);
+                default:
+                    return false;
+            }
         }
     }
 }
