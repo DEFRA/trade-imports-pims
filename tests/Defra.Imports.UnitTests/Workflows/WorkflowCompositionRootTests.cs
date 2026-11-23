@@ -10,6 +10,7 @@ namespace Defra.Imports.UnitTests.Workflows
     using Defra.Imports.Infrastructure.Logging;
     using Defra.Imports.UnitTests.Support;
     using Defra.Imports.Workflows;
+    using Defra.Imports.Workflows.Autonumber;
     using Defra.Imports.Workflows.ImportApplication;
     using Defra.Imports.Workflows.Utils;
     using Microsoft.Xrm.Sdk;
@@ -76,6 +77,63 @@ namespace Defra.Imports.UnitTests.Workflows
                 scope.Register<AssociateImportRecordToMatchRecord>(new AssociateImportRecordToMatchRecord());
 
                 var handler = scope.Resolve<AssociateImportRecordToMatchRecordHandler>();
+
+                Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithRuntimeServices_ResolvesIncrementAutonumberHandler()
+        {
+            using (var scope = WorkflowCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IOrganizationService>(Mock.Of<IOrganizationService>());
+                scope.Register<ITracingService>(new RecordingTracingService());
+
+                // The host supplies a CodeActivityContext that cannot be constructed outside the workflow runtime;
+                // resolution only stores it, so an uninitialised instance is enough to prove the graph resolves.
+                scope.Register<CodeActivityContext>((CodeActivityContext)FormatterServices.GetUninitializedObject(typeof(CodeActivityContext)));
+                scope.Register<IncrementAutonumber>(new IncrementAutonumber());
+
+                var handler = scope.Resolve<IncrementAutonumberHandler>();
+
+                Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithRuntimeServices_ResolvesDecrementAutonumberHandler()
+        {
+            using (var scope = WorkflowCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IOrganizationService>(Mock.Of<IOrganizationService>());
+                scope.Register<ITracingService>(new RecordingTracingService());
+
+                // The host supplies a CodeActivityContext that cannot be constructed outside the workflow runtime;
+                // resolution only stores it, so an uninitialised instance is enough to prove the graph resolves.
+                scope.Register<CodeActivityContext>((CodeActivityContext)FormatterServices.GetUninitializedObject(typeof(CodeActivityContext)));
+                scope.Register<DecrementAutonumber>(new DecrementAutonumber());
+
+                var handler = scope.Resolve<DecrementAutonumberHandler>();
+
+                Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithRuntimeServices_ResolvesResetAutonumberHandler()
+        {
+            using (var scope = WorkflowCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IOrganizationService>(Mock.Of<IOrganizationService>());
+                scope.Register<ITracingService>(new RecordingTracingService());
+
+                // The host supplies a CodeActivityContext that cannot be constructed outside the workflow runtime;
+                // resolution only stores it, so an uninitialised instance is enough to prove the graph resolves.
+                scope.Register<CodeActivityContext>((CodeActivityContext)FormatterServices.GetUninitializedObject(typeof(CodeActivityContext)));
+                scope.Register<ResetAutonumber>(new ResetAutonumber());
+
+                var handler = scope.Resolve<ResetAutonumberHandler>();
 
                 Assert.NotNull(handler);
             }

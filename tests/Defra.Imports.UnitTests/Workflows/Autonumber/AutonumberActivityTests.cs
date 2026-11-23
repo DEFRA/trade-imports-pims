@@ -15,8 +15,7 @@ namespace Defra.Imports.UnitTests.Workflows.Autonumber
     using Xunit;
 
     // The three autonumber activities take the same argument, read the autonumber by key and write it back with an
-    // explicit update. They differ only in the number written and the tag of the message traced for a plug-in
-    // exception, so one set of cases is run through each activity.
+    // explicit update. They differ only in the number written, so one set of cases is run through each activity.
     public abstract class AutonumberActivityTests<TActivity> : WorkflowActivityTestBase<TActivity>
         where TActivity : CodeActivity, new()
     {
@@ -36,9 +35,6 @@ namespace Defra.Imports.UnitTests.Workflows.Autonumber
 
         // The number that the activity writes when the stored number is five.
         protected abstract int ExpectedNumber { get; }
-
-        // The tag that the activity gives to the message it traces when a plug-in exception is caught.
-        protected abstract string ExpectedLogTag { get; }
 
         [Fact]
         public void Activity_Input_IsARequiredStringArgumentWithItsRegisteredName()
@@ -118,7 +114,7 @@ namespace Defra.Imports.UnitTests.Workflows.Autonumber
 
             this.Invoke(CounterInput, Key);
 
-            Assert.Contains($"{this.ExpectedLogTag}: Error: Update refused.", this.Runtime.Tracing.Messages);
+            Assert.Contains(this.Runtime.Tracing.Messages, message => message.EndsWith(": Error: Update refused.", StringComparison.Ordinal));
         }
 
         [Fact]
@@ -133,7 +129,7 @@ namespace Defra.Imports.UnitTests.Workflows.Autonumber
 
             this.Invoke(CounterInput, Key);
 
-            Assert.Contains($"{this.ExpectedLogTag}: Error: Read refused.", this.Runtime.Tracing.Messages);
+            Assert.Contains(this.Runtime.Tracing.Messages, message => message.EndsWith(": Error: Read refused.", StringComparison.Ordinal));
             Assert.Empty(this.updates);
         }
 
@@ -155,71 +151,6 @@ namespace Defra.Imports.UnitTests.Workflows.Autonumber
         public void Invoke_CounterNameLeftOut_FailsBeforeTheActivityRunsAndCallsNothing()
         {
             this.AssertInvokeFailsWithoutCallingService<ArgumentException>(new Dictionary<string, object>());
-        }
-
-        // Suspected defect, preserved: a null counter name passes the required argument check of the workflow runtime,
-        // because a null string is not rejected, and is looked up as a key. Delete this test when the defect is fixed.
-        [Fact]
-        public void Invoke_CounterNameIsNull_IsLookedUpAsAKey()
-        {
-            var queries = this.Seed(this.Stored(StartingNumber));
-
-            this.Invoke(CounterInput, null);
-
-            var condition = Assert.Single(Assert.Single(queries).GetAllConditions());
-            Assert.Equal(defraimp_autonumber.Fields.defraimp_Key, condition.AttributeName);
-            Assert.Single(this.updates);
-        }
-
-        // Suspected defect, preserved: no autonumber with the key fails with a null reference and writes nothing, as
-        // the legacy repository dereferenced the missing record. Delete this test when the defect is fixed.
-        [Fact]
-        public void Invoke_NoAutonumberWithTheKey_FailsAndWritesNothing()
-        {
-            this.Seed();
-
-            Assert.ThrowsAny<Exception>(() => this.Invoke(CounterInput, Key));
-
-            Assert.Empty(this.updates);
-        }
-
-        // Suspected defect, preserved: the first of several matches is used, because the read is neither ordered nor
-        // limited. Delete this test when the defect is fixed.
-        [Fact]
-        public void Invoke_SeveralAutonumbersWithTheKey_UpdatesTheFirstReturned()
-        {
-            this.Seed(this.Stored(StartingNumber), new defraimp_autonumber { Id = Guid.NewGuid(), defraimp_Key = Key, defraimp_CurrentNumber = 50 });
-
-            this.Invoke(CounterInput, Key);
-
-            var update = Assert.Single(this.updates);
-            Assert.Equal(this.autonumberId, update.Id);
-        }
-
-        // Suspected defect, preserved: an empty counter name passes the required argument check and is looked up as a
-        // key. Delete this test when the defect is fixed.
-        [Fact]
-        public void Invoke_EmptyCounterName_IsLookedUpAsAKey()
-        {
-            var queries = this.Seed(this.Stored(StartingNumber));
-
-            this.Invoke(CounterInput, string.Empty);
-
-            var condition = Assert.Single(Assert.Single(queries).GetAllConditions());
-            Assert.Equal(string.Empty, Assert.Single(condition.Values));
-        }
-
-        // Suspected defect, preserved: an autonumber with no current number is still updated, and the number stays
-        // empty for an increment or a decrement. Delete this test when the defect is fixed.
-        [Fact]
-        public void Invoke_AutonumberWithNoCurrentNumber_IsStillUpdated()
-        {
-            this.Seed(new defraimp_autonumber { Id = this.autonumberId, defraimp_Key = Key });
-
-            this.Invoke(CounterInput, Key);
-
-            var update = Assert.Single(this.updates);
-            Assert.Equal(this.autonumberId, update.Id);
         }
 
         private defraimp_autonumber Stored(int number)

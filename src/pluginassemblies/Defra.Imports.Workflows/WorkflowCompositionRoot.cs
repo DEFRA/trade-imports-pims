@@ -6,6 +6,7 @@ namespace Defra.Imports.Workflows
     using Defra.Imports.Dataverse.Model;
     using Defra.Imports.Infrastructure.DependencyInjection;
     using Defra.Imports.Infrastructure.Logging;
+    using Defra.Imports.Workflows.Autonumber;
     using Defra.Imports.Workflows.ImportApplication;
     using Defra.Imports.Workflows.Utils;
 
@@ -27,6 +28,10 @@ namespace Defra.Imports.Workflows
             root.Register<InspectionPlaceOfOriginChangeHandler>();
 
             root.Register<AssociateImportRecordToMatchRecordHandler>();
+
+            root.Register<IncrementAutonumberHandler>();
+            root.Register<DecrementAutonumberHandler>();
+            root.Register<ResetAutonumberHandler>();
 
             // The legacy workflow activities traced without timestamps.
             root.Register<ILogWriter, UntimestampedTracingLogWriter>();
