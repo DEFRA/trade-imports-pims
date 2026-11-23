@@ -2,6 +2,7 @@ namespace Defra.Imports.Plugins
 {
     using System;
     using Defra.Imports.Application.CommodityComplements;
+    using Defra.Imports.Application.DevolvedOffices;
     using Defra.Imports.Application.ImpTypes;
     using Defra.Imports.Application.InspectionRequirements;
     using Defra.Imports.Application.PlaceOfOrigin;
@@ -44,6 +45,11 @@ namespace Defra.Imports.Plugins
             root.Register<IImpTypeResolver, ImpTypeResolver>();
             root.Register<ImpTypeQueries>();
             root.Register<PopulateImpTypeHandler>();
+
+            root.Register<IDevolvedOfficeResolver, DevolvedOfficeResolver>();
+            root.Register<PostcodeRegionQueries>();
+            root.Register<ImporterNotification.PopulateDevolvedOfficeHandler>();
+            root.Register<Itahc.PopulateDevolvedOfficeHandler>();
 
             root.AddInspectionRequirements();
             root.Register<DetermineInspectionRequirementHandler>();

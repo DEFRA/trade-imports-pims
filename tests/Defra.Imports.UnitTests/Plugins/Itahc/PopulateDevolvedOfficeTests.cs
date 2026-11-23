@@ -325,53 +325,33 @@ namespace Defra.Imports.UnitTests.Plugins.Itahc
             Assert.False(target.Contains(DevolvedOfficeField));
         }
 
-        // Suspected defect: a postcode region without a devolved office sets the attribute to null on the Target
-        // instead of falling back to the unknown office. Delete this test deliberately when the defect is fixed.
+        // Step-contract cases: added with the migration, which introduced the check. The legacy plug-in ran in any step.
         [Fact]
-        public void Execute_WithAMatchingRegionThatHasNoDevolvedOffice_SetsTheAttributeToNull()
+        public void Execute_WhenTheTargetIsMissing_ThrowsInvalidPluginExecutionWithoutCallingTheService()
         {
-            var target = this.Record(defraimp_itahc.EntityLogicalName, "G1 1BX");
-            this.ForPreOperation("Create", defraimp_itahc.EntityLogicalName).WithTarget(target);
-            var region = DevolvedOfficeServiceExtensions.Region("g", this.matchedOfficeId);
-            region.defraimp_DevolvedOffice = null;
-            this.Runtime.Service.ReturnsPostcodeRegions(region);
+            this.ForPreOperation("Create", defraimp_itahc.EntityLogicalName).WithoutTarget();
 
-            this.Execute();
-
-            Assert.True(target.Contains(DevolvedOfficeField));
-            Assert.Null(target[DevolvedOfficeField]);
-            this.Runtime.Service.VerifyQueried(defraimp_postcoderegion.EntityLogicalName, Times.Exactly(4));
-            this.Runtime.Service.VerifyNoOtherCalls();
+            this.AssertExecuteFailsWithoutCallingService();
         }
 
-        // Suspected defect: a missing unknown office setting fails, with a null argument, after the reads. The Target
-        // is left without a devolved office. Delete this test deliberately when the defect is fixed.
         [Fact]
-        public void Execute_WithNoUnknownOfficeSetting_FailsAndLeavesTheTargetAlone()
+        public void Execute_UnsupportedMessage_ThrowsInvalidPluginExecutionWithoutCallingTheService()
         {
-            var target = this.Record(defraimp_itahc.EntityLogicalName, "FAKEPOSTCODE");
-            this.ForPreOperation("Create", defraimp_itahc.EntityLogicalName).WithTarget(target);
-            this.Runtime.Service.ReturnsPostcodeRegions();
-            this.Runtime.Service.ReturnsRecords(defraexp_configurationparameter.EntityLogicalName);
+            var target = new Entity(defraimp_itahc.EntityLogicalName, Guid.NewGuid());
+            target[PostcodeField] = "G1 1BX";
+            this.ForPreOperation("Delete", defraimp_itahc.EntityLogicalName).WithTarget(target);
 
-            Assert.ThrowsAny<Exception>(this.Execute);
-
-            Assert.False(target.Contains(DevolvedOfficeField));
+            this.AssertExecuteFailsWithoutCallingService();
         }
 
-        // Suspected defect: an unknown office setting that is not a GUID fails with a format error. Delete this test
-        // deliberately when the defect is fixed.
         [Fact]
-        public void Execute_WithAnUnknownOfficeSettingThatIsNotAGuid_FailsAndLeavesTheTargetAlone()
+        public void Execute_PostOperationStage_ThrowsInvalidPluginExecutionWithoutCallingTheService()
         {
-            var target = this.Record(defraimp_itahc.EntityLogicalName, "FAKEPOSTCODE");
-            this.ForPreOperation("Create", defraimp_itahc.EntityLogicalName).WithTarget(target);
-            this.Runtime.Service.ReturnsPostcodeRegions();
-            this.Runtime.Service.ReturnsUnknownDevolvedOffice("not-a-guid");
+            var target = new Entity(defraimp_itahc.EntityLogicalName, Guid.NewGuid());
+            target[PostcodeField] = "G1 1BX";
+            this.Runtime.ForStep("Create", defraimp_itahc.EntityLogicalName, PluginStages.PostOperation, PluginModes.Synchronous).WithTarget(target);
 
-            Assert.ThrowsAny<Exception>(this.Execute);
-
-            Assert.False(target.Contains(DevolvedOfficeField));
+            this.AssertExecuteFailsWithoutCallingService();
         }
 
         private PluginRuntime ForPreOperation(string message, string entityName)

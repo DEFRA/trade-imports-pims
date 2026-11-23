@@ -110,6 +110,35 @@ namespace Defra.Imports.UnitTests.Plugins.ImporterNotification
             Assert.False(target.Contains(DevolvedOfficeField));
         }
 
+        // Step-contract cases: added with the migration, which introduced the check. The legacy plug-in ran in any step.
+        [Fact]
+        public void Execute_WhenTheTargetIsMissing_ThrowsInvalidPluginExecutionWithoutCallingTheService()
+        {
+            this.ForPreOperation("Create", defraimp_ImporterNotification.EntityLogicalName).WithoutTarget();
+
+            this.AssertExecuteFailsWithoutCallingService();
+        }
+
+        [Fact]
+        public void Execute_UnsupportedMessage_ThrowsInvalidPluginExecutionWithoutCallingTheService()
+        {
+            var target = new Entity(defraimp_ImporterNotification.EntityLogicalName, Guid.NewGuid());
+            target[PostcodeField] = "G1 1BX";
+            this.ForPreOperation("Delete", defraimp_ImporterNotification.EntityLogicalName).WithTarget(target);
+
+            this.AssertExecuteFailsWithoutCallingService();
+        }
+
+        [Fact]
+        public void Execute_PostOperationStage_ThrowsInvalidPluginExecutionWithoutCallingTheService()
+        {
+            var target = new Entity(defraimp_ImporterNotification.EntityLogicalName, Guid.NewGuid());
+            target[PostcodeField] = "G1 1BX";
+            this.Runtime.ForStep("Create", defraimp_ImporterNotification.EntityLogicalName, PluginStages.PostOperation, PluginModes.Synchronous).WithTarget(target);
+
+            this.AssertExecuteFailsWithoutCallingService();
+        }
+
         private PluginRuntime ForPreOperation(string message, string entityName)
         {
             return this.Runtime.ForStep(message, entityName, PluginStages.PreOperation, PluginModes.Synchronous);

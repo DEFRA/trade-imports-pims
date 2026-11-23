@@ -1,6 +1,7 @@
 namespace Defra.Imports.UnitTests.Plugins
 {
     using Defra.Imports.Application.CommodityComplements;
+    using Defra.Imports.Application.DevolvedOffices;
     using Defra.Imports.Application.ImpTypes;
     using Defra.Imports.Application.InspectionRequirements;
     using Defra.Imports.Application.WatchLists;
@@ -18,6 +19,8 @@ namespace Defra.Imports.UnitTests.Plugins
     using Microsoft.Xrm.Sdk;
     using Moq;
     using Xunit;
+    using ItahcPopulateDevolvedOfficeHandler = Defra.Imports.Plugins.Itahc.PopulateDevolvedOfficeHandler;
+    using NotificationPopulateDevolvedOfficeHandler = Defra.Imports.Plugins.ImporterNotification.PopulateDevolvedOfficeHandler;
 
     public sealed class PluginCompositionRootTests
     {
@@ -292,6 +295,50 @@ namespace Defra.Imports.UnitTests.Plugins
                 var handler = scope.Resolve<InspectionsSinceLastCheckCounterManagerHandler>();
 
                 Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithRuntimeServices_ResolvesTheItahcPopulateDevolvedOfficeHandler()
+        {
+            var runtime = new PluginRuntime();
+            using (var scope = PluginCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IPluginExecution>(runtime.CreateExecution());
+                scope.Register<IOrganizationService>(runtime.Service.Object);
+
+                var handler = scope.Resolve<ItahcPopulateDevolvedOfficeHandler>();
+
+                Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithRuntimeServices_ResolvesTheImporterNotificationPopulateDevolvedOfficeHandler()
+        {
+            var runtime = new PluginRuntime();
+            using (var scope = PluginCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IPluginExecution>(runtime.CreateExecution());
+                scope.Register<IOrganizationService>(runtime.Service.Object);
+
+                var handler = scope.Resolve<NotificationPopulateDevolvedOfficeHandler>();
+
+                Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithOrganizationService_ResolvesTheDevolvedOfficeResolver()
+        {
+            var runtime = new PluginRuntime();
+            using (var scope = PluginCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IOrganizationService>(runtime.Service.Object);
+
+                var resolver = scope.Resolve<IDevolvedOfficeResolver>();
+
+                Assert.IsType<DevolvedOfficeResolver>(resolver);
             }
         }
     }

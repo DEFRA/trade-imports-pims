@@ -1,54 +1,20 @@
-﻿using Defra.Imports.BusinessLogic;
-using Defra.Imports.BusinessLogic.Itahc;
-using Defra.Imports.BusinessLogic.RepoInterfaces;
-using Defra.Imports.Dataverse.Model;
-using Defra.Imports.Infrastructure.Logging;
-using Defra.Imports.Repositories;
-using Defra.Imports.Repositories.PostcodeRegion;
-using Microsoft.Xrm.Sdk;
-
-namespace Defra.Imports.Plugins.ImporterNotification
+﻿namespace Defra.Imports.Plugins.ImporterNotification
 {
-    [CrmPluginRegistration(
-    MessageNameEnum.Create,
-    "defraimp_importernotification",
-    StageEnum.PreOperation,
-    ExecutionModeEnum.Synchronous,
-    "defraimp_importernotificationid",
-    "Create Step - Importer Notification Populate Devolved Office",
-    0,
-    IsolationModeEnum.Sandbox)]
+    using Defra.Imports.Infrastructure.Plugins;
 
-    [CrmPluginRegistration(
-    MessageNameEnum.Update,
-    "defraimp_importernotification",
-    StageEnum.PreOperation,
-    ExecutionModeEnum.Synchronous,
-    "defraimp_placeofdestinationaddresspostalzipcode",
-    "Update Step - Importer Notification Populate Devolved Office",
-    0,
-    IsolationModeEnum.Sandbox)]
-    public class PopulateDevolvedOffice : Plugin
+    /// <summary>
+    /// Sets the devolved office of an importer notification from its place of destination postcode. The class name is
+    /// retained for the registered steps; <see cref="PopulateDevolvedOfficeHandler"/> adapts the step and the shared
+    /// application service does the work. Registered as pre-operation, synchronous steps on Create (filtering on
+    /// defraimp_importernotificationid) and Update (filtering on defraimp_placeofdestinationaddresspostalzipcode) of
+    /// defraimp_importernotification, with no images.
+    /// </summary>
+    public sealed class PopulateDevolvedOffice : PluginBase<PopulateDevolvedOfficeHandler>
     {
-        protected override void Execute(IPluginExecutionContext context, IOrganizationService orgSvc, TracingServiceLogWriter logWriter, RepositoryFactory repositoryFactory)
+        /// <summary>Initializes a new instance of the <see cref="PopulateDevolvedOffice"/> class.</summary>
+        public PopulateDevolvedOffice()
+            : base(PluginCompositionRoot.Root)
         {
-            Entity target = (Entity)context.InputParameters["Target"];
-
-            IPostcodeRegionRepository postcodeRegionRepo = new PostcodeRegionRepository(orgSvc);
-
-            ImportsContext crmContext = new ImportsContext(orgSvc);
-            IConfigurationParameterRepository configParameterRepo = new ConfigurationParameterRepository(crmContext);
-
-            PopulateDevolvedOfficeBusinessLogic businessLogic = new PopulateDevolvedOfficeBusinessLogic(target, postcodeRegionRepo, configParameterRepo);
-
-            if (target.LogicalName == defraimp_ImporterNotification.EntityLogicalName)
-            {
-                businessLogic.UpdateDevolvedOfficeForTarget("defraimp_placeofdestinationaddresspostalzipcode", "defraimp_devolvedoffice");
-            }
-            else
-            {
-                throw new InvalidPluginExecutionException($"{nameof(PopulateDevolvedOffice)}: This plugin has been registered on an unsupported entity");
-            }
         }
     }
 }
