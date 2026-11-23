@@ -1,6 +1,7 @@
 namespace Defra.Imports.UnitTests.Plugins.Itahc
 {
     using System;
+    using System.Linq;
     using Defra.Imports.Application.DevolvedOffices;
     using Defra.Imports.Dataverse.Model;
     using Defra.Imports.Infrastructure.Plugins;
@@ -56,6 +57,38 @@ namespace Defra.Imports.UnitTests.Plugins.Itahc
 
             Assert.Same(office, target[DevolvedOfficeField]);
             this.resolver.Verify(value => value.Resolve(Postcode), Times.Once);
+        }
+
+        // Moved from the ITAHC entry point tests, where the resolver is not replaced: these concern the Target only.
+        [Fact]
+        public void Execute_WithAResolvedOffice_ChangesOnlyTheDevolvedOfficeOfTheTarget()
+        {
+            var target = Target(defraimp_itahc.EntityLogicalName, Postcode);
+            target["defraimp_name"] = "ITAHC";
+            var before = new System.Collections.Generic.List<string>(target.Attributes.Keys);
+            this.ForPreOperation("Create", defraimp_itahc.EntityLogicalName).WithTarget(target);
+            this.resolver.Setup(value => value.Resolve(Postcode)).Returns(new EntityReference("team", Guid.NewGuid()));
+
+            this.handler.Execute();
+
+            before.Add(DevolvedOfficeField);
+            Assert.Equal(before.OrderBy(key => key, StringComparer.Ordinal), target.Attributes.Keys.OrderBy(key => key, StringComparer.Ordinal));
+            Assert.Equal(Postcode, target[PostcodeField]);
+            Assert.Equal("ITAHC", target["defraimp_name"]);
+        }
+
+        [Fact]
+        public void Execute_WithAnExistingDevolvedOffice_ReplacesItWithTheResolvedOffice()
+        {
+            var office = new EntityReference("team", Guid.NewGuid());
+            var target = Target(defraimp_itahc.EntityLogicalName, Postcode);
+            target[DevolvedOfficeField] = new EntityReference("team", Guid.NewGuid());
+            this.ForPreOperation("Update", defraimp_itahc.EntityLogicalName).WithTarget(target);
+            this.resolver.Setup(value => value.Resolve(Postcode)).Returns(office);
+
+            this.handler.Execute();
+
+            Assert.Same(office, target[DevolvedOfficeField]);
         }
 
         [Fact]

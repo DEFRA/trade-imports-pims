@@ -1,7 +1,6 @@
 namespace Defra.Imports.UnitTests.Plugins.Itahc
 {
     using System;
-    using System.Linq;
     using Defra.Imports.Dataverse.Model;
     using Defra.Imports.Infrastructure.Plugins;
     using Defra.Imports.UnitTests.Plugins.DevolvedOffices;
@@ -12,17 +11,17 @@ namespace Defra.Imports.UnitTests.Plugins.Itahc
     using Xunit;
     using ItahcPopulateDevolvedOffice = Defra.Imports.Plugins.Itahc.PopulateDevolvedOffice;
 
-    // Characterises the ITAHC PopulateDevolvedOffice through the plug-in, so that the same tests run before and after
-    // its migration. It is the primary entry point of work package WP-04: it carries the full set of cases for the shared
-    // logic, and the importer notification plug-in carries a short set. It acts on ITAHCs and DOCOMs, reading the
-    // postcode from defraimp_placeofdestinationaddresspostcode.
+    // Tests the ITAHC PopulateDevolvedOffice through the plug-in. It acts on ITAHCs and DOCOMs, reading the postcode
+    // from defraimp_placeofdestinationaddresspostcode. It was the primary entry point of work package WP-04, and its full
+    // set of cases proved the migration. Those cases now live in DevolvedOfficeResolverTests, beside the logic they
+    // cover, and the handler tests hold the cases about the Target. What remains proves that the plug-in is wired to
+    // them: the success case on each table and message, the failure cases, and the step contract.
     public sealed class PopulateDevolvedOfficeTests : PluginTestBase<ItahcPopulateDevolvedOffice>
     {
         private const string PostcodeField = "defraimp_placeofdestinationaddresspostcode";
         private const string DevolvedOfficeField = "defraimp_devolvedoffice";
 
         private readonly Guid recordId = Guid.NewGuid();
-        private readonly Guid unknownOfficeId = Guid.NewGuid();
         private readonly Guid matchedOfficeId = Guid.NewGuid();
 
         [Theory]
@@ -43,262 +42,6 @@ namespace Defra.Imports.UnitTests.Plugins.Itahc
             Assert.Equal(DevolvedOfficeServiceExtensions.TeamLogicalName, office.LogicalName);
         }
 
-        [Fact]
-        public void Execute_WithAPostcodeOfFourCharacters_ReadsOncePerPrefixLongestFirstUntilOneMatches()
-        {
-            var target = this.Record(defraimp_itahc.EntityLogicalName, "N4 3AG");
-            this.ForPreOperation("Create", defraimp_itahc.EntityLogicalName).WithTarget(target);
-            var prefixes = this.Runtime.Service.ReturnsPostcodeRegions(DevolvedOfficeServiceExtensions.Region("n", this.matchedOfficeId));
-
-            this.Execute();
-
-            Assert.Equal(new[] { "n43a", "n43", "n4", "n" }, prefixes);
-            Assert.Equal(this.matchedOfficeId, target.GetAttributeValue<EntityReference>(DevolvedOfficeField).Id);
-        }
-
-        [Fact]
-        public void Execute_WithAMatchingLongerPrefix_StopsReadingAtTheFirstMatch()
-        {
-            var target = this.Record(defraimp_itahc.EntityLogicalName, "GU1 1AF");
-            this.ForPreOperation("Create", defraimp_itahc.EntityLogicalName).WithTarget(target);
-            var prefixes = this.Runtime.Service.ReturnsPostcodeRegions(
-                DevolvedOfficeServiceExtensions.Region("g", Guid.NewGuid()),
-                DevolvedOfficeServiceExtensions.Region("gu", this.matchedOfficeId));
-
-            this.Execute();
-
-            Assert.Equal(new[] { "gu11", "gu1", "gu" }, prefixes);
-            Assert.Equal(this.matchedOfficeId, target.GetAttributeValue<EntityReference>(DevolvedOfficeField).Id);
-        }
-
-        [Fact]
-        public void Execute_WithAPostcodeWhoseRegionIsOneCharacter_SetsTheDevolvedOfficeOfThatRegion()
-        {
-            var target = this.Record(defraimp_itahc.EntityLogicalName, "G1 1BX");
-            this.ForPreOperation("Create", defraimp_itahc.EntityLogicalName).WithTarget(target);
-            this.Runtime.Service.ReturnsPostcodeRegions(DevolvedOfficeServiceExtensions.Region("g", this.matchedOfficeId));
-
-            this.Execute();
-
-            Assert.Equal(this.matchedOfficeId, target.GetAttributeValue<EntityReference>(DevolvedOfficeField).Id);
-        }
-
-        [Fact]
-        public void Execute_WithAPostcodeAsLongAsTheLongestPrefix_ReadsItOnceAndSetsTheDevolvedOffice()
-        {
-            var target = this.Record(defraimp_itahc.EntityLogicalName, "SY25");
-            this.ForPreOperation("Create", defraimp_itahc.EntityLogicalName).WithTarget(target);
-            var prefixes = this.Runtime.Service.ReturnsPostcodeRegions(DevolvedOfficeServiceExtensions.Region("sy25", this.matchedOfficeId));
-
-            this.Execute();
-
-            Assert.Equal(new[] { "sy25" }, prefixes);
-            Assert.Equal(this.matchedOfficeId, target.GetAttributeValue<EntityReference>(DevolvedOfficeField).Id);
-        }
-
-        [Fact]
-        public void Execute_WithAPostcodeShorterThanTheLongestPrefix_ReadsOnlyThePrefixesItCanFormAndUsesTheUnknownOffice()
-        {
-            var target = this.Record(defraimp_itahc.EntityLogicalName, "N");
-            this.ForPreOperation("Create", defraimp_itahc.EntityLogicalName).WithTarget(target);
-            var prefixes = this.Runtime.Service.ReturnsPostcodeRegions();
-            this.Runtime.Service.ReturnsUnknownDevolvedOffice(this.unknownOfficeId.ToString());
-
-            this.Execute();
-
-            Assert.Equal(new[] { "n" }, prefixes);
-            Assert.Equal(this.unknownOfficeId, target.GetAttributeValue<EntityReference>(DevolvedOfficeField).Id);
-        }
-
-        [Fact]
-        public void Execute_WithSpacesAndCapitals_MatchesTheLowerCasePrefixWithSpacesRemoved()
-        {
-            var target = this.Record(defraimp_itahc.EntityLogicalName, "SY 22 5AA");
-            this.ForPreOperation("Create", defraimp_itahc.EntityLogicalName).WithTarget(target);
-            var prefixes = this.Runtime.Service.ReturnsPostcodeRegions(DevolvedOfficeServiceExtensions.Region("sy22", this.matchedOfficeId));
-
-            this.Execute();
-
-            Assert.Equal(new[] { "sy22" }, prefixes);
-            Assert.Equal(this.matchedOfficeId, target.GetAttributeValue<EntityReference>(DevolvedOfficeField).Id);
-        }
-
-        [Fact]
-        public void Execute_WithAnUnknownPostcode_SetsTheUnknownDevolvedOfficeAsATeamReference()
-        {
-            var target = this.Record(defraimp_itahc.EntityLogicalName, "FAKEPOSTCODE");
-            this.ForPreOperation("Create", defraimp_itahc.EntityLogicalName).WithTarget(target);
-            this.Runtime.Service.ReturnsPostcodeRegions();
-            this.Runtime.Service.ReturnsUnknownDevolvedOffice(this.unknownOfficeId.ToString());
-
-            this.Execute();
-
-            var office = target.GetAttributeValue<EntityReference>(DevolvedOfficeField);
-            Assert.Equal(this.unknownOfficeId, office.Id);
-            Assert.Equal(DevolvedOfficeServiceExtensions.TeamLogicalName, office.LogicalName);
-        }
-
-        [Fact]
-        public void Execute_WithAnUnknownPostcode_ReadsTheUnknownOfficeByItsConfigurationKeyOnce()
-        {
-            this.ForPreOperation("Create", defraimp_itahc.EntityLogicalName).WithTarget(this.Record(defraimp_itahc.EntityLogicalName, "FAKEPOSTCODE"));
-            this.Runtime.Service.ReturnsPostcodeRegions();
-            var queries = this.Runtime.Service.ReturnsUnknownDevolvedOffice(this.unknownOfficeId.ToString());
-
-            this.Execute();
-
-            var condition = Assert.Single(Assert.Single(queries).GetAllConditions());
-            Assert.Equal(defraexp_configurationparameter.Fields.defraexp_Key, condition.AttributeName);
-            Assert.Equal(ConditionOperator.Equal, condition.Operator);
-            Assert.Equal("defraimp_unknown_devolved_office_id", Assert.Single(condition.Values));
-        }
-
-        [Fact]
-        public void Execute_WithAMatch_ReadsPostcodeRegionsOnlyAndWritesNothing()
-        {
-            this.ForPreOperation("Create", defraimp_itahc.EntityLogicalName).WithTarget(this.Record(defraimp_itahc.EntityLogicalName, "G1 1BX"));
-            this.Runtime.Service.ReturnsPostcodeRegions(DevolvedOfficeServiceExtensions.Region("g", this.matchedOfficeId));
-
-            this.Execute();
-
-            this.Runtime.Service.VerifyQueried(defraimp_postcoderegion.EntityLogicalName, Times.Exactly(4));
-            this.Runtime.Service.VerifyNoOtherCalls();
-        }
-
-        [Fact]
-        public void Execute_WithNoMatch_ReadsTheUnknownOfficeAfterThePostcodeRegionsAndWritesNothing()
-        {
-            this.ForPreOperation("Create", defraimp_itahc.EntityLogicalName).WithTarget(this.Record(defraimp_itahc.EntityLogicalName, "FAKEPOSTCODE"));
-            this.Runtime.Service.ReturnsPostcodeRegions();
-            this.Runtime.Service.ReturnsUnknownDevolvedOffice(this.unknownOfficeId.ToString());
-
-            this.Execute();
-
-            this.Runtime.Service.VerifyQueried(defraimp_postcoderegion.EntityLogicalName, Times.Exactly(4));
-            this.Runtime.Service.VerifyQueried(defraexp_configurationparameter.EntityLogicalName, Times.Once());
-            this.Runtime.Service.VerifyNoOtherCalls();
-        }
-
-        [Fact]
-        public void Execute_WithAMatch_ChangesOnlyTheDevolvedOfficeOfTheTarget()
-        {
-            var target = this.Record(defraimp_itahc.EntityLogicalName, "G1 1BX");
-            target["defraimp_name"] = "ITAHC";
-            var before = target.Attributes.Keys.ToList();
-            this.ForPreOperation("Create", defraimp_itahc.EntityLogicalName).WithTarget(target);
-            this.Runtime.Service.ReturnsPostcodeRegions(DevolvedOfficeServiceExtensions.Region("g", this.matchedOfficeId));
-
-            this.Execute();
-
-            Assert.Equal(
-                before.Concat(new[] { DevolvedOfficeField }).OrderBy(key => key, StringComparer.Ordinal),
-                target.Attributes.Keys.OrderBy(key => key, StringComparer.Ordinal));
-            Assert.Equal("G1 1BX", target[PostcodeField]);
-            Assert.Equal("ITAHC", target["defraimp_name"]);
-        }
-
-        [Fact]
-        public void Execute_WithAnExistingDevolvedOffice_ReplacesItWithTheMatch()
-        {
-            var target = this.Record(defraimp_itahc.EntityLogicalName, "G1 1BX");
-            target[DevolvedOfficeField] = new EntityReference(DevolvedOfficeServiceExtensions.TeamLogicalName, Guid.NewGuid());
-            this.ForPreOperation("Update", defraimp_itahc.EntityLogicalName).WithTarget(target);
-            this.Runtime.Service.ReturnsPostcodeRegions(DevolvedOfficeServiceExtensions.Region("g", this.matchedOfficeId));
-
-            this.Execute();
-
-            Assert.Equal(this.matchedOfficeId, target.GetAttributeValue<EntityReference>(DevolvedOfficeField).Id);
-        }
-
-        [Fact]
-        public void Execute_WithAnExistingDevolvedOfficeAndNoMatch_ReplacesItWithTheUnknownOffice()
-        {
-            var target = this.Record(defraimp_itahc.EntityLogicalName, "FAKEPOSTCODE");
-            target[DevolvedOfficeField] = new EntityReference(DevolvedOfficeServiceExtensions.TeamLogicalName, Guid.NewGuid());
-            this.ForPreOperation("Update", defraimp_itahc.EntityLogicalName).WithTarget(target);
-            this.Runtime.Service.ReturnsPostcodeRegions();
-            this.Runtime.Service.ReturnsUnknownDevolvedOffice(this.unknownOfficeId.ToString());
-
-            this.Execute();
-
-            Assert.Equal(this.unknownOfficeId, target.GetAttributeValue<EntityReference>(DevolvedOfficeField).Id);
-        }
-
-        [Fact]
-        public void Execute_WithANullPostcode_ReadsNoPostcodeRegionAndSetsTheUnknownOffice()
-        {
-            var target = new Entity(defraimp_itahc.EntityLogicalName, this.recordId);
-            target[PostcodeField] = null;
-            this.ForPreOperation("Update", defraimp_itahc.EntityLogicalName).WithTarget(target);
-            this.Runtime.Service.ReturnsUnknownDevolvedOffice(this.unknownOfficeId.ToString());
-
-            this.Execute();
-
-            Assert.True(target.Contains(DevolvedOfficeField));
-            Assert.Equal(this.unknownOfficeId, target.GetAttributeValue<EntityReference>(DevolvedOfficeField).Id);
-            this.Runtime.Service.VerifyQueried(defraexp_configurationparameter.EntityLogicalName, Times.Once());
-            this.Runtime.Service.VerifyNoOtherCalls();
-        }
-
-        [Fact]
-        public void Execute_WithNoPostcodeOnTheTarget_ReadsNoPostcodeRegionAndSetsTheUnknownOffice()
-        {
-            var target = new Entity(defraimp_itahc.EntityLogicalName, this.recordId);
-            this.ForPreOperation("Update", defraimp_itahc.EntityLogicalName).WithTarget(target);
-            this.Runtime.Service.ReturnsUnknownDevolvedOffice(this.unknownOfficeId.ToString());
-
-            this.Execute();
-
-            Assert.Equal(this.unknownOfficeId, target.GetAttributeValue<EntityReference>(DevolvedOfficeField).Id);
-            this.Runtime.Service.VerifyQueried(defraexp_configurationparameter.EntityLogicalName, Times.Once());
-            this.Runtime.Service.VerifyNoOtherCalls();
-        }
-
-        [Theory]
-        [InlineData("")]
-        [InlineData("   ")]
-        public void Execute_WithAPostcodeThatIsEmptyOnceSpacesAreRemoved_ReadsNoPostcodeRegionAndSetsTheUnknownOffice(string postcode)
-        {
-            var target = this.Record(defraimp_itahc.EntityLogicalName, postcode);
-            this.ForPreOperation("Update", defraimp_itahc.EntityLogicalName).WithTarget(target);
-            this.Runtime.Service.ReturnsUnknownDevolvedOffice(this.unknownOfficeId.ToString());
-
-            this.Execute();
-
-            Assert.Equal(this.unknownOfficeId, target.GetAttributeValue<EntityReference>(DevolvedOfficeField).Id);
-            this.Runtime.Service.VerifyQueried(defraexp_configurationparameter.EntityLogicalName, Times.Once());
-            this.Runtime.Service.VerifyNoOtherCalls();
-        }
-
-        [Fact]
-        public void Execute_WithAPostcodeThatIsNotAString_ReadsNoPostcodeRegionAndSetsTheUnknownOffice()
-        {
-            var target = new Entity(defraimp_itahc.EntityLogicalName, this.recordId);
-            target[PostcodeField] = 42;
-            this.ForPreOperation("Update", defraimp_itahc.EntityLogicalName).WithTarget(target);
-            this.Runtime.Service.ReturnsUnknownDevolvedOffice(this.unknownOfficeId.ToString());
-
-            this.Execute();
-
-            Assert.Equal(this.unknownOfficeId, target.GetAttributeValue<EntityReference>(DevolvedOfficeField).Id);
-            this.Runtime.Service.VerifyQueried(defraexp_configurationparameter.EntityLogicalName, Times.Once());
-            this.Runtime.Service.VerifyNoOtherCalls();
-        }
-
-        [Fact]
-        public void Execute_WithALateBoundTarget_SetsTheDevolvedOfficeOnTheTarget()
-        {
-            var target = new Entity(defraimp_docom.EntityLogicalName, this.recordId);
-            target[PostcodeField] = "G1 1BX";
-            this.ForPreOperation("Create", defraimp_docom.EntityLogicalName).WithTarget(target);
-            this.Runtime.Service.ReturnsPostcodeRegions(DevolvedOfficeServiceExtensions.Region("g", this.matchedOfficeId));
-
-            this.Execute();
-
-            var office = Assert.IsType<EntityReference>(target[DevolvedOfficeField]);
-            Assert.Equal(this.matchedOfficeId, office.Id);
-        }
-
         [Theory]
         [InlineData("account")]
         [InlineData(defraimp_ImporterNotification.EntityLogicalName)]
@@ -317,7 +60,12 @@ namespace Defra.Imports.UnitTests.Plugins.Itahc
         {
             var target = this.Record(defraimp_itahc.EntityLogicalName, "G1 1BX");
             this.ForPreOperation("Create", defraimp_itahc.EntityLogicalName).WithTarget(target);
-            this.FailEveryRead();
+            this.Runtime.Service
+                .Setup(service => service.RetrieveMultiple(It.IsAny<QueryBase>()))
+                .Throws(new InvalidOperationException("The read failed."));
+            this.Runtime.Service
+                .Setup(service => service.Execute(It.IsAny<OrganizationRequest>()))
+                .Throws(new InvalidOperationException("The read failed."));
 
             var exception = Assert.ThrowsAny<Exception>(this.Execute);
 
@@ -364,16 +112,6 @@ namespace Defra.Imports.UnitTests.Plugins.Itahc
             return entityName == defraimp_itahc.EntityLogicalName
                 ? new defraimp_itahc { Id = this.recordId, defraimp_PlaceOfDestinationAddressPostcode = postcode }
                 : (Entity)new defraimp_docom { Id = this.recordId, defraimp_PlaceOfDestinationAddressPostcode = postcode };
-        }
-
-        private void FailEveryRead()
-        {
-            this.Runtime.Service
-                .Setup(service => service.RetrieveMultiple(It.IsAny<QueryBase>()))
-                .Throws(new InvalidOperationException("The read failed."));
-            this.Runtime.Service
-                .Setup(service => service.Execute(It.IsAny<OrganizationRequest>()))
-                .Throws(new InvalidOperationException("The read failed."));
         }
     }
 }
