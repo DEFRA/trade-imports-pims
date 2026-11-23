@@ -105,6 +105,89 @@ namespace Defra.Imports.UnitTests.Plugins.ImportApplication
         }
 
         [Fact]
+        public void Execute_UpdateOfAnItahcWhenTracesIsEnabled_ReadsTheTracesSettingOnce()
+        {
+            this.ForUpdateOfAnItahcWithAP1RiskLevel();
+
+            this.Execute();
+
+            Assert.Equal(1, this.ConfigurationParameterReads());
+            Assert.Equal(
+                defraimp_importapplication_defraimp_inspectionrequiredreason.RiskLevelUnknown,
+                Assert.Single(this.dataverse.Updates).ToEntity<defraimp_importapplication>().defraimp_InspectionRequiredReason);
+        }
+
+        [Fact]
+        public void Execute_UpdateOfAnItahcWhenAnotherParameterIsDisabled_UsesOnlyTheTracesSetting()
+        {
+            this.dataverse.Seed(InspectionTestData.ConfigurationParameter("another_key", "false"));
+            this.ForUpdateOfAnItahcWithAP1RiskLevel();
+
+            this.Execute();
+
+            Assert.Equal(
+                defraimp_importapplication_defraimp_inspectionrequiredreason.RiskLevelUnknown,
+                Assert.Single(this.dataverse.Updates).ToEntity<defraimp_importapplication>().defraimp_InspectionRequiredReason);
+        }
+
+        [Fact]
+        public void Execute_UpdateOfAnItahcWhenTracesIsDisabled_RecordsThatTracesIsDisabledAndReadsTheSettingTwice()
+        {
+            this.SetTracesSetting("false");
+            this.ForUpdateOfAnItahcWithAP1RiskLevel();
+
+            this.Execute();
+
+            var update = Assert.Single(this.dataverse.Updates).ToEntity<defraimp_importapplication>();
+            Assert.Equal(defraimp_importapplication_defraimp_inspectionrequired.Undetermined, update.defraimp_InspectionRequired);
+            Assert.Equal(defraimp_importapplication_defraimp_inspectionrequiredreason.TRACESisdisabledUseImporterNotificationsinstead, update.defraimp_InspectionRequiredReason);
+            Assert.Equal(2, this.ConfigurationParameterReads());
+        }
+
+        // Suspected defect, pinned for the migration only and deleted once it has been verified: a missing setting fails
+        // with a parsing error, and nothing is written.
+        [Fact]
+        public void Execute_UpdateOfAnItahcWhenTheTracesSettingIsMissing_FailsWithoutWriting()
+        {
+            this.SetTracesSettingKey("another_key");
+            this.ForUpdateOfAnItahcWithAP1RiskLevel();
+
+            var exception = Assert.Throws<InvalidPluginExecutionException>(this.Execute);
+
+            Assert.IsType<ArgumentNullException>(exception.InnerException);
+            Assert.Empty(this.dataverse.Updates);
+            Assert.Empty(this.dataverse.Creates);
+        }
+
+        // Suspected defect, pinned for the migration only and deleted once it has been verified: a setting with no value
+        // fails with a parsing error, and nothing is written.
+        [Fact]
+        public void Execute_UpdateOfAnItahcWhenTheTracesSettingHasNoValue_FailsWithoutWriting()
+        {
+            this.SetTracesSetting(null);
+            this.ForUpdateOfAnItahcWithAP1RiskLevel();
+
+            var exception = Assert.Throws<InvalidPluginExecutionException>(this.Execute);
+
+            Assert.IsType<ArgumentNullException>(exception.InnerException);
+            Assert.Empty(this.dataverse.Updates);
+        }
+
+        // Suspected defect, pinned for the migration only and deleted once it has been verified: a setting that is not a
+        // Boolean fails with a parsing error, and nothing is written.
+        [Fact]
+        public void Execute_UpdateOfAnItahcWhenTheTracesSettingIsNotABoolean_FailsWithoutWriting()
+        {
+            this.SetTracesSetting("not a boolean");
+            this.ForUpdateOfAnItahcWithAP1RiskLevel();
+
+            var exception = Assert.Throws<InvalidPluginExecutionException>(this.Execute);
+
+            Assert.IsType<FormatException>(exception.InnerException);
+            Assert.Empty(this.dataverse.Updates);
+        }
+
+        [Fact]
         public void Execute_WrongMessage_ThrowsInvalidPluginExecutionWithoutCallingTheService()
         {
             this.ForUpdate();
@@ -213,6 +296,33 @@ namespace Defra.Imports.UnitTests.Plugins.ImportApplication
             this.Runtime.InputParameters[PluginInputParameters.Target] = this.Reference();
 
             this.AssertExecuteFailsWithoutCallingService();
+        }
+
+        private void ForUpdateOfAnItahcWithAP1RiskLevel()
+        {
+            var riskLevel = InspectionTestData.RiskLevelReference(this.p1);
+            this.ForUpdate();
+            this.Runtime.WithPreImage(PreImageName, this.StoredApplication(riskLevel, counted: false));
+            this.Runtime.WithPostImage(PostImageName, this.StoredApplication(riskLevel, counted: false));
+        }
+
+        private int ConfigurationParameterReads()
+        {
+            return this.dataverse.Events.Count(@event => @event == "Query:" + defraexp_configurationparameter.EntityLogicalName);
+        }
+
+        private void SetTracesSetting(string value)
+        {
+            var setting = this.dataverse.StoredRecords<defraexp_configurationparameter>().Single();
+            setting.defraexp_Value = value;
+            this.dataverse.Replace(setting);
+        }
+
+        private void SetTracesSettingKey(string key)
+        {
+            var setting = this.dataverse.StoredRecords<defraexp_configurationparameter>().Single();
+            setting.defraexp_Key = key;
+            this.dataverse.Replace(setting);
         }
 
         private void ForUpdate()
