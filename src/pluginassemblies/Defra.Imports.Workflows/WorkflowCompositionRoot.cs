@@ -1,6 +1,7 @@
 namespace Defra.Imports.Workflows
 {
     using System;
+    using Defra.Imports.Application.FieldMapping;
     using Defra.Imports.Application.InspectionRequirements;
     using Defra.Imports.Application.PlaceOfOrigin;
     using Defra.Imports.Application.RiskAssessments;
@@ -11,6 +12,7 @@ namespace Defra.Imports.Workflows
     using Defra.Imports.Infrastructure.Logging;
     using Defra.Imports.Workflows.Autonumber;
     using Defra.Imports.Workflows.ImportApplication;
+    using Defra.Imports.Workflows.MatchRecord;
     using Defra.Imports.Workflows.Utils;
     using Defra.Imports.Xrm.Workflows;
 
@@ -43,6 +45,12 @@ namespace Defra.Imports.Workflows
             root.Register<ImportRiskLevelQueries>();
             root.Register<IRandomRiskAssessor, RandomRiskAssessor>();
             root.Register<RandomRiskAssessmentHandler>();
+            root.Register<IRecordFieldMapper, RecordFieldMapper>();
+            root.Register<IImportRecordPopulator, ImportRecordPopulator>();
+            root.Register<MapFieldsFromItahcToImportRecordHandler>();
+            root.Register<MapFieldsFromNotificationToImportRecordHandler>();
+            root.Register<PopulateImportRecordFromITAHCHandler>();
+            root.Register<PopulateImportRecordFromImporterNotificationHandler>();
 
             // The legacy workflow activities traced without timestamps.
             root.Register<ILogWriter, UntimestampedTracingLogWriter>();

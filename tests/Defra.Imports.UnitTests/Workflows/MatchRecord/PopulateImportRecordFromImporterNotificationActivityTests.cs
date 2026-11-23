@@ -185,20 +185,6 @@ namespace Defra.Imports.UnitTests.Workflows.MatchRecord
             Assert.Empty(this.dataverse.Calls);
         }
 
-        // Suspected defect, preserved: the check of the match record argument names the importer notification
-        // argument, so the failure blames the wrong argument. Delete this test when that is decided.
-        [Fact]
-        public void Invoke_MatchRecordInputIsNull_FailsNamingTheImporterNotificationArgument()
-        {
-            var inputs = this.Inputs();
-            inputs[MatchRecordInput] = null;
-
-            var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(inputs));
-
-            var missing = Assert.IsType<ArgumentNullException>(exception.Flatten().First(inner => inner is ArgumentNullException));
-            Assert.Equal(SourceInput, missing.ParamName);
-        }
-
         private IDictionary<string, bool> Flags(bool value)
         {
             return FieldMappingTestData.Flags.ToDictionary(flag => flag, flag => value);

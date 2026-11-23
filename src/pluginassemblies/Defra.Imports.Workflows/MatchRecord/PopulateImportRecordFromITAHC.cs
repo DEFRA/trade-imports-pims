@@ -1,65 +1,51 @@
-﻿using Defra.Imports.BusinessLogic;
-using Defra.Imports.BusinessLogic.Extensions;
-using Defra.Imports.BusinessLogic.Utils;
-using Defra.Imports.Dataverse.Model;
-using Defra.Imports.Infrastructure.Logging;
-using Defra.Imports.Repositories;
-using Microsoft.Xrm.Sdk;
-using Microsoft.Xrm.Sdk.Workflow;
-using System.Activities;
-
-namespace Defra.Imports.Workflows.MatchRecord
+﻿namespace Defra.Imports.Workflows.MatchRecord
 {
-    [CrmPluginRegistration(
-    nameof(PopulateImportRecordFromITAHC),
-    "Maps fields from ITAHC to Import Record using a mapping web resource",
-    "Maps fields from ITAHC to Import Record using a xml mapping web resource",
-    "Defra.Imports.Workflows.MatchRecord",
-    IsolationModeEnum.Sandbox)]
-    public class PopulateImportRecordFromITAHC : WorkflowActivity
+    using System.Activities;
+    using Defra.Imports.Infrastructure.Workflows;
+    using Microsoft.Xrm.Sdk;
+    using Microsoft.Xrm.Sdk.Workflow;
+
+    /// <summary>
+    /// Maps fields from an ITAHC to an import record using the sections of a mapping web resource that a match record
+    /// chooses. The class name, the activity registration and the arguments are retained;
+    /// <see cref="PopulateImportRecordFromITAHCHandler"/> adapts the arguments and the shared application service
+    /// copies the fields.
+    /// </summary>
+    public sealed class PopulateImportRecordFromITAHC : WorkflowActivityBase<PopulateImportRecordFromITAHCHandler>
     {
+        /// <summary>Initializes a new instance of the <see cref="PopulateImportRecordFromITAHC"/> class.</summary>
+        public PopulateImportRecordFromITAHC()
+            : base(WorkflowCompositionRoot.Root)
+        {
+        }
+
+        /// <summary>Gets or sets the match record that holds the flags that choose the sections to copy.</summary>
         [Input("The Match Record that is calling this workflow")]
         [RequiredArgument]
         [ReferenceTarget("defraimp_matchrecord")]
         public InArgument<EntityReference> MatchRecord { get; set; }
 
+        /// <summary>Gets or sets the ITAHC to copy fields from.</summary>
         [Input("ITAHC Record to copy from")]
         [RequiredArgument]
         [ReferenceTarget("defraimp_itahc")]
         public InArgument<EntityReference> ITAHCToMapFrom { get; set; }
 
+        /// <summary>Gets or sets the import record to copy fields to.</summary>
         [Input("Import Record to copy to")]
         [RequiredArgument]
         [ReferenceTarget("defraimp_importapplication")]
         public InArgument<EntityReference> ImportRecordToMapTo { get; set; }
 
+        /// <summary>Gets or sets the web resource that holds the mapping file.</summary>
         [Input("Field Mapping XML Web Resource")]
         [RequiredArgument]
         [ReferenceTarget("webresource")]
         public InArgument<EntityReference> FieldMappingResource { get; set; }
 
+        /// <summary>Gets or sets a value indicating whether a value that the import record already holds is replaced.</summary>
         [Input("Overwrite existing fields?")]
         [RequiredArgument]
         public InArgument<bool> OverwriteExistingFields { get; set; }
-
-        internal override void ExecuteWorkflowActivity(CodeActivityContext context, IWorkflowContext workflowContext, IOrganizationService orgSvc, ILogWriter logWriter)
-        {
-            EntityReference itahcToMapFromRef = ITAHCToMapFrom.GetRequired(context, nameof(this.ITAHCToMapFrom));
-            EntityReference importRecordToMapToRef = ImportRecordToMapTo.GetRequired(context, nameof(this.ImportRecordToMapTo));
-            bool shouldOverwriteExisting = OverwriteExistingFields.GetRequired(context, nameof(this.OverwriteExistingFields));
-
-            EntityReference matchRecordRef = MatchRecord.GetRequired(context, nameof(this.ITAHCToMapFrom));
-            EntityReference fieldMappingResource = FieldMappingResource.GetRequired(context, nameof(this.FieldMappingResource));
-
-            IRepositoryFactory repoFactory = new RepositoryFactory(orgSvc);
-            ICrmRepository<defraimp_matchrecord> matchRecordRepo = new CrmRepository<ImportsContext, defraimp_matchrecord>(orgSvc);
-            defraimp_matchrecord matchRecord = matchRecordRepo.Retrieve(matchRecordRef.Id, new string[] {"defraimp_copyconsigneefrom", "defraimp_copyconsignorfrom", "defraimp_copyplaceofdestinationfrom", "defraimp_copyplaceoforiginfrom","defraimp_copytransporterfrom", "defraimp_copycommodityfrom"});
-
-            MatchXmlGenerator itahcMatchXmlGenerator = new MatchXmlGenerator(repoFactory, matchRecord, fieldMappingResource);
-            string itahcXml = itahcMatchXmlGenerator.GenerateITAHCMatchXml();
-
-            MapFieldsFromOneRecordToAnotherBusinessLogic mapFieldsBusinessLogic = new MapFieldsFromOneRecordToAnotherBusinessLogic(repoFactory, itahcToMapFromRef, importRecordToMapToRef, itahcXml, shouldOverwriteExisting);
-            mapFieldsBusinessLogic.RunLogic();
-        }
     }
 }

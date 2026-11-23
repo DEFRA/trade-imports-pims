@@ -1,51 +1,44 @@
-﻿using Defra.Imports.BusinessLogic;
-using Defra.Imports.BusinessLogic.Extensions;
-using Defra.Imports.BusinessLogic.Utils;
-using Defra.Imports.Infrastructure.Logging;
-using Microsoft.Xrm.Sdk;
-using Microsoft.Xrm.Sdk.Workflow;
-using System.Activities;
-
-namespace Defra.Imports.Workflows.ImportApplication
+﻿namespace Defra.Imports.Workflows.ImportApplication
 {
-  [CrmPluginRegistration(
-    nameof(MapFieldsFromItahcToImportRecord),
-    "Maps fields from one record to another using a mapping web resource",
-    "Maps fields from one record to another using a xml mapping web resource",
-    "Defra.Imports.Workflows.ImportApplication",
-    IsolationModeEnum.Sandbox)]
-  public class MapFieldsFromItahcToImportRecord : WorkflowActivity
-  {
-    [Input("ITAHC Record to map fields from")]
-    [RequiredArgument]
-    [ReferenceTarget("defraimp_itahc")]
-    public InArgument<EntityReference> ITAHCToMapFrom { get; set; }
+    using System.Activities;
+    using Defra.Imports.Infrastructure.Workflows;
+    using Microsoft.Xrm.Sdk;
+    using Microsoft.Xrm.Sdk.Workflow;
 
-    [Input("Import Record to map fields to")]
-    [RequiredArgument]
-    [ReferenceTarget("defraimp_importapplication")]
-    public InArgument<EntityReference> ImportRecordToMapTo { get; set; }
-
-    [Input("Field Mapping XML Web Resource")]
-    [RequiredArgument]
-    [ReferenceTarget("webresource")]
-    public InArgument<EntityReference> FieldMappingResource { get; set; }
-
-    [Input("Overwrite existing fields?")]
-    [RequiredArgument]
-    public InArgument<bool> OverwriteExistingFields { get; set; }
-
-    internal override void ExecuteWorkflowActivity(CodeActivityContext context, IWorkflowContext workflowContext, IOrganizationService orgSvc, ILogWriter logWriter)
+    /// <summary>
+    /// Maps fields from an ITAHC to an import record using a mapping web resource. The class name, the activity
+    /// registration and the arguments are retained; <see cref="MapFieldsFromItahcToImportRecordHandler"/> adapts the
+    /// arguments and the shared application service copies the fields.
+    /// </summary>
+    public sealed class MapFieldsFromItahcToImportRecord : WorkflowActivityBase<MapFieldsFromItahcToImportRecordHandler>
     {
-      EntityReference itahcToMapFromRef = ITAHCToMapFrom.GetRequired(context, nameof(this.ITAHCToMapFrom));
-      EntityReference importRecordToMapToRef = ImportRecordToMapTo.GetRequired(context, nameof(this.ImportRecordToMapTo));
-      EntityReference fieldMappingResourceRef = FieldMappingResource.GetRequired(context, nameof(this.FieldMappingResource));
-      bool shouldOverwriteExisting = OverwriteExistingFields.GetRequired(context, nameof(this.OverwriteExistingFields));
+        /// <summary>Initializes a new instance of the <see cref="MapFieldsFromItahcToImportRecord"/> class.</summary>
+        public MapFieldsFromItahcToImportRecord()
+            : base(WorkflowCompositionRoot.Root)
+        {
+        }
 
-      IRepositoryFactory repoFactory = new RepositoryFactory(orgSvc);
+        /// <summary>Gets or sets the ITAHC to copy fields from.</summary>
+        [Input("ITAHC Record to map fields from")]
+        [RequiredArgument]
+        [ReferenceTarget("defraimp_itahc")]
+        public InArgument<EntityReference> ITAHCToMapFrom { get; set; }
 
-      MapFieldsFromOneRecordToAnotherBusinessLogic mapFieldsBusinessLogic = new MapFieldsFromOneRecordToAnotherBusinessLogic(repoFactory, itahcToMapFromRef, importRecordToMapToRef, fieldMappingResourceRef, shouldOverwriteExisting);
-      mapFieldsBusinessLogic.RunLogic();
+        /// <summary>Gets or sets the import record to copy fields to.</summary>
+        [Input("Import Record to map fields to")]
+        [RequiredArgument]
+        [ReferenceTarget("defraimp_importapplication")]
+        public InArgument<EntityReference> ImportRecordToMapTo { get; set; }
+
+        /// <summary>Gets or sets the web resource that holds the mapping file.</summary>
+        [Input("Field Mapping XML Web Resource")]
+        [RequiredArgument]
+        [ReferenceTarget("webresource")]
+        public InArgument<EntityReference> FieldMappingResource { get; set; }
+
+        /// <summary>Gets or sets a value indicating whether a value that the import record already holds is replaced.</summary>
+        [Input("Overwrite existing fields?")]
+        [RequiredArgument]
+        public InArgument<bool> OverwriteExistingFields { get; set; }
     }
-  }
 }

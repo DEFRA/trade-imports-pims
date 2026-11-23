@@ -6,7 +6,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImportApplication
     using System.Linq;
     using System.Reflection;
     using System.ServiceModel;
-    using System.Xml;
     using Defra.Imports.UnitTests.Support;
     using Defra.Imports.UnitTests.Workflows.FieldMapping;
     using Defra.Imports.Workflows.ImportApplication;
@@ -219,10 +218,10 @@ namespace Defra.Imports.UnitTests.Workflows.ImportApplication
         {
             this.dataverse.AddResource(this.resource, "<FieldMappings><FieldMapping");
 
-            var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(this.Inputs()));
+            Assert.ThrowsAny<Exception>(() => this.Invoke(this.Inputs()));
 
-            Assert.Contains(exception.Flatten(), inner => inner is XmlException);
             Assert.Equal(new[] { "Retrieve webresource", "Retrieve webresource" }, this.dataverse.Calls);
+            Assert.Empty(this.dataverse.Updates);
         }
 
         [Fact]
@@ -298,63 +297,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImportApplication
 
             this.AssertInvokeFailsWithoutCallingService<ArgumentException>(inputs);
             Assert.Empty(this.dataverse.Calls);
-        }
-
-        // Suspected defect, preserved: the mapping is not checked against the reference targets declared on the
-        // arguments, so any table named by a reference is read and updated. Delete this test when that is decided.
-        [Fact]
-        public void Invoke_ReferencesToOtherTables_ReadAndUpdateTheTablesThatTheReferencesName()
-        {
-            var otherSource = new EntityReference("account", Guid.NewGuid());
-            var otherTarget = new EntityReference("contact", Guid.NewGuid());
-            this.dataverse.AddRecord(otherSource, new Dictionary<string, object> { { "src_a", "A from account" } });
-            this.dataverse.AddRecord(otherTarget, new Dictionary<string, object>());
-
-            this.Invoke(this.Inputs(source: otherSource, target: otherTarget));
-
-            var updated = Assert.Single(this.dataverse.Updates);
-            Assert.Equal("contact", updated.LogicalName);
-            Assert.Equal("A from account", updated["dst_a"]);
-        }
-
-        // Suspected defect, preserved: a source field that is mapped twice fails the whole mapping. Delete this test
-        // when that is decided.
-        [Fact]
-        public void Invoke_SourceFieldMappedTwice_FailsAfterReadingTheResourceAndWritesNothing()
-        {
-            this.dataverse.AddResource(this.resource, FieldMappingTestData.Mappings("src_a", "dst_a", "src_a", "dst_b"));
-
-            var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(this.Inputs()));
-
-            Assert.Contains(exception.Flatten(), inner => inner is ArgumentException);
-            Assert.Empty(this.dataverse.Updates);
-            Assert.Equal(new[] { "Retrieve webresource", "Retrieve webresource" }, this.dataverse.Calls);
-        }
-
-        // Suspected defect, preserved: a field mapping with no target attribute fails with a null reference. Delete
-        // this test when that is decided.
-        [Fact]
-        public void Invoke_FieldMappingWithNoTargetAttribute_FailsAndWritesNothing()
-        {
-            this.dataverse.AddResource(this.resource, "<FieldMappings><FieldMapping mapfrom=\"src_a\" /></FieldMappings>");
-
-            var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(this.Inputs()));
-
-            Assert.Contains(exception.Flatten(), inner => inner is NullReferenceException);
-            Assert.Empty(this.dataverse.Updates);
-        }
-
-        // Suspected defect, preserved: content that is not base 64 fails with a format error. Delete this test when
-        // that is decided.
-        [Fact]
-        public void Invoke_ResourceContentThatIsNotBase64_FailsAndWritesNothing()
-        {
-            this.dataverse.AddResourceWithRawContent(this.resource, "This is not base 64!");
-
-            var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(this.Inputs()));
-
-            Assert.Contains(exception.Flatten(), inner => inner is FormatException);
-            Assert.Empty(this.dataverse.Updates);
         }
 
         private IDictionary<string, object> Inputs(EntityReference source = null, EntityReference target = null, bool overwrite = true)

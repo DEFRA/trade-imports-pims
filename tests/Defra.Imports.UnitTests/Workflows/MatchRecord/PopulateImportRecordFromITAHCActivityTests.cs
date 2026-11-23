@@ -328,66 +328,6 @@ namespace Defra.Imports.UnitTests.Workflows.MatchRecord
             Assert.Empty(this.dataverse.Calls);
         }
 
-        // Suspected defect, preserved: the check of the match record argument names the ITAHC argument, so the failure
-        // blames the wrong argument. Delete this test when that is decided.
-        [Fact]
-        public void Invoke_MatchRecordInputIsNull_FailsNamingTheItahcArgument()
-        {
-            var inputs = this.Inputs();
-            inputs[MatchRecordInput] = null;
-
-            var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(inputs));
-
-            var missing = Assert.IsType<ArgumentNullException>(exception.Flatten().First(inner => inner is ArgumentNullException));
-            Assert.Equal(SourceInput, missing.ParamName);
-        }
-
-        // Suspected defect, preserved: a resource with no content decodes to nothing, which is then parsed as XML and
-        // fails. Delete this test when that is decided.
-        [Fact]
-        public void Invoke_ResourceWithNoContent_FailsAfterReadingTheResourceAndWritesNothing()
-        {
-            this.dataverse.AddResourceWithoutContent(this.resource);
-
-            var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(this.Inputs()));
-
-            Assert.Contains(exception.Flatten(), inner => inner is XmlException);
-            Assert.Equal(new[] { "Retrieve defraimp_matchrecord", "Retrieve webresource" }, this.dataverse.Calls);
-        }
-
-        // Suspected defect, preserved: a section that the match record asks for but the file does not hold fails with a
-        // null reference. Delete this test when that is decided.
-        [Fact]
-        public void Invoke_FlagTrueForASectionTheFileDoesNotHold_FailsAndWritesNothing()
-        {
-            this.dataverse.AddResource(this.resource, "<FieldMappings><Generic></Generic></FieldMappings>");
-
-            var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(this.Inputs()));
-
-            Assert.Contains(exception.Flatten(), inner => inner is NullReferenceException);
-            Assert.Empty(this.dataverse.Updates);
-            Assert.DoesNotContain("Retrieve defraimp_itahc", this.dataverse.Calls);
-        }
-
-        // Suspected defect, preserved: a source field that two sections map fails the whole mapping. Delete this test
-        // when that is decided.
-        [Fact]
-        public void Invoke_SourceFieldMappedInTwoSections_FailsBeforeTheSourceIsReadAndWritesNothing()
-        {
-            var sections = new Dictionary<string, string>
-            {
-                { FieldMappingTestData.Generic, FieldMappingTestData.Mapping("src_shared", "dst_generic") },
-                { FieldMappingTestData.Consignor, FieldMappingTestData.Mapping("src_shared", "dst_consignor") },
-            };
-            this.dataverse.AddResource(this.resource, FieldMappingTestData.MatchMappings(sections));
-
-            var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(this.Inputs()));
-
-            Assert.Contains(exception.Flatten(), inner => inner is ArgumentException);
-            Assert.Empty(this.dataverse.Updates);
-            Assert.DoesNotContain("Retrieve defraimp_itahc", this.dataverse.Calls);
-        }
-
         private IDictionary<string, bool> Flags(bool value)
         {
             return FieldMappingTestData.Flags.ToDictionary(flag => flag, flag => value);

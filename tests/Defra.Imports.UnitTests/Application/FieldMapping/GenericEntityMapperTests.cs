@@ -1,11 +1,11 @@
-﻿using Defra.Imports.BusinessLogic.Utils;
+﻿using Defra.Imports.Application.FieldMapping;
 using Defra.Imports.Dataverse.Model;
 using Microsoft.Xrm.Sdk;
 using System;
 using System.Collections.Generic;
 using Xunit;
 
-namespace Defra.Imports.UnitTests.BusinessLogic.Utils
+namespace Defra.Imports.UnitTests.Application.FieldMapping
 {
     public class GenericEntityMapperTests
     {

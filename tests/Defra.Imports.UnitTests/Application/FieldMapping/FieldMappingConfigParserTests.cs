@@ -1,8 +1,8 @@
-﻿using Defra.Imports.BusinessLogic.Utils;
+﻿using Defra.Imports.Application.FieldMapping;
 using System.Collections.Generic;
 using Xunit;
 
-namespace Defra.Imports.UnitTests.BusinessLogic.Utils
+namespace Defra.Imports.UnitTests.Application.FieldMapping
 {
     public class FieldMappingConfigParserTests
     {

@@ -12,6 +12,7 @@ namespace Defra.Imports.UnitTests.Workflows
     using Defra.Imports.Workflows;
     using Defra.Imports.Workflows.Autonumber;
     using Defra.Imports.Workflows.ImportApplication;
+    using Defra.Imports.Workflows.MatchRecord;
     using Defra.Imports.Workflows.Utils;
     using Defra.Imports.Xrm.Workflows;
     using Microsoft.Xrm.Sdk;
@@ -262,6 +263,82 @@ namespace Defra.Imports.UnitTests.Workflows
                 scope.Register<RandomRiskAssessment>(new RandomRiskAssessment());
 
                 var handler = scope.Resolve<RandomRiskAssessmentHandler>();
+
+                Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithRuntimeServices_ResolvesMapFieldsFromItahcToImportRecordHandler()
+        {
+            using (var scope = WorkflowCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IOrganizationService>(Mock.Of<IOrganizationService>());
+                scope.Register<ITracingService>(new RecordingTracingService());
+
+                // The host supplies a CodeActivityContext that cannot be constructed outside the workflow runtime;
+                // resolution only stores it, so an uninitialised instance is enough to prove the graph resolves.
+                scope.Register<CodeActivityContext>((CodeActivityContext)FormatterServices.GetUninitializedObject(typeof(CodeActivityContext)));
+                scope.Register<MapFieldsFromItahcToImportRecord>(new MapFieldsFromItahcToImportRecord());
+
+                var handler = scope.Resolve<MapFieldsFromItahcToImportRecordHandler>();
+
+                Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithRuntimeServices_ResolvesMapFieldsFromNotificationToImportRecordHandler()
+        {
+            using (var scope = WorkflowCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IOrganizationService>(Mock.Of<IOrganizationService>());
+                scope.Register<ITracingService>(new RecordingTracingService());
+
+                // The host supplies a CodeActivityContext that cannot be constructed outside the workflow runtime;
+                // resolution only stores it, so an uninitialised instance is enough to prove the graph resolves.
+                scope.Register<CodeActivityContext>((CodeActivityContext)FormatterServices.GetUninitializedObject(typeof(CodeActivityContext)));
+                scope.Register<MapFieldsFromNotificationToImportRecord>(new MapFieldsFromNotificationToImportRecord());
+
+                var handler = scope.Resolve<MapFieldsFromNotificationToImportRecordHandler>();
+
+                Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithRuntimeServices_ResolvesPopulateImportRecordFromITAHCHandler()
+        {
+            using (var scope = WorkflowCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IOrganizationService>(Mock.Of<IOrganizationService>());
+                scope.Register<ITracingService>(new RecordingTracingService());
+
+                // The host supplies a CodeActivityContext that cannot be constructed outside the workflow runtime;
+                // resolution only stores it, so an uninitialised instance is enough to prove the graph resolves.
+                scope.Register<CodeActivityContext>((CodeActivityContext)FormatterServices.GetUninitializedObject(typeof(CodeActivityContext)));
+                scope.Register<PopulateImportRecordFromITAHC>(new PopulateImportRecordFromITAHC());
+
+                var handler = scope.Resolve<PopulateImportRecordFromITAHCHandler>();
+
+                Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithRuntimeServices_ResolvesPopulateImportRecordFromImporterNotificationHandler()
+        {
+            using (var scope = WorkflowCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IOrganizationService>(Mock.Of<IOrganizationService>());
+                scope.Register<ITracingService>(new RecordingTracingService());
+
+                // The host supplies a CodeActivityContext that cannot be constructed outside the workflow runtime;
+                // resolution only stores it, so an uninitialised instance is enough to prove the graph resolves.
+                scope.Register<CodeActivityContext>((CodeActivityContext)FormatterServices.GetUninitializedObject(typeof(CodeActivityContext)));
+                scope.Register<PopulateImportRecordFromImporterNotification>(new PopulateImportRecordFromImporterNotification());
+
+                var handler = scope.Resolve<PopulateImportRecordFromImporterNotificationHandler>();
 
                 Assert.NotNull(handler);
             }
