@@ -1,4 +1,5 @@
 import {
+  flushPromises,
   makeAttr,
   makeControl,
   makeFormContext,
@@ -6,7 +7,7 @@ import {
   setupXrm,
 } from './xrm-mock.helper';
 
-setupXrm();
+let xrm: ReturnType<typeof setupXrm>;
 
 // postimportcheck.form.ts stores formContext at module level, so reset modules
 // between tests to avoid state bleed-through.
@@ -14,9 +15,20 @@ let subject: typeof import('../src/postimportcheck.form');
 
 beforeEach(() => {
   jest.resetModules();
+  xrm = setupXrm();
   // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-unsafe-assignment
   subject = require('../src/postimportcheck.form');
 });
+
+function getPreventDefaultMock(
+  executionContext: ReturnType<typeof makeExecutionContext>
+): jest.Mock {
+  return (
+    executionContext.getEventArgs() as {
+      preventDefault: jest.Mock;
+    }
+  ).preventDefault;
+}
 
 function buildCtx(samplingRequired: boolean | null) {
   const gridControl = makeControl();
@@ -33,26 +45,242 @@ function buildCtx(samplingRequired: boolean | null) {
 
 describe('onLoad', () => {
   test('shows SamplesTestsRequired grid when defraimp_samplingrequired is true', () => {
-    const { fc, gridControl } = buildCtx(true);
+    const gridControl = makeControl();
+    const attrs = {
+      defraimp_samplingrequired: makeAttr(true),
+      defraimp_relatedimportapplication: makeAttr(null),
+    };
+    const fc = makeFormContext(attrs, { SamplesTestsRequired: gridControl });
     subject.onLoad(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext);
     expect(gridControl.setVisible).toHaveBeenCalledWith(true);
   });
 
   test('hides SamplesTestsRequired grid when defraimp_samplingrequired is false', () => {
-    const { fc, gridControl } = buildCtx(false);
+    const gridControl = makeControl();
+    const attrs = {
+      defraimp_samplingrequired: makeAttr(false),
+      defraimp_relatedimportapplication: makeAttr(null),
+    };
+    const fc = makeFormContext(attrs, { SamplesTestsRequired: gridControl });
     subject.onLoad(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext);
     expect(gridControl.setVisible).toHaveBeenCalledWith(false);
   });
 
   test('hides SamplesTestsRequired grid when defraimp_samplingrequired is null', () => {
-    const { fc, gridControl } = buildCtx(null);
+    const gridControl = makeControl();
+    const attrs = {
+      defraimp_samplingrequired: makeAttr(null),
+      defraimp_relatedimportapplication: makeAttr(null),
+    };
+    const fc = makeFormContext(attrs, { SamplesTestsRequired: gridControl });
     subject.onLoad(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext);
     expect(gridControl.setVisible).toHaveBeenCalledWith(false);
+  });
+
+  test('does not populate the importer notification, even when the import record is set on a create form', async () => {
+    const importRecordId = 'import-123';
+    xrm.WebApi.retrieveRecord = jest.fn();
+
+    const attrs = {
+      defraimp_samplingrequired: makeAttr(false),
+      defraimp_relatedimporternotification: makeAttr(null),
+      defraimp_relatedimportapplication: makeAttr([
+        { id: importRecordId, name: 'Import Record', entityType: 'defraimp_importapplication' },
+      ]),
+    };
+    const fc = makeFormContext(attrs, { SamplesTestsRequired: makeControl() }, {}, { formType: 1 });
+
+    subject.onLoad(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext);
+
+    await flushPromises();
+
+    expect(xrm.WebApi.retrieveRecord).not.toHaveBeenCalled();
   });
 });
 
 // ---------------------------------------------------------------------------
-// Save validation (related importer notification / related import record)
+// onLoadQuickCreateForm
+// ---------------------------------------------------------------------------
+
+describe('onLoadQuickCreateForm', () => {
+  test('populates importer notification without requiring the SamplesTestsRequired control', async () => {
+    const importRecordId = 'import-123';
+    const importerNotificationId = 'notification-456';
+    const importerNotificationName = 'Test Notification';
+
+    xrm.WebApi.retrieveRecord = jest.fn().mockResolvedValue({
+      _defraimp_primaryimporternotificationid_value: importerNotificationId,
+      '_defraimp_primaryimporternotificationid_value@OData.Community.Display.V1.FormattedValue':
+        importerNotificationName,
+    });
+
+    const attrs = {
+      defraimp_relatedimporternotification: makeAttr(null),
+      defraimp_relatedimportapplication: makeAttr([
+        { id: importRecordId, name: 'Import Record', entityType: 'defraimp_importapplication' },
+      ]),
+    };
+    // No SamplesTestsRequired control, unlike the main form: the Quick Create form does not carry it.
+    const fc = makeFormContext(attrs, {}, {}, { formType: 1 });
+
+    expect(() =>
+      subject.onLoadQuickCreateForm(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext)
+    ).not.toThrow();
+
+    await flushPromises();
+
+    expect(xrm.WebApi.retrieveRecord).toHaveBeenCalledWith(
+      'defraimp_importapplication',
+      importRecordId,
+      '?$select=_defraimp_primaryimporternotificationid_value'
+    );
+    expect(attrs.defraimp_relatedimporternotification.setValue).toHaveBeenCalledWith([
+      {
+        id: importerNotificationId,
+        name: importerNotificationName,
+        entityType: 'defraimp_importernotification',
+      },
+    ]);
+  });
+
+  test('does not populate importer notification when import record is not selected', async () => {
+    xrm.WebApi.retrieveRecord = jest.fn();
+
+    const attrs = {
+      defraimp_relatedimporternotification: makeAttr(null),
+      defraimp_relatedimportapplication: makeAttr(null),
+    };
+    const fc = makeFormContext(attrs, {}, {}, { formType: 1 });
+
+    subject.onLoadQuickCreateForm(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext);
+
+    await flushPromises();
+
+    expect(xrm.WebApi.retrieveRecord).not.toHaveBeenCalled();
+  });
+
+  test('leaves importer notification blank when the import record has none associated', async () => {
+    const importRecordId = 'import-123';
+    xrm.WebApi.retrieveRecord = jest.fn().mockResolvedValue({});
+
+    const attrs = {
+      defraimp_relatedimporternotification: makeAttr(null),
+      defraimp_relatedimportapplication: makeAttr([
+        { id: importRecordId, name: 'Import Record', entityType: 'defraimp_importapplication' },
+      ]),
+    };
+    const fc = makeFormContext(attrs, {}, {}, { formType: 1 });
+
+    subject.onLoadQuickCreateForm(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext);
+
+    await flushPromises();
+
+    expect(attrs.defraimp_relatedimporternotification.setValue).not.toHaveBeenCalled();
+  });
+
+  test('leaves importer notification unchanged when the lookup call is rejected', async () => {
+    const importRecordId = 'import-123';
+    xrm.WebApi.retrieveRecord = jest.fn().mockRejectedValue(new Error('offline'));
+
+    const attrs = {
+      defraimp_relatedimporternotification: makeAttr(null),
+      defraimp_relatedimportapplication: makeAttr([
+        { id: importRecordId, name: 'Import Record', entityType: 'defraimp_importapplication' },
+      ]),
+    };
+    const fc = makeFormContext(attrs, {}, {}, { formType: 1 });
+
+    expect(() =>
+      subject.onLoadQuickCreateForm(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext)
+    ).not.toThrow();
+
+    await flushPromises();
+
+    expect(attrs.defraimp_relatedimporternotification.setValue).not.toHaveBeenCalled();
+  });
+
+  test('stores the form context so onChangeRelatedImportRecord can use it afterwards', async () => {
+    const importRecordId = 'import-999';
+    xrm.WebApi.retrieveRecord = jest.fn().mockResolvedValue({});
+
+    const attrs = {
+      defraimp_relatedimporternotification: makeAttr(null),
+      defraimp_relatedimportapplication: makeAttr(null),
+    };
+    const fc = makeFormContext(attrs, {}, {}, { formType: 1 });
+    subject.onLoadQuickCreateForm(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext);
+    await flushPromises();
+
+    attrs.defraimp_relatedimportapplication.getValue.mockReturnValue([
+      { id: importRecordId, name: 'Import Record', entityType: 'defraimp_importapplication' },
+    ]);
+
+    subject.onChangeRelatedImportRecord();
+    await flushPromises();
+
+    expect(xrm.WebApi.retrieveRecord).toHaveBeenCalledWith(
+      'defraimp_importapplication',
+      importRecordId,
+      '?$select=_defraimp_primaryimporternotificationid_value'
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// onChangeRelatedImportRecord (uses module-level formContext stored by onLoad)
+// ---------------------------------------------------------------------------
+
+describe('onChangeRelatedImportRecord', () => {
+  test('does nothing when called before onLoad stores a form context', () => {
+    expect(() => subject.onChangeRelatedImportRecord()).not.toThrow();
+    expect(xrm.WebApi.retrieveRecord).not.toHaveBeenCalled();
+  });
+
+  test('populates importer notification when the related import record is changed on a create form', async () => {
+    const importRecordId = 'import-789';
+    const importerNotificationId = 'notification-321';
+    const importerNotificationName = 'Changed Notification';
+
+    xrm.WebApi.retrieveRecord = jest.fn().mockResolvedValue({
+      _defraimp_primaryimporternotificationid_value: importerNotificationId,
+      '_defraimp_primaryimporternotificationid_value@OData.Community.Display.V1.FormattedValue':
+        importerNotificationName,
+    });
+
+    const attrs = {
+      defraimp_samplingrequired: makeAttr(false),
+      defraimp_relatedimporternotification: makeAttr(null),
+      defraimp_relatedimportapplication: makeAttr(null),
+    };
+    const fc = makeFormContext(attrs, { SamplesTestsRequired: makeControl() }, {}, { formType: 1 });
+    subject.onLoad(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext);
+    await flushPromises();
+
+    // The user selects a Related Import Record after the create form has loaded.
+    attrs.defraimp_relatedimportapplication.getValue.mockReturnValue([
+      { id: importRecordId, name: 'Import Record', entityType: 'defraimp_importapplication' },
+    ]);
+
+    subject.onChangeRelatedImportRecord();
+    await flushPromises();
+
+    expect(xrm.WebApi.retrieveRecord).toHaveBeenCalledWith(
+      'defraimp_importapplication',
+      importRecordId,
+      '?$select=_defraimp_primaryimporternotificationid_value'
+    );
+    expect(attrs.defraimp_relatedimporternotification.setValue).toHaveBeenCalledWith([
+      {
+        id: importerNotificationId,
+        name: importerNotificationName,
+        entityType: 'defraimp_importernotification',
+      },
+    ]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// onSave - Save validation (related importer notification / related import record)
 // ---------------------------------------------------------------------------
 
 describe('onSave - related record validation', () => {
@@ -76,7 +304,7 @@ describe('onSave - related record validation', () => {
     const { fc } = buildSaveCtx(null, null);
     const saveCtx = makeExecutionContext(fc);
     subject.onSave(saveCtx as unknown as Xrm.Events.SaveEventContext);
-    expect(saveCtx.getEventArgs().preventDefault).toHaveBeenCalled();
+    expect(getPreventDefaultMock(saveCtx)).toHaveBeenCalled();
     expect(fc.ui.setFormNotification).toHaveBeenCalledWith(
       MESSAGE,
       'ERROR',
@@ -88,7 +316,7 @@ describe('onSave - related record validation', () => {
     const { fc } = buildSaveCtx([], []);
     const saveCtx = makeExecutionContext(fc);
     subject.onSave(saveCtx as unknown as Xrm.Events.SaveEventContext);
-    expect(saveCtx.getEventArgs().preventDefault).toHaveBeenCalled();
+    expect(getPreventDefaultMock(saveCtx)).toHaveBeenCalled();
   });
 
   test.each([
@@ -99,7 +327,7 @@ describe('onSave - related record validation', () => {
     const { fc } = buildSaveCtx(notification, importRecord);
     const saveCtx = makeExecutionContext(fc);
     subject.onSave(saveCtx as unknown as Xrm.Events.SaveEventContext);
-    expect(saveCtx.getEventArgs().preventDefault).not.toHaveBeenCalled();
+    expect(getPreventDefaultMock(saveCtx)).not.toHaveBeenCalled();
     expect(fc.ui.setFormNotification).not.toHaveBeenCalled();
     expect(fc.ui.clearFormNotification).toHaveBeenCalledWith('missingRelatedRecordError');
   });

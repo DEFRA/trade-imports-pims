@@ -1,6 +1,13 @@
-const FORM_TYPE_CREATE = 1;
+type FormType = ReturnType<Xrm.Ui['getFormType']>;
+const FORM_TYPE_CREATE = 1 as FormType;
 const RELATED_IMPORTER_NOTIFICATION_ATTRIBUTE = 'defraimp_relatedimporternotification';
 const RELATED_IMPORT_RECORD_ATTRIBUTE = 'defraimp_relatedimportapplication';
+
+const IMPORT_RECORD_ENTITY = 'defraimp_importapplication';
+const IMPORTER_NOTIFICATION_ENTITY = 'defraimp_importernotification';
+const PRIMARY_IMPORTER_NOTIFICATION_VALUE_FIELD = '_defraimp_primaryimporternotificationid_value';
+const PRIMARY_IMPORTER_NOTIFICATION_NAME_ANNOTATION =
+  '_defraimp_primaryimporternotificationid_value@OData.Community.Display.V1.FormattedValue';
 const MISSING_RELATED_RECORD_NOTIFICATION_ID = 'missingRelatedRecordError';
 const MISSING_RELATED_RECORD_MESSAGE =
   "Please complete either the 'Related Importer Notification' or 'Related Import Record' field";
@@ -10,6 +17,13 @@ let currentFormContext: Xrm.FormContext | undefined;
 export function onLoad(executionContext: Xrm.Events.EventContext): void {
   currentFormContext = executionContext.getFormContext();
   showHideSampleTestsBasedOnSamplingRequired(currentFormContext);
+}
+
+// The Quick Create form does not carry the SamplesTestsRequired subgrid, so it gets its own
+// handler rather than reusing onLoad.
+export function onLoadQuickCreateForm(executionContext: Xrm.Events.EventContext): void {
+  currentFormContext = executionContext.getFormContext();
+  void populateImporterNotificationFromImportRecord(currentFormContext);
 }
 
 export function onSave(executionContext: Xrm.Events.SaveEventContext): void {
@@ -46,6 +60,60 @@ export function onChangeSamplingRequired(): void {
   }
 
   showHideSampleTestsBasedOnSamplingRequired(currentFormContext);
+}
+
+// The solution registration intentionally does not pass execution context to this handler.
+export function onChangeRelatedImportRecord(): void {
+  if (!currentFormContext) {
+    return;
+  }
+
+  void populateImporterNotificationFromImportRecord(currentFormContext);
+}
+
+async function populateImporterNotificationFromImportRecord(
+  formContext: Xrm.FormContext
+): Promise<void> {
+  if (formContext.ui.getFormType() !== FORM_TYPE_CREATE) {
+    return;
+  }
+
+  const importRecord = requiredAttribute<Xrm.Attributes.LookupAttribute>(
+    formContext,
+    RELATED_IMPORT_RECORD_ATTRIBUTE
+  ).getValue();
+
+  if (importRecord === null || importRecord.length === 0) {
+    return;
+  }
+
+  try {
+    const record: Record<string, string | undefined> = await Xrm.WebApi.retrieveRecord(
+      IMPORT_RECORD_ENTITY,
+      importRecord[0].id,
+      `?$select=${PRIMARY_IMPORTER_NOTIFICATION_VALUE_FIELD}`
+    );
+
+    const id = record[PRIMARY_IMPORTER_NOTIFICATION_VALUE_FIELD];
+
+    // No Importer Notification is associated with the Import Record: leave the field blank.
+    if (!id) {
+      return;
+    }
+
+    requiredAttribute<Xrm.Attributes.LookupAttribute>(
+      formContext,
+      RELATED_IMPORTER_NOTIFICATION_ATTRIBUTE
+    ).setValue([
+      {
+        id,
+        name: record[PRIMARY_IMPORTER_NOTIFICATION_NAME_ANNOTATION] ?? '',
+        entityType: IMPORTER_NOTIFICATION_ENTITY,
+      },
+    ]);
+  } catch {
+    // Best-effort enrichment: a failed lookup leaves the field as the user left it.
+  }
 }
 
 function showHideSampleTestsBasedOnSamplingRequired(context: Xrm.FormContext): void {

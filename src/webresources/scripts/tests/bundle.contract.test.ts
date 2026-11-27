@@ -46,7 +46,13 @@ const bundles = [
   [
     'postimportcheck.form.js',
     'PostImportCheck',
-    ['onLoad', 'onSave', 'onChangeSamplingRequired'],
+    [
+      'onLoad',
+      'onLoadQuickCreateForm',
+      'onSave',
+      'onChangeSamplingRequired',
+      'onChangeRelatedImportRecord',
+    ],
   ],
 ] as const;
 
