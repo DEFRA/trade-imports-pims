@@ -13,6 +13,7 @@ const MISSING_RELATED_RECORD_MESSAGE =
   "Please complete either the 'Related Importer Notification' or 'Related Import Record' field";
 
 let currentFormContext: Xrm.FormContext | undefined;
+let autoPopulatedImporterNotificationId: string | undefined;
 
 export function onLoad(executionContext: Xrm.Events.EventContext): void {
   currentFormContext = executionContext.getFormContext();
@@ -104,15 +105,28 @@ async function populateImporterNotificationFromImportRecord(
 
     const id = record[PRIMARY_IMPORTER_NOTIFICATION_VALUE_FIELD];
 
-    // No Importer Notification is associated with the Import Record: leave the field blank.
+    const notificationAttribute = requiredAttribute<Xrm.Attributes.LookupAttribute>(
+      formContext,
+      RELATED_IMPORTER_NOTIFICATION_ATTRIBUTE
+    );
+
+    // No Importer Notification is associated with the Import Record: clear a previously
+    // auto-populated value, but leave a manual selection untouched.
     if (!id) {
+      const currentNotificationId = notificationAttribute.getValue()?.[0]?.id;
+      if (
+        autoPopulatedImporterNotificationId !== undefined &&
+        currentNotificationId !== undefined &&
+        normaliseId(currentNotificationId) === autoPopulatedImporterNotificationId
+      ) {
+        notificationAttribute.setValue(null);
+      }
+      autoPopulatedImporterNotificationId = undefined;
       return;
     }
 
-    requiredAttribute<Xrm.Attributes.LookupAttribute>(
-      formContext,
-      RELATED_IMPORTER_NOTIFICATION_ATTRIBUTE
-    ).setValue([
+    autoPopulatedImporterNotificationId = normaliseId(id);
+    notificationAttribute.setValue([
       {
         id,
         name: record[PRIMARY_IMPORTER_NOTIFICATION_NAME_ANNOTATION] ?? '',
@@ -122,6 +136,10 @@ async function populateImporterNotificationFromImportRecord(
   } catch {
     // Best-effort enrichment: a failed lookup leaves the field as the user left it.
   }
+}
+
+function normaliseId(id: string): string {
+  return id.replace(/[{}]/g, '').toLowerCase();
 }
 
 function showHideSampleTestsBasedOnSamplingRequired(context: Xrm.FormContext): void {

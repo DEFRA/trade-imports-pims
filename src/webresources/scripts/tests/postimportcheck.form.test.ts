@@ -277,6 +277,68 @@ describe('onChangeRelatedImportRecord', () => {
       },
     ]);
   });
+
+  test('clears an auto-populated notification when the new import record has no notification', async () => {
+    xrm.WebApi.retrieveRecord = jest
+      .fn()
+      .mockResolvedValueOnce({
+        _defraimp_primaryimporternotificationid_value: 'notification-A',
+        '_defraimp_primaryimporternotificationid_value@OData.Community.Display.V1.FormattedValue':
+          'Notification A',
+      })
+      .mockResolvedValueOnce({ _defraimp_primaryimporternotificationid_value: null });
+
+    const attrs = {
+      defraimp_samplingrequired: makeAttr(false),
+      defraimp_relatedimporternotification: makeAttr(null),
+      defraimp_relatedimportapplication: makeAttr(null),
+    };
+    const fc = makeFormContext(attrs, { SamplesTestsRequired: makeControl() }, {}, { formType: 1 });
+    subject.onLoad(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext);
+    await flushPromises();
+
+    attrs.defraimp_relatedimportapplication.getValue.mockReturnValue([
+      { id: 'import-A', name: 'A', entityType: 'defraimp_importapplication' },
+    ]);
+    subject.onChangeRelatedImportRecord();
+    await flushPromises();
+
+    attrs.defraimp_relatedimporternotification.getValue.mockReturnValue([
+      { id: 'notification-A', name: 'Notification A', entityType: 'defraimp_importernotification' },
+    ]);
+    attrs.defraimp_relatedimportapplication.getValue.mockReturnValue([
+      { id: 'import-B', name: 'B', entityType: 'defraimp_importapplication' },
+    ]);
+    subject.onChangeRelatedImportRecord();
+    await flushPromises();
+
+    expect(attrs.defraimp_relatedimporternotification.setValue).toHaveBeenLastCalledWith(null);
+  });
+
+  test('does not clear a manually selected notification when the new import record has no notification', async () => {
+    xrm.WebApi.retrieveRecord = jest
+      .fn()
+      .mockResolvedValue({ _defraimp_primaryimporternotificationid_value: null });
+
+    const attrs = {
+      defraimp_samplingrequired: makeAttr(false),
+      defraimp_relatedimporternotification: makeAttr([
+        { id: 'manual-1', name: 'Manual', entityType: 'defraimp_importernotification' },
+      ]),
+      defraimp_relatedimportapplication: makeAttr(null),
+    };
+    const fc = makeFormContext(attrs, { SamplesTestsRequired: makeControl() }, {}, { formType: 1 });
+    subject.onLoad(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext);
+    await flushPromises();
+
+    attrs.defraimp_relatedimportapplication.getValue.mockReturnValue([
+      { id: 'import-B', name: 'B', entityType: 'defraimp_importapplication' },
+    ]);
+    subject.onChangeRelatedImportRecord();
+    await flushPromises();
+
+    expect(attrs.defraimp_relatedimporternotification.setValue).not.toHaveBeenCalled();
+  });
 });
 
 // ---------------------------------------------------------------------------
