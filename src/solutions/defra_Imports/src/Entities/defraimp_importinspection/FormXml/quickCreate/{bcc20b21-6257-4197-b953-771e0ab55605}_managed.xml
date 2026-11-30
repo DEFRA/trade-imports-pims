@@ -148,6 +148,11 @@
             <Handler functionName="DefraImports.PostImportCheck.onSave" libraryName="defraimp_/js/postimportcheck.form.js" handlerUniqueId="{2d4ffb51-2a61-40c2-9875-9da80044c6d4}" enabled="true" parameters="" passExecutionContext="true" />
           </Handlers>
         </event>
+        <event name="onload" application="false" active="false">
+          <Handlers>
+            <Handler functionName="DefraImports.PostImportCheck.onLoadQuickCreateForm" libraryName="defraimp_/js/postimportcheck.form.js" handlerUniqueId="{567fea8a-6533-4d5e-951b-648a5a5cdf57}" enabled="true" parameters="" passExecutionContext="true" />
+          </Handlers>
+        </event>
       </events>
     </form>
     <IsCustomizable>1</IsCustomizable>

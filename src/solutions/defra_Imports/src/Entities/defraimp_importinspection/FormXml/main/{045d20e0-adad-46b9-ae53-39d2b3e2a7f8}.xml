@@ -992,6 +992,11 @@
             <Handler functionName="DefraImports.PostImportCheck.onSave" libraryName="defraimp_/js/postimportcheck.form.js" handlerUniqueId="{0b01b4c5-92d7-4f87-bfa3-8af25d8f8094}" enabled="true" parameters="" passExecutionContext="true" />
           </Handlers>
         </event>
+        <event name="onchange" application="false" active="false" attribute="defraimp_relatedimportapplication">
+          <Handlers>
+            <Handler functionName="DefraImports.PostImportCheck.onChangeRelatedImportRecord" libraryName="defraimp_/js/postimportcheck.form.js" handlerUniqueId="{f64ebe31-cac4-4b04-8809-2c8baba43762}" enabled="true" parameters="" passExecutionContext="true" />
+          </Handlers>
+        </event>
       </events>
       <footer id="{4ab4b473-4d16-43f4-89d4-6733fdeda9ec}" celllabelposition="Top" columns="111" labelwidth="115" celllabelalignment="Left">
         <rows>
