@@ -2,11 +2,13 @@ namespace Defra.Imports.Scenarios.Events
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using System.Threading.Tasks;
     using Defra.Imports.Model;
     using Defra.Imports.Scenarios.Fakers;
     using Microsoft.Extensions.Logging;
     using Microsoft.Xrm.Sdk;
+    using Microsoft.Xrm.Sdk.Messages;
     using ScenarioBuilder;
 
     /// <summary>
@@ -23,6 +25,8 @@ namespace Defra.Imports.Scenarios.Events
         private readonly ILogger<LogicAppSubmitsImporterNotificationEvent> logger = logger;
         private ImporterNotificationFaker importerNotificationFaker;
         private bool withHealthCertificate;
+        private bool withWatchFlag;
+        private bool withCountriesOfTransit;
 
         private ImporterNotificationFaker ImporterNotificationFaker
         {
@@ -48,6 +52,29 @@ namespace Defra.Imports.Scenarios.Events
             importerNotification.Id = importerNotificationId;
 
             this.logger.LogInformation("Created Importer Notification {ImporterNotificationId}.", importerNotificationId);
+
+            // An N:N cannot be deep inserted with existing records, so the Countries of Transit are associated after the create.
+            if (this.withCountriesOfTransit)
+            {
+                await client.ExecuteAsync(new AssociateRequest
+                {
+                    Target = new EntityReference(defraimp_ImporterNotification.EntityLogicalName, importerNotificationId),
+                    Relationship = new Relationship(defraimp_ImporterNotification.Fields.defraimp_ImporterNotification_CountriesofTransit),
+                    RelatedEntities = new EntityReferenceCollection(
+                        ImporterNotificationFaker.PickCountryIds(2)
+                            .Select(id => new EntityReference(defra_country.EntityLogicalName, id))
+                            .ToList()),
+                });
+            }
+
+            if (this.withWatchFlag)
+            {
+                await client.CreateAsync(new defraimp_WatchFlag
+                {
+                    defraimp_Name = $"Watch Flag {Guid.NewGuid():N}".Substring(0, 24),
+                    defraimp_ImporterNotificationId = new EntityReference(defraimp_ImporterNotification.EntityLogicalName, importerNotificationId),
+                });
+            }
 
             // Created after the notification, not deep inserted: the document's workflow updates the parent, which must already exist.
             if (this.withHealthCertificate)
@@ -94,6 +121,8 @@ namespace Defra.Imports.Scenarios.Events
             // Field name/type must match LogicAppSubmitsImporterNotificationEvent.importerNotificationFaker exactly - the base builder copies it across by name.
             private ImporterNotificationFaker importerNotificationFaker;
             private bool withHealthCertificate;
+            private bool withWatchFlag;
+            private bool withCountriesOfTransit;
 
             /// <summary>
             /// Overrides the faker used to generate the Importer Notification.
@@ -197,6 +226,28 @@ namespace Defra.Imports.Scenarios.Events
             public Builder WithHealthCertificate()
             {
                 this.withHealthCertificate = true;
+
+                return this;
+            }
+
+            /// <summary>
+            /// Configures the Importer Notification to have a Watch Flag.
+            /// </summary>
+            /// <returns>The builder.</returns>
+            public Builder WithWatchFlag()
+            {
+                this.withWatchFlag = true;
+
+                return this;
+            }
+
+            /// <summary>
+            /// Configures the Importer Notification to have Countries of Transit.
+            /// </summary>
+            /// <returns>The builder.</returns>
+            public Builder WithCountriesOfTransit()
+            {
+                this.withCountriesOfTransit = true;
 
                 return this;
             }

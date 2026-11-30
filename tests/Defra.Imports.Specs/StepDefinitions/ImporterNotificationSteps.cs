@@ -79,6 +79,31 @@ namespace Defra.Imports.Specs.StepDefinitions
                 .BuildAsync();
 
             var importerNotificationId = scenario.LogicAppSubmitsImporterNotificationEvent.ImporterNotificationId;
+            this.ctx[ScenarioContextKeys.ImporterNotificationId] = importerNotificationId;
+            this.ctx[ScenarioContextKeys.ImporterNotificationSubmissionDate] = scenario.LogicAppSubmitsImporterNotificationEvent.ImporterNotification.defraimp_submissiondate;
+
+            this.powerPlaywrightCtx.ActivePage = await this.recordNavigator.NavigateToRecordAsync(
+                new EntityReference(defraimp_ImporterNotification.EntityLogicalName, importerNotificationId));
+        }
+
+        /// <summary>
+        /// Submits an Importer Notification with a Watch Flag and Countries of Transit, and navigates to it.
+        /// </summary>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+        [Given("I have opened an Importer Notification with a Watch Flag and Countries of Transit")]
+        public async Task GivenIHaveOpenedAnImporterNotificationWithAWatchFlagAndCountriesOfTransit()
+        {
+            this.powerPlaywrightCtx.Validate();
+
+            var scenario = await new ImporterNotificationScenario.Builder(this.clientFactory, this.loggerProvider)
+                .SubmittedByLogicApp(a => a
+                    .WithWatchFlag()
+                    .WithCountriesOfTransit())
+                .BuildAsync();
+
+            var importerNotificationId = scenario.LogicAppSubmitsImporterNotificationEvent.ImporterNotificationId;
+            this.ctx[ScenarioContextKeys.ImporterNotificationId] = importerNotificationId;
+            this.ctx[ScenarioContextKeys.ImporterNotificationSubmissionDate] = scenario.LogicAppSubmitsImporterNotificationEvent.ImporterNotification.defraimp_submissiondate;
 
             this.powerPlaywrightCtx.ActivePage = await this.recordNavigator.NavigateToRecordAsync(
                 new EntityReference(defraimp_ImporterNotification.EntityLogicalName, importerNotificationId));
@@ -185,6 +210,7 @@ namespace Defra.Imports.Specs.StepDefinitions
                 .BuildAsync();
 
             var importerNotificationId = scenario.LogicAppSubmitsImporterNotificationEvent.ImporterNotificationId;
+            this.ctx[ScenarioContextKeys.ImporterNotificationId] = importerNotificationId;
 
             this.powerPlaywrightCtx.ActivePage = await this.recordNavigator.NavigateToRecordAsync(
                 new EntityReference(defraimp_ImporterNotification.EntityLogicalName, importerNotificationId));
