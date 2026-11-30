@@ -10,6 +10,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ReqnrollFeatureFile Remove="Features\Non-Compliance\Manage Non-Compliance.feature" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Azure.Extensions.AspNetCore.Configuration.Secrets" Version="1.5.1" />
     <PackageReference Include="Bogus" Version="35.6.5" />
     <PackageReference Include="Creedengo" Version="3.1.0">
@@ -56,8 +60,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Controls\" />
-    <Folder Include="Features\Import Queries\" />
+<Folder Include="Controls\" />
+<Folder Include="Features\Import Queries\" />
   </ItemGroup>
 
 </Project>

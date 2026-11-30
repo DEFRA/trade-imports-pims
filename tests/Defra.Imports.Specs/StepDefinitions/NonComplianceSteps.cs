@@ -1,10 +1,13 @@
 namespace Defra.Imports.Specs.StepDefinitions
 {
+    using System;
+    using System.Text.RegularExpressions;
     using System.Threading.Tasks;
     using Defra.Imports.Model;
     using Defra.Imports.Scenarios;
     using Defra.Imports.Specs.Services;
     using Microsoft.Extensions.Logging;
+    using Microsoft.Playwright;
     using Microsoft.Xrm.Sdk;
     using PowerPlaywright.Framework.Pages;
     using Reqnroll;
@@ -15,6 +18,8 @@ namespace Defra.Imports.Specs.StepDefinitions
     [Binding]
     public class NonComplianceSteps
     {
+        private const string ContextKeyTimelineNote = nameof(ContextKeyTimelineNote);
+
         private readonly ServiceClientFactory clientFactory;
         private readonly ILoggerProvider loggerProvider;
         private readonly PowerPlaywrightContext powerPlaywrightCtx;
@@ -60,24 +65,7 @@ namespace Defra.Imports.Specs.StepDefinitions
         [Given("I have opened a non-compliant Importer Notification")]
         public async Task GivenIHaveOpenedANonCompliantImporterNotification()
         {
-            await this.GivenIHaveOpenedANonCompliantImporterNotificationOfType(defraimp_noncompliancetypenotification.NoHealthCertificate);
-        }
-
-        /// <summary>
-        /// Creates and opens a non-compliant Importer Notification without explicitly setting default non-compliance values.
-        /// </summary>
-        /// <returns>A task.</returns>
-        [Given("I have opened a non-compliant Importer Notification without default non-compliance values")]
-        public async Task GivenIHaveOpenedANonCompliantImporterNotificationWithoutDefaultValues()
-        {
-            var scenario = await new ImporterNotificationScenario.Builder(this.clientFactory, this.loggerProvider)
-                .SubmittedByLogicApp(a => a.WithNotificationNonCompliance(defraimp_noncompliancetypenotification.NoHealthCertificate))
-                .BuildAsync();
-
-            this.ctx.Set(scenario);
-
-            this.powerPlaywrightCtx.ActivePage = await this.recordNavigator.NavigateToRecordAsync(
-                new EntityReference(defraimp_ImporterNotification.EntityLogicalName, scenario.LogicAppSubmitsImporterNotificationEvent.ImporterNotificationId));
+            await this.GivenIHaveOpenedANonCompliantImporterNotificationOfType("No Health Certificate");
         }
 
         /// <summary>
@@ -86,12 +74,12 @@ namespace Defra.Imports.Specs.StepDefinitions
         /// <param name="nonComplianceType">The notification non-compliance type.</param>
         /// <returns>A task.</returns>
         [Given("I have opened a non-compliant Importer Notification of type {string}")]
-        public async Task GivenIHaveOpenedANonCompliantImporterNotificationOfType(defraimp_noncompliancetypenotification nonComplianceType)
+        public async Task GivenIHaveOpenedANonCompliantImporterNotificationOfType(string nonComplianceType)
         {
+            var type = this.ToNotificationType(nonComplianceType);
+
             var scenario = await new ImporterNotificationScenario.Builder(this.clientFactory, this.loggerProvider)
-                .SubmittedByLogicApp(a => a
-                    .WithNotificationNonCompliance(nonComplianceType))
-                .ProcessedByCaseworker(a => a.WithContactedDueToNonCompliance(false))
+                .SubmittedByLogicApp(a => a.WithNotificationNonComplianceType(type))
                 .BuildAsync();
 
             this.ctx.Set(scenario);
@@ -107,29 +95,95 @@ namespace Defra.Imports.Specs.StepDefinitions
         [Given("I have opened an Import Record linked to a non-compliant Importer Notification")]
         public async Task GivenIHaveOpenedAnImportRecordLinkedToANonCompliantImporterNotification()
         {
-            await this.GivenIHaveOpenedAnImportRecordLinkedToANonCompliantImporterNotificationOfType(defraimp_noncompliancetypenotification.NoHealthCertificate);
+            await this.GivenIHaveOpenedAnImportRecordLinkedToANonCompliantImporterNotificationOfType("No Health Certificate");
         }
 
         /// <summary>
-        /// Creates and opens an Import Record linked to a non-compliant Importer Notification of the specified type.
+        /// Creates and opens an Import Record linked to a non-compliant Importer Notification.
         /// </summary>
         /// <param name="nonComplianceType">The notification non-compliance type.</param>
         /// <returns>A task.</returns>
         [Given("I have opened an Import Record linked to a non-compliant Importer Notification of type {string}")]
-        public async Task GivenIHaveOpenedAnImportRecordLinkedToANonCompliantImporterNotificationOfType(defraimp_noncompliancetypenotification nonComplianceType)
+        public async Task GivenIHaveOpenedAnImportRecordLinkedToANonCompliantImporterNotificationOfType(string nonComplianceType)
         {
-            var scenario = await new ImporterNotificationScenario.Builder(this.clientFactory, this.loggerProvider)
-                .SubmittedByLogicApp(a => a
-                    .WithNotificationNonCompliance(nonComplianceType))
-                .ProcessedByCaseworker(a => a.WithContactedDueToNonCompliance(false))
-                .CreatedImportRecord()
+            var type = this.ToNotificationType(nonComplianceType);
+
+            var notificationScenario = await new ImporterNotificationScenario.Builder(this.clientFactory, this.loggerProvider)
+                .SubmittedByLogicApp(a => a.WithNotificationNonComplianceType(type))
+                .ImportRecordCreatedByCaseworker()
                 .BuildAsync();
 
-            this.ctx.Set(scenario);
+            this.ctx.Set(notificationScenario);
 
             this.powerPlaywrightCtx.ActivePage = await this.recordNavigator.NavigateToRecordAsync(
-                new EntityReference(defraimp_importapplication.EntityLogicalName, scenario.CaseworkerCreatesImportRecordEvent.ImportRecordId));
+                new EntityReference(defraimp_importapplication.EntityLogicalName, notificationScenario.CaseworkerCreatesImportRecordEvent.ImportRecordId));
         }
 
+        /// <summary>
+        /// Adds a note in the timeline on the current record.
+        /// </summary>
+        /// <returns>A task.</returns>
+        [When("I add a non-compliance timeline note")]
+        public async Task WhenIAddANonComplianceTimelineNote()
+        {
+            var note = $"US-049 non-compliance note {Guid.NewGuid():N}";
+            this.ctx.Set(note, ContextKeyTimelineNote);
+
+            var page = this.RecordPage.Page;
+            var timeline = page.Locator("[aria-label='Timeline'], [data-id='notescontrol'], [id*='Timeline']").First;
+            await timeline.WaitForAsync(new LocatorWaitForOptions { Timeout = 60000 });
+
+            var addNoteButton = page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Add note" }).First;
+            if (await addNoteButton.IsVisibleAsync())
+            {
+                await addNoteButton.ClickAsync();
+            }
+
+            var textbox = timeline
+                .Locator("textarea, [role='textbox']")
+                .First;
+            await textbox.WaitForAsync(new LocatorWaitForOptions { Timeout = 60000 });
+            await textbox.FillAsync(note);
+
+            var postButton = timeline.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions
+            {
+                NameRegex = new Regex("^(Post|Save)$", RegexOptions.IgnoreCase),
+            }).First;
+            await postButton.WaitForAsync(new LocatorWaitForOptions { Timeout = 30000 });
+            await postButton.ClickAsync();
+        }
+
+        /// <summary>
+        /// Verifies the timeline note is visible on the current record.
+        /// </summary>
+        /// <returns>A task.</returns>
+        [Then("I see the non-compliance timeline note")]
+        public async Task ThenISeeTheNonComplianceTimelineNote()
+        {
+            var expectedNote = this.ctx.Get<string>(ContextKeyTimelineNote);
+            await this.RecordPage.Page.GetByText(expectedNote, new PageGetByTextOptions { Exact = false }).First.WaitForAsync(new LocatorWaitForOptions { Timeout = 60000 });
+        }
+
+        /// <summary>
+        /// Verifies timeline is visible on the current record.
+        /// </summary>
+        /// <returns>A task.</returns>
+        [Then("I see a non-compliance timeline")]
+        public async Task ThenISeeANonComplianceTimeline()
+        {
+            var page = this.RecordPage.Page;
+            var timeline = page.Locator("[aria-label='Timeline'], [data-id='notescontrol'], [id*='Timeline']").First;
+            await timeline.WaitForAsync();
+        }
+
+        private defraimp_noncompliancetypenotification ToNotificationType(string value)
+        {
+            return value switch
+            {
+                "No Health Certificate" => defraimp_noncompliancetypenotification.NoHealthCertificate,
+                "Other" => defraimp_noncompliancetypenotification.Other,
+                _ => throw new InvalidOperationException($"Unsupported non-compliance type '{value}'."),
+            };
+        }
     }
 }

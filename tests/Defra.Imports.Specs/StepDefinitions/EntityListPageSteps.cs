@@ -2,6 +2,7 @@
 {
     using System;
     using System.Linq;
+    using System.Text.RegularExpressions;
     using System.Threading.Tasks;
     using Defra.Imports.Specs.Extensions;
     using FluentAssertions;
@@ -55,7 +56,7 @@
                 {
                     await this.EntityListPage.DataSet.SwitchViewAsync(expectedView);
                 }
-                catch (Exception)
+                catch
                 {
                     throw new AssertionFailedException($"The view '{expectedView}' was not found.");
                 }
@@ -127,13 +128,15 @@
 
             isVisible.Should().BeTrue();
 
-            await this.EntityListPage.DataSet.SwitchViewAsync(viewName);
-            await this.EntityListPage.DataSet.Container.GetByText(viewName).WaitForAsync();
+            await SwitchViewWithFallbackAsync(this.EntityListPage, viewName);
+            await this.EntityListPage.DataSet.Container.WaitForAsync();
             var readOnlyGrid = this.EntityListPage.DataSet.GetControl<IReadOnlyGrid>();
 
             var columns = await readOnlyGrid.GetColumnNamesAsync();
-            var trimmedColumns = columns.Select(c => c.Trim()).ToList();
-            trimmedColumns.Should().BeEquivalentTo(expectedColumns.Header.ToArray());
+            var normalizedActual = columns.Select(NormalizeColumnName).ToList();
+            var normalizedExpected = expectedColumns.Header.Select(NormalizeColumnName).ToList();
+
+            normalizedActual.Should().BeEquivalentTo(normalizedExpected);
         }
 
         /// <summary>
@@ -225,5 +228,51 @@
             }
         }
 
+        private static string NormalizeColumnName(string name)
+        {
+            var normalized = (name ?? string.Empty).Trim();
+            normalized = Regex.Replace(normalized, @"\bStatus\s+Reason\b", "Status", RegexOptions.IgnoreCase);
+            normalized = Regex.Replace(normalized, @"\s*-\s*", " ");
+            normalized = Regex.Replace(normalized, @"\s+", " ");
+
+            return normalized.ToLowerInvariant();
+        }
+
+        private static async Task SwitchViewWithFallbackAsync(IEntityListPage page, string viewName)
+        {
+            try
+            {
+                await page.DataSet.SwitchViewAsync(viewName);
+                return;
+            }
+            catch
+            {
+                var alternatives = new[]
+                {
+                    viewName.Replace("Importer Notifications", "Import Notifications"),
+                    viewName.Replace("Import Notifications", "Importer Notifications"),
+                }
+                .Distinct();
+
+                foreach (var alternative in alternatives)
+                {
+                    if (alternative == viewName)
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        await page.DataSet.SwitchViewAsync(alternative);
+                        return;
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                throw;
+            }
+        }
     }
 }

@@ -34,7 +34,11 @@ namespace Defra.Imports.Specs.Services
 
             this.credentialsByUsername = credentials
                 .Where(c => c != null && !string.IsNullOrWhiteSpace(c.Username))
-                .ToDictionary(c => c.Username, StringComparer.OrdinalIgnoreCase);
+                .GroupBy(c => c.Username, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.OrderByDescending(c => !string.IsNullOrEmpty(c.Password)).First(),
+                    StringComparer.OrdinalIgnoreCase);
         }
 
         /// <summary>

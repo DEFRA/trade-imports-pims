@@ -11,7 +11,6 @@ namespace Defra.Imports.Scenarios
     /// </summary>
     [ComposeUsing(0, EventIds.ImporterNotificationSubmission, typeof(LogicAppSubmitsImporterNotificationEvent))]
     [ComposeUsing(1, EventIds.ImportRecordCreation, typeof(CaseworkerCreatesImportRecordEvent))]
-    [ComposeUsing(2, EventIds.CaseworkerProcessing, typeof(CaseworkerProcessesImporterNotificationEvent))]
     public class ImporterNotificationScenario : Scenario
     {
         /// <summary>
@@ -23,14 +22,12 @@ namespace Defra.Imports.Scenarios
         public LogicAppSubmitsImporterNotificationEvent.Info LogicAppSubmitsImporterNotificationEvent { get; internal set; }
 
         /// <summary>
-        /// Gets the outputs of the Import Record creation event.
+        /// Gets the outputs of the caseworker creating the Import Record.
         /// </summary>
+        /// <remarks>
+        /// Named to match <see cref="CaseworkerCreatesImportRecordEvent"/> so it is populated automatically from <see cref="ScenarioContext"/>.
+        /// </remarks>
         public CaseworkerCreatesImportRecordEvent.Info CaseworkerCreatesImportRecordEvent { get; internal set; }
-
-        /// <summary>
-        /// Gets the outputs of caseworker processing of the Importer Notification.
-        /// </summary>
-        public CaseworkerProcessesImporterNotificationEvent.Info CaseworkerProcessesImporterNotificationEvent { get; internal set; }
 
         /// <summary>
         /// The event IDs for the events within the <see cref="ImporterNotificationScenario"/>.
@@ -43,14 +40,9 @@ namespace Defra.Imports.Scenarios
             public const string ImporterNotificationSubmission = nameof(ImporterNotificationSubmission);
 
             /// <summary>
-            /// The event ID of the Import Record creation event.
+            /// The event ID of the caseworker creating the Import Record event.
             /// </summary>
             public const string ImportRecordCreation = nameof(ImportRecordCreation);
-
-            /// <summary>
-            /// The event ID of the caseworker processing event.
-            /// </summary>
-            public const string CaseworkerProcessing = nameof(CaseworkerProcessing);
         }
 
         /// <summary>
@@ -79,25 +71,13 @@ namespace Defra.Imports.Scenarios
             }
 
             /// <summary>
-            /// Configures Import Record creation linked to the submitted Importer Notification.
+            /// Configures the caseworker creating the Import Record from the submitted Importer Notification.
             /// </summary>
             /// <param name="configurator">The configurator.</param>
             /// <returns>The builder.</returns>
-            public Builder CreatedImportRecord(Action<CaseworkerCreatesImportRecordEvent.Builder> configurator = null)
+            public Builder ImportRecordCreatedByCaseworker(Action<CaseworkerCreatesImportRecordEvent.Builder> configurator = null)
             {
                 this.ConfigureEvent<CaseworkerCreatesImportRecordEvent, CaseworkerCreatesImportRecordEvent.Builder>(EventIds.ImportRecordCreation, configurator);
-
-                return this;
-            }
-
-            /// <summary>
-            /// Configures caseworker processing of the submitted Importer Notification.
-            /// </summary>
-            /// <param name="configurator">The configurator.</param>
-            /// <returns>The builder.</returns>
-            public Builder ProcessedByCaseworker(Action<CaseworkerProcessesImporterNotificationEvent.Builder> configurator = null)
-            {
-                this.ConfigureEvent<CaseworkerProcessesImporterNotificationEvent, CaseworkerProcessesImporterNotificationEvent.Builder>(EventIds.CaseworkerProcessing, configurator);
 
                 return this;
             }

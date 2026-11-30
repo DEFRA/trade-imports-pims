@@ -132,6 +132,18 @@ namespace Defra.Imports.Scenarios
                 return client;
             }
 
+            if (personas.Length == 1 && personas[0] == Persona.LogicApp)
+            {
+                // No app user is configured for the Logic App persona in this environment, so fall back to the
+                // configured application user that the base client authenticates as, rather than waiting on the pool.
+                var appUserClient = this.baseClient.Clone();
+                this.personaClients[key] = appUserClient;
+                this.personaUsernames[key] = "base-app-user";
+                this.appUserPersonaKeys.Add(key);
+                this.logger?.LogInformation("No Logic App app ID configured; using the base application user.");
+                return appUserClient;
+            }
+
             if (this.userPoolService is null)
             {
                 throw new InvalidOperationException("No user pool service has been configured for this factory.");
@@ -178,7 +190,43 @@ namespace Defra.Imports.Scenarios
         }
 
         /// <summary>
-        /// Releases every persona client currently held by this instance (via <see cref="GetClientAsync(Persona[])"/>), returning their users to the pool and disposing the clients. Factory instances used by other tests are unaffected.
+        /// Registers a user that has already been acquired from the pool elsewhere in the test (e.g. for UI login) so that subsequent calls to <see cref="GetClientAsync(Persona[])"/> for the same personas reuse that user instead of acquiring a second one. The user is not released by this factory; the original acquirer remains responsible for releasing it.
+        /// </summary>
+        /// <param name="username">The username of the already-acquired user.</param>
+        /// <param name="personas">The personas the user was acquired for.</param>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+        public async Task RegisterHeldUserAsync(string username, params Persona[] personas)
+        {
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                throw new ArgumentException($"'{nameof(username)}' cannot be null or empty.", nameof(username));
+            }
+
+            if (personas is null || personas.Length == 0)
+            {
+                throw new ArgumentException("At least one persona must be specified.", nameof(personas));
+            }
+
+            var key = PersonaSetKey.Create(personas);
+
+            if (this.personaClients.ContainsKey(key))
+            {
+                return;
+            }
+
+            var systemUserId = await this.baseClient.RetrieveUserIdAsync(username).ConfigureAwait(false);
+            var client = this.baseClient.Clone();
+            client.CallerId = systemUserId;
+
+            this.personaClients[key] = client;
+            this.personaUsernames[key] = username;
+            this.appUserPersonaKeys.Add(key);
+
+            this.logger?.LogInformation($"Reusing held user '{username}' (caller ID: {systemUserId}) for personas: {string.Join(", ", personas)}.");
+        }
+
+        /// <summary>
+        /// Releases every persona client currently held by this instance
         /// </summary>
         /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
         public async Task ReleaseClientAsync()

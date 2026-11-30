@@ -23,7 +23,6 @@
     public class LoginSteps
     {
         private const string AppLogicalName = "defraimp_EUImportsApp";
-        private const int LaunchTimeoutMs = 120000;
 
         private readonly IPowerPlaywright powerPlaywright;
         private readonly IPlaywright playwright;
@@ -74,8 +73,10 @@
         [Given(@"I am logged in to the 'EU Imports' app as {string}")]
         public async Task GivenIAmLoggedInToTheEuImportsAppAs(string userAlias)
         {
-            var credentials = await this.userPool.GetAsync(this.ResolvePersonas(userAlias).ToArray());
+            var personas = this.ResolvePersonas(userAlias).ToArray();
+            var credentials = await this.userPool.GetAsync(personas);
 
+            await this.objectContainer.Resolve<ServiceClientFactory>().RegisterHeldUserAsync(credentials.Username, personas);
             await this.LoginAndSetContextAsync(credentials.Username, credentials.Password);
         }
 
@@ -90,11 +91,12 @@
             var persona = this.ResolveSinglePersona(userAlias);
             var credentials = await this.userPool.GetAsync(persona);
 
+            await this.objectContainer.Resolve<ServiceClientFactory>().RegisterHeldUserAsync(credentials.Username, persona);
             await this.LoginAndSetContextAsync(credentials.Username, credentials.Password);
         }
 
         /// <summary>
-        /// Resolves the personas described by the given alias, as configured in <see cref="Config.TestConfiguration.Personas"/>.
+        /// Resolves the personas described by the given alias, as configured
         /// </summary>
         /// <param name="alias">The alias.</param>
         /// <returns>The personas described by the alias.</returns>
@@ -128,10 +130,6 @@
         private async Task LoginAndSetContextAsync(string username, string password)
         {
             var (browserContext, isReused) = await this.GetBrowserContextAsync(username);
-
-            browserContext.SetDefaultNavigationTimeout(LaunchTimeoutMs);
-            browserContext.SetDefaultTimeout(LaunchTimeoutMs);
-
             IModelDrivenAppPage homePage;
 
             try
@@ -147,8 +145,6 @@
             {
                 await browserContext.CloseAsync();
                 (browserContext, _) = await this.GetBrowserContextAsync(username);
-                browserContext.SetDefaultNavigationTimeout(LaunchTimeoutMs);
-                browserContext.SetDefaultTimeout(LaunchTimeoutMs);
                 homePage = await this.powerPlaywright.LaunchAppAsync(
                     browserContext,
                     this.testConfig.Url,

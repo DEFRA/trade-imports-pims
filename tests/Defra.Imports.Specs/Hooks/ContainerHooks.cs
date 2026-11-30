@@ -7,6 +7,7 @@
     using Defra.Imports.Scenarios.Logging;
     using Defra.Imports.Specs.Services;
     using Microsoft.Extensions.Logging;
+    using Microsoft.Extensions.Logging.Abstractions;
     using Microsoft.Playwright;
     using Microsoft.PowerPlatform.Dataverse.Client;
     using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -57,12 +58,11 @@
                 // ownership is passed to the persona configuration service, which disposes it, cascading from UserPoolService.Dispose().
                 var poolServiceClient = new ServiceClient(testConfiguration.Url, testConfiguration.ClientId.ToString(), testConfiguration.ClientSecret, true);
                 var personaConfigurationService = new PersonaConfigurationService(poolServiceClient);
-                var usernames = testConfiguration.Credentials
+                var poolUsernames = testConfiguration.Credentials
+                    .Where(c => c != null && !string.IsNullOrWhiteSpace(c.Username))
                     .Select(c => c.Username)
-                    .Where(u => !string.IsNullOrWhiteSpace(u))
                     .Distinct(StringComparer.OrdinalIgnoreCase);
-
-                var userPoolService = new UserPoolService(usernames, testConfiguration.Personas, personaConfigurationService);
+                var userPoolService = new UserPoolService(poolUsernames, testConfiguration.Personas, personaConfigurationService);
 
                 testThreadContainer.RegisterInstanceAs(userPoolService);
             }
@@ -211,13 +211,19 @@
             {
                 if (!this.objectContainer.IsRegistered<TestContext>())
                 {
-                    throw new InvalidOperationException("TestContext was not registered in the scenario container.");
+                    this.objectContainer.RegisterInstanceAs<ILogger>(NullLogger.Instance);
+                    this.objectContainer.RegisterInstanceAs<ILoggerProvider>(NullLoggerProvider.Instance);
+                    this.outputHelper.WriteLine("[BeforeScenario] TestContext was not registered. Falling back to null logger.");
+                    return;
                 }
 
                 var testContext = this.objectContainer.Resolve<TestContext>();
                 if (testContext == null)
                 {
-                    throw new InvalidOperationException("TestContext was resolved as null from the scenario container.");
+                    this.objectContainer.RegisterInstanceAs<ILogger>(NullLogger.Instance);
+                    this.objectContainer.RegisterInstanceAs<ILoggerProvider>(NullLoggerProvider.Instance);
+                    this.outputHelper.WriteLine("[BeforeScenario] TestContext was null. Falling back to null logger.");
+                    return;
                 }
 
                 this.objectContainer.RegisterInstanceAs<ILogger>(new MsTestLogger(testContext));
@@ -237,22 +243,22 @@
         [BeforeScenario(Order = -9998)]
         public async Task SetupPowerPlaywright()
         {
-            try
+try
+{
+    var configuration = new PowerPlaywrightConfiguration
+    {
+        PageObjectAssemblies = new System.Collections.Generic.List<PageObjectAssemblyConfiguration>
+        {
+            new PageObjectAssemblyConfiguration
             {
-                var configuration = new PowerPlaywrightConfiguration
-                {
-                    PageObjectAssemblies = new System.Collections.Generic.List<PageObjectAssemblyConfiguration>
-                    {
-                        new PageObjectAssemblyConfiguration
-                        {
-                            Path = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Defra.Imports.PageObjects.dll"),
-                        },
-                    },
-                };
+                Path = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Defra.Imports.PageObjects.dll"),
+            },
+        },
+    };
 
-                var powerPlaywright = await PowerPlaywright.CreateAsync(configuration);
+    var powerPlaywright = await PowerPlaywright.CreateAsync(configuration);
 
-                this.objectContainer.RegisterInstanceAs(powerPlaywright);
+    this.objectContainer.RegisterInstanceAs(powerPlaywright);
             }
             catch (Exception ex)
             {

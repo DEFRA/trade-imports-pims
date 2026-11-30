@@ -284,7 +284,18 @@
                     row["Field"],
                     async (field, fieldContext) =>
                     {
-                        await field.SetValueAsync(fieldContext.ControlType, row["Value"]);
+                        try
+                        {
+                            await field.SetValueAsync(fieldContext.ControlType, row["Value"]);
+                        }
+                        catch (InvalidOperationException ex) when (ex.Message.Contains("Cannot convert from type System.String to type System.Collections.Generic.IEnumerable`1"))
+                        {
+                            await field.SetValueAsync(fieldContext.ControlType, row["Value"].ToString().Split('|').Select(v => v.Trim()).Where(v => !string.IsNullOrWhiteSpace(v)).ToList());
+                        }
+                        catch (InvalidOperationException ex) when (ex.Message.Contains("Cannot convert from type System.String[] to type System.Collections.Generic.IEnumerable`1"))
+                        {
+                            await field.SetValueAsync(fieldContext.ControlType, row["Value"].ToString().Split('|').Select(v => v.Trim()).Where(v => !string.IsNullOrWhiteSpace(v)).ToList());
+                        }
                     },
                     tab: await this.RecordPage.Form.Container.IsVisibleAsync() ? await this.RecordPage.Form.GetActiveTabAsync() : null);
             }
@@ -950,24 +961,13 @@
                     fieldDisplayName,
                     async (field, fieldContext) =>
                     {
-                        if (checkEditable)
+                        if (checkEditable && !string.IsNullOrWhiteSpace(row["Editable"]))
                         {
-                            var editableValue = row["Editable"];
-                            if (!string.IsNullOrWhiteSpace(editableValue))
+                            var expectedDisabled = !bool.Parse(row["Editable"]);
+                            var actualDisabled = fieldContext.IsQuickView || await field.IsDisabledAsync(); // Workaround due to bug in Power Playwright that returns true for IsDisabledAsync for quick view fields.
+                            if (actualDisabled != expectedDisabled)
                             {
-                                if (!bool.TryParse(editableValue, out var expectedEditable))
-                                {
-                                    exceptions.Add(new AssertFailedException($"Expected {fieldDisplayName} Editable to be a boolean value but found '{editableValue}'."));
-                                }
-                                else
-                                {
-                                    var expectedDisabled = !expectedEditable;
-                                    var actualDisabled = fieldContext.IsQuickView || await field.IsDisabledAsync(); // Workaround due to bug in Power Playwright that returns true for IsDisabledAsync for quick view fields.
-                                    if (actualDisabled != expectedDisabled)
-                                    {
-                                        exceptions.Add(new AssertFailedException($"Expected {fieldDisplayName} Disabled: {expectedDisabled} but found Disabled: {actualDisabled}."));
-                                    }
-                                }
+                                exceptions.Add(new AssertFailedException($"Expected {fieldDisplayName} Disabled: {expectedDisabled} but found Disabled: {actualDisabled}."));
                             }
                         }
 
@@ -1165,6 +1165,13 @@
                         var value = await field.GetValueAsync(fieldContext.ControlType);
                         var actualValue = value?.ToString();
                         var expectedValue = r["Value"];
+
+                        if (this.TryParseBooleanValue(actualValue, out var actualBoolean)
+                            && this.TryParseBooleanValue(expectedValue, out var expectedBoolean))
+                        {
+                            actualBoolean.Should().Be(expectedBoolean);
+                            return;
+                        }
 
                         actualValue.Should().Be(expectedValue);
                     },
@@ -2414,15 +2421,13 @@
         {
             string fieldLogicalName = string.Empty;
             Guid fieldFormId = formId;
-            var quickViewMatch = Regex.Match(fieldName, @"^(.*?)\s*<[^.]+\.(.+)>");
+            var quickViewMatch = Regex.Match(fieldName, @"^(.*?)\s*<([^.]+)\.(.+)>");
             var fieldMatch = Regex.Match(fieldName, "<([^>]+)>");
 
             if (quickViewMatch.Success)
             {
-                this.formMetadataSvc.GetControlLogicalName(formId, quickViewMatch.Groups[1].Value, out fieldFormId, tab);
-                fieldLogicalName = fieldMatch.Success
-                    ? fieldMatch.Groups[1].Value
-                    : throw new InvalidOperationException("Unable to resolve field logical name.");
+                fieldFormId = this.formMetadataSvc.GetQuickViewFormId(formId, quickViewMatch.Groups[2].Value);
+                fieldLogicalName = $"{quickViewMatch.Groups[2].Value}.{quickViewMatch.Groups[3].Value}";
             }
             else
             {
@@ -2595,6 +2600,30 @@
             }
 
             return template;
+        }
+
+        private bool TryParseBooleanValue(string value, out bool parsed)
+        {
+            parsed = false;
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return false;
+            }
+
+            var normalized = value.Trim();
+            if (normalized.Equals("yes", StringComparison.OrdinalIgnoreCase))
+            {
+                parsed = true;
+                return true;
+            }
+
+            if (normalized.Equals("no", StringComparison.OrdinalIgnoreCase))
+            {
+                parsed = false;
+                return true;
+            }
+
+            return bool.TryParse(normalized, out parsed);
         }
 
         private async Task ExecuteGenericEditableGridActionAsync(string controlDisplayName, Func<IDataSet<IGridControl>, Task> action)
