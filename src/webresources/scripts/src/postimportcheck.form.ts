@@ -94,6 +94,14 @@ async function populateImporterNotificationFromImportRecord(
       `?$select=${PRIMARY_IMPORTER_NOTIFICATION_VALUE_FIELD}`
     );
 
+    const currentImportRecord = requiredAttribute<Xrm.Attributes.LookupAttribute>(
+      formContext,
+      RELATED_IMPORT_RECORD_ATTRIBUTE
+    ).getValue();
+    if (currentImportRecord?.[0]?.id !== importRecord[0].id) {
+      return;
+    }
+
     const id = record[PRIMARY_IMPORTER_NOTIFICATION_VALUE_FIELD];
 
     // No Importer Notification is associated with the Import Record: leave the field blank.
