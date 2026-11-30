@@ -4,7 +4,6 @@ namespace Defra.Imports.Specs.StepDefinitions
     using System.Collections.Generic;
     using System.Linq;
     using System.Threading.Tasks;
-    using Bogus;
     using Defra.Imports.Model;
     using Defra.Imports.Scenarios;
     using Defra.Imports.Scenarios.Events;
@@ -12,12 +11,10 @@ namespace Defra.Imports.Specs.StepDefinitions
     using Defra.Imports.Specs.Extensions;
     using Defra.Imports.Specs.Services;
     using FluentAssertions;
+    using FluentAssertions.Execution;
     using Microsoft.Extensions.Logging;
     using Microsoft.Xrm.Sdk;
     using Microsoft.Xrm.Sdk.Query;
-    using PowerPlaywright.Framework.Controls.Pcf.Classes;
-    using PowerPlaywright.Framework.Extensions;
-    using PowerPlaywright.Framework.Pages;
     using Reqnroll;
 
     /// <summary>
@@ -26,14 +23,18 @@ namespace Defra.Imports.Specs.StepDefinitions
     [Binding]
     public class ImportRecordSteps
     {
-        // Maps the free text search fields in AC-3 (US-001) to the Import Record property backing each one.
-        private static readonly IReadOnlyDictionary<string, Func<defraimp_importapplication, string>> SearchFieldValueSelectors = new Dictionary<string, Func<defraimp_importapplication, string>>
+        // Maps an Import Record field label to the column holding it on the Import Record and the column it is copied from on the Importer Notification.
+        private static readonly IReadOnlyDictionary<string, Tuple<string, string>> CopiedFields = new Dictionary<string, Tuple<string, string>>
         {
-            ["Importer Name"] = r => r.defraimp_ImporterContactName,
-            ["Date of Import"] = r => r.defraimp_DateofImport?.ToString("dd/MM/yyyy"),
-            ["Premises of Origin Name"] = r => r.defraimp_PlaceofOriginOrganisation,
-            ["ITAHC Certificate Reference Number"] = r => r.defraimp_ITAHCReference,
-            ["Importer Notification Local Reference Number"] = r => r.defraimp_LocalReferenceNumber,
+            ["Devolved Office"] = Tuple.Create("defraimp_devolvedofficeid", "defraimp_devolvedoffice"),
+            ["Commodity Code"] = Tuple.Create("defraimp_commoditycode", "defraimp_commodityid"),
+            ["Purpose of Movement"] = Tuple.Create("defraimp_animalcertifiedas", "defraimp_commoditiesanimalscertifiedas"),
+            ["Country of Origin"] = Tuple.Create("defraimp_countryoforiginid", "defraimp_countryoforiginid"),
+            ["Point of Entry"] = Tuple.Create("defraimp_pointofentry", "defraimp_portofentry"),
+            ["Imp Type"] = Tuple.Create("defraimp_imptypeid", "defraimp_imptypeid"),
+            ["Quantity"] = Tuple.Create("defraimp_quantity", "defraimp_commoditiesnumberofanimals"),
+            ["IPAFFS Species ID"] = Tuple.Create("defraimp_ipaffsspeciesid", "defraimp_commodityspeciesid"),
+            ["Transporter Type"] = Tuple.Create("defraimp_transportertype", "defraimp_transportertype"),
         };
 
         private readonly ServiceClientFactory clientFactory;
@@ -41,6 +42,7 @@ namespace Defra.Imports.Specs.StepDefinitions
         private readonly PowerPlaywrightContext powerPlaywrightCtx;
         private readonly RecordNavigatorService recordNavigator;
         private readonly ScenarioContext ctx;
+        private readonly ScenarioEnvironmentContext environment;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ImportRecordSteps"/> class.
@@ -50,23 +52,15 @@ namespace Defra.Imports.Specs.StepDefinitions
         /// <param name="powerPlaywrightCtx">The PowerPlaywright context.</param>
         /// <param name="recordNavigator">The record navigator service.</param>
         /// <param name="ctx">The scenario context.</param>
-        public ImportRecordSteps(ServiceClientFactory clientFactory, ILoggerProvider loggerProvider, PowerPlaywrightContext powerPlaywrightCtx, RecordNavigatorService recordNavigator, ScenarioContext ctx)
+        /// <param name="environment">The scenario environment.</param>
+        public ImportRecordSteps(ServiceClientFactory clientFactory, ILoggerProvider loggerProvider, PowerPlaywrightContext powerPlaywrightCtx, RecordNavigatorService recordNavigator, ScenarioContext ctx, ScenarioEnvironmentContext environment)
         {
+            this.environment = environment;
             this.clientFactory = clientFactory;
             this.loggerProvider = loggerProvider;
             this.powerPlaywrightCtx = powerPlaywrightCtx;
             this.recordNavigator = recordNavigator;
             this.ctx = ctx;
-        }
-
-        private IEntityListPage EntityListPage
-        {
-            get
-            {
-                this.powerPlaywrightCtx.ValidatePage<IEntityListPage>();
-
-                return (IEntityListPage)this.powerPlaywrightCtx.ActivePage;
-            }
         }
 
         /// <summary>
@@ -79,100 +73,6 @@ namespace Defra.Imports.Specs.StepDefinitions
             var importRecordId = await this.CreateImportRecordAsync();
 
             await this.NavigateToImportRecordAsync(importRecordId);
-        }
-
-        /// <summary>
-        /// Creates an Import Record at Triage with a populated Commodity Code value, and navigates to it.
-        /// </summary>
-        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-        [Given("I have opened an Import Record at the Triage stage with a Commodity Code value")]
-        public async Task GivenIHaveOpenedAnImportRecordAtTheTriageStageWithACommodityCodeValue()
-        {
-            var scenario = await new ImportRecordScenario.Builder(this.clientFactory, this.loggerProvider)
-                .SubmittedByLogicApp()
-                .CreatedByCaseworker(c => c.AtTriageStageWithCommodityCode("0102210000"))
-                .WithItahcCreatedByCaseworker()
-                .BuildAsync();
-
-            var importRecordId = scenario.CaseworkerCreatesImportRecordFromNotificationEvent.ImportRecordId;
-
-            this.ctx.AddOrUpdate(ScenarioContextKeys.ItahcName, scenario.CaseworkerCreatesItahcEvent.Name);
-
-            await this.NavigateToImportRecordAsync(importRecordId);
-        }
-
-        /// <summary>
-        /// Creates an Import Record from a CHEDA or CVEDA Importer Notification, and navigates to it.
-        /// </summary>
-        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-        [Given("I have opened an Import Record for a CHED journey")]
-        public async Task GivenIHaveOpenedAnImportRecordForAChedJourney()
-        {
-            await this.NavigateToImportRecordAsync(await this.CreateImportRecordAsync(a => a
-                .WithType(new Faker().PickRandom(defraimp_importernotificationtype.CVEDA, defraimp_importernotificationtype.CHEDA))));
-        }
-
-        /// <summary>
-        /// Creates an Import Record from a CHEDA or CVEDA Importer Notification with the given purpose of consignment, and navigates to it.
-        /// </summary>
-        /// <param name="purposeOfConsignment">The purpose of consignment.</param>
-        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-        [Given("^I have opened an Import Record for a CHED journey with a Purpose of Consignment of '(.*)'$")]
-        public async Task GivenIHaveOpenedAnImportRecordForAChedJourneyWithAPurposeOfConsignmentOf(defraimp_purposeofconsignment purposeOfConsignment)
-        {
-            await this.NavigateToImportRecordAsync(await this.CreateImportRecordAsync(a => a
-                .WithType(new Faker().PickRandom(defraimp_importernotificationtype.CVEDA, defraimp_importernotificationtype.CHEDA))
-                .WithPurposeOfConsignment(purposeOfConsignment)));
-        }
-
-        /// <summary>
-        /// Creates an Import Record, sets its Import Record Type, and navigates to it.
-        /// </summary>
-        /// <param name="importRecordType">The Import Record Type.</param>
-        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-        [Given("I have opened an Import Record with an Import Record Type of {string}")]
-        public async Task GivenIHaveOpenedAnImportRecordWithAnImportRecordTypeOf(defraimp_importapplication_defraimp_importapplicationtype importRecordType)
-        {
-            var importRecordId = await this.CreateImportRecordAsync(importRecord: c => c
-                .WithImportRecordType(importRecordType));
-
-            await this.NavigateToImportRecordAsync(importRecordId);
-        }
-
-        /// <summary>
-        /// Selects the ITAHC created for the scenario in the given lookup fields of the current business process stage.
-        /// </summary>
-        /// <param name="table">A table with header 'Field'.</param>
-        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-        [When("I select the ITAHC created for the scenario in the following fields of the current business process stage")]
-        public async Task WhenISelectTheItahcInTheFollowingFieldsOfTheCurrentBusinessProcessStage(DataTable table)
-        {
-            var itahcName = (string)this.ctx[ScenarioContextKeys.ItahcName];
-            var recordPage = (IEntityRecordPage)this.powerPlaywrightCtx.ActivePage;
-
-            await recordPage.Form.BusinessProcess.ExecuteStageActionAsync(async fields =>
-            {
-                foreach (var row in table.Rows)
-                {
-                    var label = row["Field"];
-                    var found = false;
-
-                    foreach (var field in fields)
-                    {
-                        if (await field.GetLabelAsync() == label)
-                        {
-                            await field.GetControl<ILookup>().SetValueAsync(itahcName);
-                            found = true;
-                            break;
-                        }
-                    }
-
-                    if (!found)
-                    {
-                        throw new InvalidOperationException($"The current business process stage has no {label} field.");
-                    }
-                }
-            });
         }
 
         /// <summary>
@@ -233,84 +133,93 @@ namespace Defra.Imports.Specs.StepDefinitions
         }
 
         /// <summary>
-        /// Creates an Import Record with searchable fields populated.
+        /// Verifies that the given fields on the Import Record created from the Importer Notification hold the same values as the notification.
         /// </summary>
+        /// <param name="table">A table with header 'Field'.</param>
         /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-        [Given("an Import Record has been created with searchable fields populated")]
-        public async Task GivenAnImportRecordHasBeenCreatedWithSearchableFieldsPopulated()
+        [Then("the following fields are the same as the Importer Notification")]
+        public async Task ThenTheFollowingFieldsAreTheSameAsTheImporterNotification(DataTable table)
         {
-            var importRecordId = await this.CreateImportRecordAsync(importRecord: c => c.WithSearchableFields());
+            var fields = table.Rows.Select(r => r["Field"]).ToList();
+            var mappings = fields.ToDictionary(f => f, f => CopiedFields[f]);
             var client = await this.clientFactory.GetClientAsync(Persona.Caseworker);
 
-            var prepared = (defraimp_importapplication)await client.RetrieveAsync(
-                defraimp_importapplication.EntityLogicalName,
-                importRecordId,
-                new ColumnSet(
-                    defraimp_importapplication.Fields.defraimp_name,
-                    defraimp_importapplication.Fields.defraimp_ImporterContactName,
-                    defraimp_importapplication.Fields.defraimp_DateofImport,
-                    defraimp_importapplication.Fields.defraimp_PlaceofOriginOrganisation,
-                    defraimp_importapplication.Fields.defraimp_ITAHCReference,
-                    defraimp_importapplication.Fields.defraimp_LocalReferenceNumber));
+            var notification = await client.RetrieveAsync(
+                defraimp_ImporterNotification.EntityLogicalName,
+                (Guid)this.ctx[ScenarioContextKeys.ImporterNotificationId],
+                new ColumnSet(mappings.Values.Select(m => m.Item2).ToArray()));
 
-            this.ctx.AddOrUpdate(ScenarioContextKeys.SearchableImportRecord, prepared);
+            await this.AssertCreatedImportRecordAsync(
+                mappings.Values.Select(m => m.Item1).ToArray(),
+                importRecord =>
+                {
+                    using (new AssertionScope())
+                    {
+                        foreach (var field in fields)
+                        {
+                            var actual = GetComparableValue(importRecord, mappings[field].Item1);
+
+                            actual.Should().NotBeNull($"{field} should be populated");
+                            actual.Should().Be(GetComparableValue(notification, mappings[field].Item2), $"{field} should be the same as the Importer Notification");
+                        }
+                    }
+                });
         }
 
         /// <summary>
-        /// Searches for the prepared Import Record using each of the given fields in turn, recording any field whose results do not include it.
+        /// Verifies that the given related records of the Import Record created from the Importer Notification are the same as the notification's.
         /// </summary>
-        /// <param name="fields">The search field labels.</param>
+        /// <param name="table">A table with header 'Grid'.</param>
         /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-        [When("I search for the Import Record using each of the following fields")]
-        public async Task WhenISearchForTheImportRecordUsingEachOfTheFollowingFields(DataTable fields)
+        [Then("the following related records are the same as the Importer Notification")]
+        public async Task ThenTheFollowingRelatedRecordsAreTheSameAsTheImporterNotification(DataTable table)
         {
-            var importRecord = (defraimp_importapplication)this.ctx[ScenarioContextKeys.SearchableImportRecord];
-            var fieldsWithoutResults = new List<string>();
+            var notificationId = (Guid)this.ctx[ScenarioContextKeys.ImporterNotificationId];
+            var importRecordId = (Guid)this.ctx[ScenarioContextKeys.ImportRecordId];
+            var client = await this.clientFactory.GetClientAsync(Persona.Caseworker);
 
-            foreach (var field in fields.Rows.Select(r => r["Field"]))
+            using (new AssertionScope())
             {
-                await this.ClearSearchResultsAsync(importRecord);
-                await this.EntityListPage.DataSet.SearchAsync(SearchFieldValueSelectors[field](importRecord));
-
-                try
+                foreach (var grid in table.Rows.Select(r => r["Grid"]))
                 {
-                    // The grid refreshes after the app reports idle, so re-read it until the record appears.
-                    await RetryExtensions.RetryUntilSucceedsAsync(
-                        async () =>
-                        {
-                            await this.EntityListPage.Page.WaitForAppIdleAsync();
-                            var rows = await this.EntityListPage.DataSet.GetControl<IReadOnlyGrid>().GetRowDataAsync();
+                    var (importRecordSide, notificationSide) = grid == "Watch Flags"
+                        ? (GetValues(client, "defraimp_watchflag", "defraimp_name", "defraimp_importapplicationid", importRecordId), GetValues(client, "defraimp_watchflag", "defraimp_name", "defraimp_importernotificationid", notificationId))
+                        : (GetValues(client, "defraimp_importapplication_defra_country", "defra_countryid", "defraimp_importapplicationid", importRecordId), GetValues(client, "defraimp_importernotification_countriesoftransit", "defra_countryid", "defraimp_importernotificationid", notificationId));
 
-                            if (!rows.Any(r => r.Values.Contains(importRecord.defraimp_name)))
-                            {
-                                throw new InvalidOperationException($"Searching by {field} did not return {importRecord.defraimp_name}.");
-                            }
-                        },
-                        this.loggerProvider.CreateLogger(nameof(ImportRecordSteps)),
-                        retryCount: 5,
-                        delay: TimeSpan.FromSeconds(3));
-                }
-                catch (Exception ex) when (ex is InvalidOperationException || ex is TimeoutException)
-                {
-                    fieldsWithoutResults.Add(field);
+                    importRecordSide.Should().BeEquivalentTo(notificationSide, $"the {grid} should be the same as the Importer Notification's");
                 }
             }
-
-            this.ctx.AddOrUpdate(ScenarioContextKeys.FieldsWithoutSearchResults, fieldsWithoutResults);
         }
 
-        /// <summary>
-        /// Verifies that searching by every field returned the prepared Import Record.
-        /// </summary>
-        [Then("I see the matching Import Record in the search results")]
-        public void ThenISeeTheMatchingImportRecordInTheSearchResults()
+        private static object GetComparableValue(Entity entity, string column)
         {
-            var fieldsWithoutResults = (List<string>)this.ctx[ScenarioContextKeys.FieldsWithoutSearchResults];
+            var value = entity.Contains(column) ? entity[column] : null;
 
-            fieldsWithoutResults.Should().BeEmpty(because: "searching by each of these fields should return the Import Record");
+            switch (value)
+            {
+                case EntityReference reference:
+                    return reference.Id;
+                case OptionSetValue optionSet:
+                    return optionSet.Value;
+                default:
+                    return value;
+            }
+        }
+
+        private static List<string> GetValues(Microsoft.PowerPlatform.Dataverse.Client.ServiceClient client, string entityName, string column, string parentColumn, Guid parentId)
+        {
+            var query = new QueryExpression(entityName) { ColumnSet = new ColumnSet(column) };
+            query.Criteria.AddCondition(parentColumn, ConditionOperator.Equal, parentId);
+
+            return client.RetrieveMultiple(query).Entities.Select(e => GetComparableValue(e, column)?.ToString()).ToList();
         }
 
         private async Task AssertCreatedImportRecordAsync(string column, Action<defraimp_importapplication> assertion)
+        {
+            await this.AssertCreatedImportRecordAsync(new[] { column }, assertion);
+        }
+
+        private async Task AssertCreatedImportRecordAsync(string[] columns, Action<defraimp_importapplication> assertion)
         {
             var importRecordId = (Guid)this.ctx[ScenarioContextKeys.ImportRecordId];
             var client = await this.clientFactory.GetClientAsync(Persona.Caseworker);
@@ -322,7 +231,7 @@ namespace Defra.Imports.Specs.StepDefinitions
                     var importRecord = (defraimp_importapplication)await client.RetrieveAsync(
                         defraimp_importapplication.EntityLogicalName,
                         importRecordId,
-                        new ColumnSet(column));
+                        new ColumnSet(columns));
 
                     assertion(importRecord);
                 },
@@ -331,34 +240,13 @@ namespace Defra.Imports.Specs.StepDefinitions
                 delay: TimeSpan.FromSeconds(3));
         }
 
-        private async Task ClearSearchResultsAsync(defraimp_importapplication importRecord)
-        {
-            // A search that matches nothing proves the grid has refreshed, so a later hit cannot be a row left by the previous search.
-            await this.EntityListPage.DataSet.SearchAsync(Guid.NewGuid().ToString("N"));
-
-            await RetryExtensions.RetryUntilSucceedsAsync(
-                async () =>
-                {
-                    await this.EntityListPage.Page.WaitForAppIdleAsync();
-                    var rows = await this.EntityListPage.DataSet.GetControl<IReadOnlyGrid>().GetRowDataAsync();
-
-                    if (rows.Any(r => r.Values.Contains(importRecord.defraimp_name)))
-                    {
-                        throw new InvalidOperationException($"The grid still shows {importRecord.defraimp_name} after a search that matches nothing.");
-                    }
-                },
-                this.loggerProvider.CreateLogger(nameof(ImportRecordSteps)),
-                retryCount: 5,
-                delay: TimeSpan.FromSeconds(3));
-        }
-
-        private async Task<Guid> CreateImportRecordAsync(Action<LogicAppSubmitsImporterNotificationEvent.Builder> notification = null, Action<CaseworkerCreatesImportRecordFromNotificationEvent.Builder> importRecord = null)
+        private async Task<Guid> CreateImportRecordAsync()
         {
             this.powerPlaywrightCtx.Validate();
 
-            var scenario = await new ImportRecordScenario.Builder(this.clientFactory, this.loggerProvider)
-                .SubmittedByLogicApp(notification)
-                .CreatedByCaseworker(importRecord)
+            var scenario = await new ImporterNotificationScenario.Builder(this.clientFactory, this.loggerProvider, this.environment)
+                .SubmittedByLogicApp()
+                .CreatedByCaseworker()
                 .BuildAsync();
 
             return scenario.CaseworkerCreatesImportRecordFromNotificationEvent.ImportRecordId;

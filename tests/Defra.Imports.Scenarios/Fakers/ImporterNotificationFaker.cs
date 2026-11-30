@@ -1,6 +1,7 @@
 namespace Defra.Imports.Scenarios.Fakers
 {
     using System;
+    using System.Linq;
     using Defra.Imports.Model;
     using Microsoft.Xrm.Sdk;
 
@@ -270,6 +271,16 @@ namespace Defra.Imports.Scenarios.Fakers
             this.RuleFor(n => n.defraimp_importernotification_defraimp_commoditycomplement_ImporterNotification, f => commodityComplements);
             this.RuleFor(n => n.defraimp_importernotification_defraimp_commoditycomplementparameterset_ImporterNotification, f => commodityComplementParameterSets);
             this.RuleFor(n => n.defraimp_defraimp_importernotification_defraimp_ipaffsdocument_ImporterNotificationId, f => documents);
+        }
+
+        /// <summary>
+        /// Picks random <see cref="defra_country"/> reference data IDs known to exist in every target environment.
+        /// </summary>
+        /// <param name="count">The number of countries to pick.</param>
+        /// <returns>The country IDs.</returns>
+        public static Guid[] PickCountryIds(int count)
+        {
+            return new Bogus.Faker().PickRandom(CountryIds, count).ToArray();
         }
     }
 }
