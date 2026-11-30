@@ -7,7 +7,9 @@ Scenario: A caseworker updates an Import Record as non-compliant due to no impor
 	Given I am logged in to the 'EU Imports' app as 'a caseworker'
 	And I have opened an 'Import Record'
 	When I select the 'Non-Compliance' tab
-	And I enter 'No Importer Notification' in the 'Type of Non-Compliance' field
+	And I enter the following details
+		| Field                  | Value                    |
+		| Type of Non-Compliance | No Importer Notification |
 	And I save the record
 	Then I see the following field values
 		| Field                  | Value                    |
