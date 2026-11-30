@@ -45,7 +45,11 @@
     "defraimp_placeofdestination",
     "defraimp_consignee",
     "defraimp_transporter",
-    "systemuser"
+    "environmentvariabledefinition",
+    "environmentvariablevalue",
+    "systemuser",
+    "defraimp_notificationpermanentaddress",
+    "team"
   ],
   "messageNamesFilter": [
     "defraimp_CreateImportRecordFromNotification"

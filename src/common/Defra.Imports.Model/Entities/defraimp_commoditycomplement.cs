@@ -74,7 +74,6 @@ namespace Defra.Imports.Model
 			public const string defraimp_speciesid = "defraimp_speciesid";
 			public const string defraimp_speciesname = "defraimp_speciesname";
 			public const string defraimp_speciesnomination = "defraimp_speciesnomination";
-			public const string defraimp_SpeciesQuantity = "defraimp_speciesquantity";
 			public const string defraimp_speciestype = "defraimp_speciestype";
 			public const string defraimp_speciestypename = "defraimp_speciestypename";
 			public const string ImportSequenceNumber = "importsequencenumber";
@@ -96,6 +95,7 @@ namespace Defra.Imports.Model
 			public const string lk_defraimp_commoditycomplement_createdonbehalfby = "lk_defraimp_commoditycomplement_createdonbehalfby";
 			public const string lk_defraimp_commoditycomplement_modifiedby = "lk_defraimp_commoditycomplement_modifiedby";
 			public const string lk_defraimp_commoditycomplement_modifiedonbehalfby = "lk_defraimp_commoditycomplement_modifiedonbehalfby";
+			public const string team_defraimp_commoditycomplement = "team_defraimp_commoditycomplement";
 			public const string user_defraimp_commoditycomplement = "user_defraimp_commoditycomplement";
 		}
 		
@@ -469,21 +469,6 @@ namespace Defra.Imports.Model
 			}
 		}
 		
-		[Microsoft.Xrm.Sdk.AttributeLogicalNameAttribute("defraimp_speciesquantity")]
-		public string defraimp_SpeciesQuantity
-		{
-			get
-			{
-				return this.GetAttributeValue<string>("defraimp_speciesquantity");
-			}
-			set
-			{
-				this.OnPropertyChanging("defraimp_SpeciesQuantity");
-				this.SetAttributeValue("defraimp_speciesquantity", value);
-				this.OnPropertyChanged("defraimp_SpeciesQuantity");
-			}
-		}
-		
 		/// <summary>
 		/// Species type identifier of commodity
 		/// </summary>
@@ -798,6 +783,19 @@ namespace Defra.Imports.Model
 			get
 			{
 				return this.GetRelatedEntity<Defra.Imports.Model.SystemUser>("lk_defraimp_commoditycomplement_modifiedonbehalfby", null);
+			}
+		}
+		
+		/// <summary>
+		/// N:1 team_defraimp_commoditycomplement
+		/// </summary>
+		[Microsoft.Xrm.Sdk.AttributeLogicalNameAttribute("owningteam")]
+		[Microsoft.Xrm.Sdk.RelationshipSchemaNameAttribute("team_defraimp_commoditycomplement")]
+		public Defra.Imports.Model.Team team_defraimp_commoditycomplement
+		{
+			get
+			{
+				return this.GetRelatedEntity<Defra.Imports.Model.Team>("team_defraimp_commoditycomplement", null);
 			}
 		}
 		

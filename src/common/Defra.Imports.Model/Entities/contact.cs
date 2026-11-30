@@ -657,6 +657,7 @@ namespace Defra.Imports.Model
 			public const string msdyn_portaltermsagreementdate = "msdyn_portaltermsagreementdate";
 			public const string msdyn_PrimaryTimeZone = "msdyn_primarytimezone";
 			public const string msdyn_segmentid = "msdyn_segmentid";
+			public const string msft_DataState = "msft_datastate";
 			public const string mspp_userpreferredlcid = "mspp_userpreferredlcid";
 			public const string NickName = "nickname";
 			public const string NumberOfChildren = "numberofchildren";
@@ -717,6 +718,7 @@ namespace Defra.Imports.Model
 			public const string lk_contactbase_createdby = "lk_contactbase_createdby";
 			public const string lk_contactbase_modifiedby = "lk_contactbase_modifiedby";
 			public const string system_user_contacts = "system_user_contacts";
+			public const string team_contacts = "team_contacts";
 		}
 		
 		/// <summary>
@@ -3996,6 +3998,15 @@ namespace Defra.Imports.Model
 			}
 		}
 		
+		[Microsoft.Xrm.Sdk.AttributeLogicalNameAttribute("msft_datastate")]
+		public virtual msft_datastate? msft_DataState
+		{
+			get
+			{
+				return ((msft_datastate?)(EntityOptionSetEnum.GetEnum(this, "msft_datastate")));
+			}
+		}
+		
 		/// <summary>
 		/// User’s preferred portal language
 		/// </summary>
@@ -4991,6 +5002,19 @@ namespace Defra.Imports.Model
 				this.OnPropertyChanging("system_user_contacts");
 				this.SetRelatedEntity<Defra.Imports.Model.SystemUser>("system_user_contacts", null, value);
 				this.OnPropertyChanged("system_user_contacts");
+			}
+		}
+		
+		/// <summary>
+		/// N:1 team_contacts
+		/// </summary>
+		[Microsoft.Xrm.Sdk.AttributeLogicalNameAttribute("owningteam")]
+		[Microsoft.Xrm.Sdk.RelationshipSchemaNameAttribute("team_contacts")]
+		public Defra.Imports.Model.Team team_contacts
+		{
+			get
+			{
+				return this.GetRelatedEntity<Defra.Imports.Model.Team>("team_contacts", null);
 			}
 		}
 	}

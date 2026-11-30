@@ -12,12 +12,12 @@ namespace Defra.Imports.BusinessLogic.ImporterNotification.JsonFormatterClassObj
         /// Gets code.
         /// </summary>
         [DataMember(Name = "code")]
-        public CountryCode Code { get; internal set; }
+        public CodedValue Code { get; internal set; }
 
         /// <summary>
         /// Gets subordinate trade country sub divisions.
         /// </summary>
         [DataMember(Name = "subordinateTradeCountrySubDivision")]
-        public SubordinateTradeCountrySubDivision[] SubordinateTradeCountrySubDivision { get; internal set; }
+        public SubordinateTradeCountrySubDivision SubordinateTradeCountrySubDivision { get; internal set; }
     }
 }

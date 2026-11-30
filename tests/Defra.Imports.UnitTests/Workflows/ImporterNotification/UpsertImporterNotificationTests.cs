@@ -33,6 +33,12 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
             this.OrgSvcMock
                 .Setup(o => o.RetrieveMultiple(It.Is<QueryExpression>(qe => qe.EntityName == defraimp_commoditycomplement.EntityLogicalName)))
                 .Returns(new EntityCollection());
+
+            // Default: schema version environment variable default value is 1.0, matching the
+            // metadata.schemaVersion set on test-built messages.
+            this.OrgSvcMock
+                .Setup(o => o.RetrieveMultiple(It.Is<QueryExpression>(qe => qe.EntityName == EnvironmentVariableDefinition.EntityLogicalName)))
+                .Returns(new EntityCollection(new List<Entity> { new EnvironmentVariableDefinition { Id = Guid.NewGuid(), DefaultValue = "1.0" } }));
         }
 
         /// <summary>
@@ -233,6 +239,7 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         {
             return $@"{{
                 ""aggregateVersion"": {aggregateVersion},
+                ""metadata"": {{ ""schemaVersion"": ""1.0"" }},
                 ""data"": {{
                     ""exchangedDocument"": {{
                         ""identifier"": ""{identifier}"",

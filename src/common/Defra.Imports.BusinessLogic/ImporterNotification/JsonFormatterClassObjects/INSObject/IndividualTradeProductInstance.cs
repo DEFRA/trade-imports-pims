@@ -18,12 +18,12 @@ namespace Defra.Imports.BusinessLogic.ImporterNotification.JsonFormatterClassObj
         /// Gets identifier.
         /// </summary>
         [DataMember(Name = "identifier")]
-        public ProductIdentifier Identifier { get; internal set; }
+        public ProductIdentifier[] Identifier { get; internal set; }
 
         /// <summary>
         /// Gets permanent location.
         /// </summary>
         [DataMember(Name = "permanentLocation")]
-        public PermanentLocation PermanentLocation { get; internal set; }
+        public LogisticsLocation PermanentLocation { get; internal set; }
     }
 }
