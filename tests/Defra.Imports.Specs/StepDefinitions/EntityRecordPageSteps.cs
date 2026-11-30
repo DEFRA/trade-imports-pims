@@ -1163,7 +1163,16 @@
                     async (field, fieldContext) =>
                     {
                         var value = await field.GetValueAsync(fieldContext.ControlType);
-                        value.ToString().Should().Be(r["Value"]);
+
+                        if (value is System.Collections.IEnumerable values && value is not string)
+                        {
+                            values.Cast<object>().Select(v => v?.ToString()).Should().BeEquivalentTo(
+                                r["Value"].Split('|').Select(v => v.Trim()).Where(v => !string.IsNullOrWhiteSpace(v)));
+                        }
+                        else
+                        {
+                            value.ToString().Should().Be(r["Value"]);
+                        }
                     },
                     tab: await this.RecordPage.Form.GetActiveTabAsync());
             }
