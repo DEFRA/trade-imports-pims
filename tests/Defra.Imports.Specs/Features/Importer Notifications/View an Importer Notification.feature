@@ -101,7 +101,7 @@ Scenario: A caseworker views an Importer Notification's non-compliance details
 		| Non-Compliance Other Comments   |
 	And I see the following field values
 		| Field                           | Value       |
-		| Contacted Due to Non-Compliance | No          |
+		| Contacted Due to Non-Compliance | False       |
 		| Non-Compliance Status           | In Progress |
 	And the following fields are empty
 		| Field          |

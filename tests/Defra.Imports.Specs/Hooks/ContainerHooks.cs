@@ -7,7 +7,6 @@
     using Defra.Imports.Scenarios.Logging;
     using Defra.Imports.Specs.Services;
     using Microsoft.Extensions.Logging;
-    using Microsoft.Extensions.Logging.Abstractions;
     using Microsoft.Playwright;
     using Microsoft.PowerPlatform.Dataverse.Client;
     using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -58,11 +57,7 @@
                 // ownership is passed to the persona configuration service, which disposes it, cascading from UserPoolService.Dispose().
                 var poolServiceClient = new ServiceClient(testConfiguration.Url, testConfiguration.ClientId.ToString(), testConfiguration.ClientSecret, true);
                 var personaConfigurationService = new PersonaConfigurationService(poolServiceClient);
-                var poolUsernames = testConfiguration.Credentials
-                    .Where(c => c != null && !string.IsNullOrWhiteSpace(c.Username))
-                    .Select(c => c.Username)
-                    .Distinct(StringComparer.OrdinalIgnoreCase);
-                var userPoolService = new UserPoolService(poolUsernames, testConfiguration.Personas, personaConfigurationService);
+                var userPoolService = new UserPoolService(testConfiguration.Credentials.Select(c => c.Username), testConfiguration.Personas, personaConfigurationService);
 
                 testThreadContainer.RegisterInstanceAs(userPoolService);
             }
@@ -185,20 +180,12 @@
         [BeforeScenario(Order = -9999)]
         public void RegisterScenarioUserClient()
         {
-            try
-            {
-                var testConfiguration = this.objectContainer.Resolve<TestConfiguration>();
-                var scenarioUserClient = new ScenarioUserClient(this.objectContainer.Resolve<UserPoolService>(), testConfiguration.Credentials);
+            var testConfiguration = this.objectContainer.Resolve<TestConfiguration>();
+            var scenarioUserClient = new ScenarioUserClient(this.objectContainer.Resolve<UserPoolService>(), testConfiguration.Credentials);
 
-                scenarioUserClient.Logged += this.outputHelper.WriteLine;
+            scenarioUserClient.Logged += this.outputHelper.WriteLine;
 
-                this.objectContainer.RegisterInstanceAs(scenarioUserClient);
-            }
-            catch (Exception ex)
-            {
-                this.outputHelper.WriteLine($"[BeforeScenario] {nameof(this.RegisterScenarioUserClient)} failed: {ex}");
-                throw;
-            }
+            this.objectContainer.RegisterInstanceAs(scenarioUserClient);
         }
 
         /// <summary>
@@ -207,33 +194,10 @@
         [BeforeScenario(Order = 0)]
         public void RegisterLogger()
         {
-            try
-            {
-                if (!this.objectContainer.IsRegistered<TestContext>())
-                {
-                    this.objectContainer.RegisterInstanceAs<ILogger>(NullLogger.Instance);
-                    this.objectContainer.RegisterInstanceAs<ILoggerProvider>(NullLoggerProvider.Instance);
-                    this.outputHelper.WriteLine("[BeforeScenario] TestContext was not registered. Falling back to null logger.");
-                    return;
-                }
+            var testContext = this.objectContainer.Resolve<TestContext>();
 
-                var testContext = this.objectContainer.Resolve<TestContext>();
-                if (testContext == null)
-                {
-                    this.objectContainer.RegisterInstanceAs<ILogger>(NullLogger.Instance);
-                    this.objectContainer.RegisterInstanceAs<ILoggerProvider>(NullLoggerProvider.Instance);
-                    this.outputHelper.WriteLine("[BeforeScenario] TestContext was null. Falling back to null logger.");
-                    return;
-                }
-
-                this.objectContainer.RegisterInstanceAs<ILogger>(new MsTestLogger(testContext));
-                this.objectContainer.RegisterInstanceAs<ILoggerProvider>(new MsTestLoggerProvider(testContext));
-            }
-            catch (Exception ex)
-            {
-                this.outputHelper.WriteLine($"[BeforeScenario] {nameof(this.RegisterLogger)} failed: {ex}");
-                throw;
-            }
+            this.objectContainer.RegisterInstanceAs<ILogger>(new MsTestLogger(testContext));
+            this.objectContainer.RegisterInstanceAs<ILoggerProvider>(new MsTestLoggerProvider(testContext));
         }
 
         /// <summary>
@@ -243,28 +207,20 @@
         [BeforeScenario(Order = -9998)]
         public async Task SetupPowerPlaywright()
         {
-try
-{
-    var configuration = new PowerPlaywrightConfiguration
-    {
-        PageObjectAssemblies = new System.Collections.Generic.List<PageObjectAssemblyConfiguration>
-        {
-            new PageObjectAssemblyConfiguration
+            var configuration = new PowerPlaywrightConfiguration
             {
-                Path = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Defra.Imports.PageObjects.dll"),
-            },
-        },
-    };
+                PageObjectAssemblies = new System.Collections.Generic.List<PageObjectAssemblyConfiguration>
+                {
+                    new PageObjectAssemblyConfiguration
+                    {
+                        Path = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Defra.Imports.PageObjects.dll"),
+                    },
+                },
+            };
 
-    var powerPlaywright = await PowerPlaywright.CreateAsync(configuration);
+            var powerPlaywright = await PowerPlaywright.CreateAsync(configuration);
 
-    this.objectContainer.RegisterInstanceAs(powerPlaywright);
-            }
-            catch (Exception ex)
-            {
-                this.outputHelper.WriteLine($"[BeforeScenario] {nameof(this.SetupPowerPlaywright)} failed: {ex}");
-                throw;
-            }
+            this.objectContainer.RegisterInstanceAs(powerPlaywright);
         }
 
         /// <summary>

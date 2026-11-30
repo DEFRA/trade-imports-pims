@@ -161,19 +161,6 @@ namespace Defra.Imports.Scenarios.Events
             }
 
             /// <summary>
-            /// Configures the Importer Notification to have the given non-compliance type.
-            /// </summary>
-            /// <param name="type">The non-compliance type.</param>
-            /// <returns>The builder.</returns>
-            public Builder WithNotificationNonComplianceType(defraimp_noncompliancetypenotification type)
-            {
-                this.importerNotificationFaker ??= new ImporterNotificationFaker();
-                this.importerNotificationFaker.RuleFor(n => n.defraimp_TypeofNonCompliance, _ => type);
-
-                return this;
-            }
-
-            /// <summary>
             /// Configures the Importer Notification as importing from a charity, populating the Charity tab's consignor two fields.
             /// </summary>
             /// <returns>The builder.</returns>
