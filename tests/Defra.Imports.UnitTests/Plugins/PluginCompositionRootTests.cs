@@ -2,6 +2,7 @@ namespace Defra.Imports.UnitTests.Plugins
 {
     using Defra.Imports.Application.CommodityComplements;
     using Defra.Imports.Application.DevolvedOffices;
+    using Defra.Imports.Application.ImportQueries;
     using Defra.Imports.Application.ImpTypes;
     using Defra.Imports.Application.InspectionRequirements;
     using Defra.Imports.Application.WatchLists;
@@ -13,6 +14,7 @@ namespace Defra.Imports.UnitTests.Plugins
     using Defra.Imports.Plugins;
     using Defra.Imports.Plugins.ImportApplication;
     using Defra.Imports.Plugins.ImporterNotification;
+    using Defra.Imports.Plugins.ImportQuery;
     using Defra.Imports.Plugins.Itahc;
     using Defra.Imports.Plugins.ParameterSetKeyDataPair;
     using Defra.Imports.UnitTests.Support;
@@ -250,6 +252,35 @@ namespace Defra.Imports.UnitTests.Plugins
                 var resolver = scope.Resolve<IImpTypeResolver>();
 
                 Assert.IsType<ImpTypeResolver>(resolver);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithRuntimeServices_ResolvesCloneProcessesImportQueryHandler()
+        {
+            var runtime = new PluginRuntime();
+            using (var scope = PluginCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IPluginExecution>(runtime.CreateExecution());
+                scope.Register<IOrganizationService>(runtime.Service.Object);
+
+                var handler = scope.Resolve<CloneProcessesImportQueryHandler>();
+
+                Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithOrganizationService_ResolvesTheImportQueryNoteCloner()
+        {
+            var runtime = new PluginRuntime();
+            using (var scope = PluginCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IOrganizationService>(runtime.Service.Object);
+
+                var cloner = scope.Resolve<IImportQueryNoteCloner>();
+
+                Assert.IsType<ImportQueryNoteCloner>(cloner);
             }
         }
 

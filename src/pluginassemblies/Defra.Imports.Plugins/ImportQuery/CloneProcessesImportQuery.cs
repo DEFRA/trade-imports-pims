@@ -1,33 +1,19 @@
-﻿using Defra.Imports.BusinessLogic;
-using Defra.Imports.BusinessLogic.Import_Query;
-using Defra.Imports.Dataverse.Model;
-using Defra.Imports.Infrastructure.Logging;
-using Defra.Imports.Repositories.Annotations;
-using Microsoft.Xrm.Sdk;
-
-namespace Defra.Imports.Plugins.ImportQuery
+﻿namespace Defra.Imports.Plugins.ImportQuery
 {
-    [CrmPluginRegistration(
-     MessageNameEnum.Create,
-     "defraimp_importquery",
-     StageEnum.PostOperation,
-     ExecutionModeEnum.Synchronous,
-     "activityid",
-     "Create Step - Import Query Clone Processes",
-     0,
-     IsolationModeEnum.Sandbox)]
+    using Defra.Imports.Infrastructure.Plugins;
 
-    public class CloneProcessesImportQuery : Plugin
+    /// <summary>
+    /// Copies the notes of the import query that a new import query was cloned from. The class name is retained for the
+    /// registered step; <see cref="CloneProcessesImportQueryHandler"/> adapts the step and the application service does
+    /// the work. Registered as a post-operation, synchronous Create step of defraimp_importquery (filtering on
+    /// activityid, no images).
+    /// </summary>
+    public sealed class CloneProcessesImportQuery : PluginBase<CloneProcessesImportQueryHandler>
     {
-        protected override void Execute(IPluginExecutionContext context, IOrganizationService orgSvc, TracingServiceLogWriter logWriter, RepositoryFactory repositoryFactory)
+        /// <summary>Initializes a new instance of the <see cref="CloneProcessesImportQuery"/> class.</summary>
+        public CloneProcessesImportQuery()
+            : base(PluginCompositionRoot.Root)
         {
-            var crmContext = new ImportsContext(orgSvc);
-            var annotationRepos = new AnnotationsRepository(crmContext);
-
-            var importQueryFromContext = ((Entity)context.InputParameters["Target"]).ToEntity<defraimp_importquery>();
-
-            var addNotesToCloneImportQuery = new AddNotesToCloneImportQuery(annotationRepos, importQueryFromContext);
-            addNotesToCloneImportQuery.CloneNotes();
         }
     }
 }

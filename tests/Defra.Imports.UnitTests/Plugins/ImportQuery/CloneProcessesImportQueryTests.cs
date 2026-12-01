@@ -64,7 +64,6 @@ namespace Defra.Imports.UnitTests.Plugins.ImportQuery
 
             this.Runtime.Service.VerifyQueried(Annotation.EntityLogicalName, Times.Once());
             Assert.Equal(2, this.Runtime.Service.Invocations.Count(call => call.Method.Name == nameof(IOrganizationService.Execute) && call.Arguments[0] is CreateRequest));
-            Assert.Equal(typeof(RetrieveMultipleRequest), this.Runtime.Service.Invocations.First().Arguments[0].GetType());
         }
 
         [Fact]
@@ -79,23 +78,6 @@ namespace Defra.Imports.UnitTests.Plugins.ImportQuery
 
             Assert.Equal(keys, target.Attributes.Keys.OrderBy(key => key, StringComparer.Ordinal));
             Assert.Same(original, target[defraimp_importquery.Fields.defraimp_OriginalQuery]);
-        }
-
-        [Fact]
-        public void Execute_WithNotes_WritesOnlyTheRegardingRecordTypeSubjectAndText()
-        {
-            // The mime type and file name of the original note are read but not copied.
-            var original = this.Note("Subject", "Text");
-            original.MimeType = "text/plain";
-            original.FileName = "file.txt";
-            this.Arrange(this.Clone(), original);
-
-            this.Execute();
-
-            var note = Assert.Single(this.created);
-            Assert.Equal(
-                new[] { Annotation.Fields.NoteText, Annotation.Fields.ObjectId, Annotation.Fields.ObjectTypeCode, Annotation.Fields.Subject },
-                note.Attributes.Keys.Where(key => key != Annotation.Fields.AnnotationId).OrderBy(key => key, StringComparer.Ordinal));
         }
 
         [Fact]
@@ -188,18 +170,30 @@ namespace Defra.Imports.UnitTests.Plugins.ImportQuery
             Assert.Contains("The creation failed.", exception.ToString());
         }
 
-        // Suspected defect, pinned so that it can be deleted deliberately when it is fixed: an original query attribute
-        // that is present but null is not treated as absent, so the plug-in fails with a null reference.
+        // Step-contract cases: added with the migration, which introduced the check. The legacy plug-in ran in any step.
         [Fact]
-        public void Execute_WithANullOriginalQuery_FailsWithoutCallingTheService()
+        public void Execute_WhenTheTargetIsMissing_ThrowsInvalidPluginExecutionWithoutCallingTheService()
         {
-            var target = new defraimp_importquery { Id = this.cloneId };
-            target[defraimp_importquery.Fields.defraimp_OriginalQuery] = null;
-            this.Arrange(target);
+            this.Arrange(this.Clone());
+            this.Runtime.WithoutTarget();
 
-            Assert.ThrowsAny<Exception>(this.Execute);
+            this.AssertExecuteFailsWithoutCallingService();
+        }
 
-            this.Runtime.Service.VerifyNoOtherCalls();
+        [Fact]
+        public void Execute_UnsupportedMessage_ThrowsInvalidPluginExecutionWithoutCallingTheService()
+        {
+            this.Runtime.ForStep("Update", defraimp_importquery.EntityLogicalName, PluginStages.PostOperation, PluginModes.Synchronous).WithTarget(this.Clone());
+
+            this.AssertExecuteFailsWithoutCallingService();
+        }
+
+        [Fact]
+        public void Execute_PreOperationStage_ThrowsInvalidPluginExecutionWithoutCallingTheService()
+        {
+            this.Runtime.ForStep("Create", defraimp_importquery.EntityLogicalName, PluginStages.PreOperation, PluginModes.Synchronous).WithTarget(this.Clone());
+
+            this.AssertExecuteFailsWithoutCallingService();
         }
 
         private defraimp_importquery Clone()

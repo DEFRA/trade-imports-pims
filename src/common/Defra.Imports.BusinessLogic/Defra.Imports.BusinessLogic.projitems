@@ -14,7 +14,6 @@
     <Compile Include="$(MSBuildThisFileDirectory)Extensions\InArgumentExtensions.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Extensions\ObjectExtensions.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Extensions\StringExtensions.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Import Query\AddNotesToCloneImportQuery.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ImportApplication\PopulateCountriesOfTransitFromNotificationBusinessLogic.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ImporterNotification\JsonFormatterClassObjects\CommodityComplementObjects\CommodityComplementObject.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ImporterNotification\JsonFormatterClassObjects\IdentificationOfAnimalsObjects\Data.cs" />
@@ -71,7 +70,6 @@
     <Compile Include="$(MSBuildThisFileDirectory)Itahc\JsonFormatterClassObjects\IdentificationParameterSetObjects\IdentificationParameterSetObject.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Itahc\PopulateFormattedJSONTextFields.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Itahc\PopulateReplacesAndReplacedByBusinessLogic.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)RepoInterfaces\IAnnotationRepository.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Plugin.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)RepoInterfaces\IConfigurationParameterRepository.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)RepositoryFactory.cs" />

@@ -3,6 +3,7 @@ namespace Defra.Imports.Plugins
     using System;
     using Defra.Imports.Application.CommodityComplements;
     using Defra.Imports.Application.DevolvedOffices;
+    using Defra.Imports.Application.ImportQueries;
     using Defra.Imports.Application.ImpTypes;
     using Defra.Imports.Application.InspectionRequirements;
     using Defra.Imports.Application.PlaceOfOrigin;
@@ -14,6 +15,7 @@ namespace Defra.Imports.Plugins
     using Defra.Imports.Infrastructure.Logging;
     using Defra.Imports.Plugins.ImportApplication;
     using Defra.Imports.Plugins.ImporterNotification;
+    using Defra.Imports.Plugins.ImportQuery;
     using Defra.Imports.Plugins.Itahc;
     using Defra.Imports.Plugins.ParameterSetKeyDataPair;
 
@@ -60,6 +62,10 @@ namespace Defra.Imports.Plugins
             root.Register<ImporterNotificationCountManagerHandler>();
             root.Register<PrimaryITAHCCountManagerHandler>();
             root.Register<InspectionsSinceLastCheckCounterManagerHandler>();
+
+            root.Register<IImportQueryNoteCloner, ImportQueryNoteCloner>();
+            root.Register<AnnotationQueries>();
+            root.Register<CloneProcessesImportQueryHandler>();
 
             root.Register<ILogWriter, TimestampedTracingLogWriter>();
             root.Register<IImportsContextFactory, ImportsContextFactory>();
