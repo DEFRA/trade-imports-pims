@@ -1,6 +1,7 @@
 namespace Defra.Imports.UnitTests.Plugins
 {
     using Defra.Imports.Application.CommodityComplements;
+    using Defra.Imports.Application.CountriesOfTransit;
     using Defra.Imports.Application.DevolvedOffices;
     using Defra.Imports.Application.ImportQueries;
     using Defra.Imports.Application.ImpTypes;
@@ -238,6 +239,35 @@ namespace Defra.Imports.UnitTests.Plugins
                 var handler = scope.Resolve<PopulateImpTypeHandler>();
 
                 Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithRuntimeServices_ResolvesPopulateCountriesOfTransitHandler()
+        {
+            var runtime = new PluginRuntime();
+            using (var scope = PluginCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IPluginExecution>(runtime.CreateExecution());
+                scope.Register<IOrganizationService>(runtime.Service.Object);
+
+                var handler = scope.Resolve<PopulateCountriesOfTransitHandler>();
+
+                Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithOrganizationService_ResolvesTheCountriesOfTransitReplacer()
+        {
+            var runtime = new PluginRuntime();
+            using (var scope = PluginCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IOrganizationService>(runtime.Service.Object);
+
+                var replacer = scope.Resolve<ICountriesOfTransitReplacer>();
+
+                Assert.IsType<CountriesOfTransitReplacer>(replacer);
             }
         }
 

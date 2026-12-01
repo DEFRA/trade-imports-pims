@@ -2,6 +2,7 @@ namespace Defra.Imports.Plugins
 {
     using System;
     using Defra.Imports.Application.CommodityComplements;
+    using Defra.Imports.Application.CountriesOfTransit;
     using Defra.Imports.Application.DevolvedOffices;
     using Defra.Imports.Application.ImportQueries;
     using Defra.Imports.Application.ImpTypes;
@@ -47,6 +48,10 @@ namespace Defra.Imports.Plugins
             root.Register<IImpTypeResolver, ImpTypeResolver>();
             root.Register<ImpTypeQueries>();
             root.Register<PopulateImpTypeHandler>();
+
+            root.Register<ICountriesOfTransitReplacer, CountriesOfTransitReplacer>();
+            root.Register<CountryOfTransitQueries>();
+            root.Register<PopulateCountriesOfTransitHandler>();
 
             root.Register<IDevolvedOfficeResolver, DevolvedOfficeResolver>();
             root.Register<PostcodeRegionQueries>();

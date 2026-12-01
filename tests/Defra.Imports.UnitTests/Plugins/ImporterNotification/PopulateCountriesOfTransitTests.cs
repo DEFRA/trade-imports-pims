@@ -309,74 +309,37 @@ namespace Defra.Imports.UnitTests.Plugins.ImporterNotification
             Assert.Contains("The associate failed.", exception.ToString());
         }
 
-        // Suspected defect: Disassociate is called even when the notification has no countries, so Dataverse receives an
-        // empty collection. Whether it accepts one is not verified. Delete this test when the defect is decided.
+        // Step-contract cases: added with the migration, which introduced the check. The legacy plug-in ran in any step.
         [Fact]
-        public void Execute_WithNoExistingCountries_StillDisassociatesAnEmptyCollection()
+        public void Execute_WhenTheTargetIsMissing_ThrowsInvalidPluginExecutionWithoutCallingTheService()
         {
-            this.ForPostOperation("Update", PluginModes.Synchronous).WithTarget(this.Notification("GB"));
-            this.Runtime.Service.ReturnsRecords(IntersectTable);
-            this.Runtime.Service.ReturnsRecords(defra_country.EntityLogicalName, this.Country(Guid.NewGuid()));
-            var disassociations = this.RecordsDisassociations();
-            this.Runtime.Service.RecordsAssociations();
+            this.ForPostOperation("Update", PluginModes.Synchronous).WithoutTarget();
 
-            this.Execute();
-
-            Assert.Empty(Assert.Single(disassociations).RelatedEntities);
+            this.AssertExecuteFailsWithoutCallingService();
         }
 
-        // Suspected defect: Associate is called even when no country matches, so Dataverse receives an empty collection.
-        // Whether it accepts one is not verified. Delete this test when the defect is decided.
         [Fact]
-        public void Execute_WithNoMatchingCountries_StillAssociatesAnEmptyCollection()
+        public void Execute_UnsupportedMessage_ThrowsInvalidPluginExecutionWithoutCallingTheService()
         {
-            this.ForPostOperation("Update", PluginModes.Synchronous).WithTarget(this.Notification("XX"));
-            this.Runtime.Service.ReturnsRecords(IntersectTable, this.ExistingRow(Guid.NewGuid()));
-            this.Runtime.Service.ReturnsRecords(defra_country.EntityLogicalName);
-            this.RecordsDisassociations();
-            var associations = this.Runtime.Service.RecordsAssociations();
+            this.ForPostOperation("Delete", PluginModes.Synchronous).WithTarget(this.Notification("GB"));
 
-            this.Execute();
-
-            Assert.Empty(Assert.Single(associations).RelatedEntities);
+            this.AssertExecuteFailsWithoutCallingService();
         }
 
-        // Suspected defect: an empty entry (a trailing comma, a doubled comma or an empty value) is looked up as a
-        // country name of "", and an empty value still replaces the existing countries. Delete this test when the
-        // defect is decided.
-        [Theory]
-        [InlineData("")]
-        [InlineData("GB,")]
-        [InlineData("GB,,FR")]
-        public void Execute_WithAnEmptyEntry_QueriesACountryNameOfNothing(string states)
+        [Fact]
+        public void Execute_PreOperationStage_ThrowsInvalidPluginExecutionWithoutCallingTheService()
         {
-            this.ForPostOperation("Update", PluginModes.Synchronous).WithTarget(this.Notification(states));
-            this.Runtime.Service.ReturnsRecords(IntersectTable);
-            var queries = this.Runtime.Service.ReturnsRecords(defra_country.EntityLogicalName);
-            this.RecordsDisassociations();
-            this.Runtime.Service.RecordsAssociations();
+            this.Runtime.ForStep("Update", defraimp_ImporterNotification.EntityLogicalName, PluginStages.PreOperation, PluginModes.Synchronous).WithTarget(this.Notification("GB"));
 
-            this.Execute();
-
-            Assert.Contains(
-                Assert.Single(queries).GetAllConditions(),
-                condition => condition.AttributeName == defra_country.Fields.defra_name && (string)Assert.Single(condition.Values) == string.Empty);
+            this.AssertExecuteFailsWithoutCallingService();
         }
 
-        // Suspected defect: an existing row without a country identifier is disassociated as the empty identifier.
-        // Delete this test when the defect is decided.
         [Fact]
-        public void Execute_WithAnExistingRowWithoutACountry_DisassociatesTheEmptyIdentifier()
+        public void Execute_SynchronousCreate_ThrowsInvalidPluginExecutionWithoutCallingTheService()
         {
-            this.ForPostOperation("Update", PluginModes.Synchronous).WithTarget(this.Notification("GB"));
-            this.Runtime.Service.ReturnsRecords(IntersectTable, new Entity(IntersectTable));
-            this.Runtime.Service.ReturnsRecords(defra_country.EntityLogicalName);
-            var disassociations = this.RecordsDisassociations();
-            this.Runtime.Service.RecordsAssociations();
+            this.ForPostOperation("Create", PluginModes.Synchronous).WithTarget(this.Notification("GB"));
 
-            this.Execute();
-
-            Assert.Equal(Guid.Empty, Assert.Single(Assert.Single(disassociations).RelatedEntities).Id);
+            this.AssertExecuteFailsWithoutCallingService();
         }
 
         private static IEnumerable<FilterExpression> FilterGroups(FilterExpression filter)
