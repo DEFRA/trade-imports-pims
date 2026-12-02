@@ -12,6 +12,7 @@ namespace Defra.Imports.UnitTests.Workflows
     using Defra.Imports.Workflows;
     using Defra.Imports.Workflows.Autonumber;
     using Defra.Imports.Workflows.ImportApplication;
+    using Defra.Imports.Workflows.ImporterNotification;
     using Defra.Imports.Workflows.MatchRecord;
     using Defra.Imports.Workflows.Utils;
     using Defra.Imports.Xrm.Workflows;
@@ -380,6 +381,25 @@ namespace Defra.Imports.UnitTests.Workflows
                 scope.Register<PotentialRelatedImportRecordSearch>(new PotentialRelatedImportRecordSearch());
 
                 var handler = scope.Resolve<PotentialRelatedImportRecordSearchHandler>();
+
+                Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithRuntimeServices_ResolvesUpsertImporterNotificationHandler()
+        {
+            using (var scope = WorkflowCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IOrganizationService>(Mock.Of<IOrganizationService>());
+                scope.Register<ITracingService>(new RecordingTracingService());
+
+                // The host supplies a CodeActivityContext that cannot be constructed outside the workflow runtime;
+                // resolution only stores it, so an uninitialised instance is enough to prove the graph resolves.
+                scope.Register<CodeActivityContext>((CodeActivityContext)FormatterServices.GetUninitializedObject(typeof(CodeActivityContext)));
+                scope.Register<UpsertImporterNotification>(new UpsertImporterNotification());
+
+                var handler = scope.Resolve<UpsertImporterNotificationHandler>();
 
                 Assert.NotNull(handler);
             }

@@ -1,24 +1,22 @@
 ﻿namespace Defra.Imports.Workflows.ImporterNotification
 {
-    using System;
     using System.Activities;
-    using Defra.Imports.BusinessLogic;
-    using Defra.Imports.BusinessLogic.ImporterNotification;
-    using Defra.Imports.Infrastructure.Logging;
-    using Microsoft.Xrm.Sdk;
+    using Defra.Imports.Infrastructure.Workflows;
     using Microsoft.Xrm.Sdk.Workflow;
 
     /// <summary>
-    /// Create or update importer notification and related records from ASB message received.
+    /// Creates or updates an importer notification and its related records from an ASB message received from the INS
+    /// portal. The class name, the activity registration and the arguments are retained;
+    /// <see cref="UpsertImporterNotificationHandler"/> adapts the arguments and the application service does the work.
     /// </summary>
-    [CrmPluginRegistration(
-        nameof(UpsertImporterNotification),
-        "Upsert Importer Notification",
-        "Create or update importer notification and related records from an ASB message",
-        "Defra.Imports.Workflows.ImporterNotification",
-        IsolationModeEnum.Sandbox)]
-    public class UpsertImporterNotification : Defra.Imports.Workflows.WorkflowActivity
+    public sealed class UpsertImporterNotification : WorkflowActivityBase<UpsertImporterNotificationHandler>
     {
+        /// <summary>Initializes a new instance of the <see cref="UpsertImporterNotification"/> class.</summary>
+        public UpsertImporterNotification()
+            : base(WorkflowCompositionRoot.Root)
+        {
+        }
+
         /// <summary>
         /// Gets or sets the ASB message received from INS portal.
         /// </summary>
@@ -46,27 +44,5 @@
         [Output("Category")]
         [RequiredArgument]
         public OutArgument<string> Category { get; set; }
-
-        /// <inheritdoc />
-        internal override void ExecuteWorkflowActivity(CodeActivityContext context, IWorkflowContext workflowContext, IOrganizationService orgSvc, ILogWriter logWriter)
-        {
-            ProcessINSASBMessage processMessage = new ProcessINSASBMessage(orgSvc, logWriter);
-            try
-            {
-                var response = processMessage.UpsertImporterNotification(this.ASBMessage.Get(context));
-                logWriter.Log(Severity.Info, "UpsertImporterNotification", $"Response: {response.Item1}, Category: {response.Item2}, Message: {response.Item3}");
-                this.Response.Set(context, response.Item1);
-                this.Category.Set(context, response.Item2);
-                this.Message.Set(context, response.Item3);
-            }
-            catch (Exception ex)
-            {
-                var error = $"Error processing ASB message: {ex.Message}";
-                logWriter.Log(Severity.Error, "UpsertImporterNotification", error);
-                this.Response.Set(context, false);
-                this.Category.Set(context, "error");
-                this.Message.Set(context, error);
-            }
-        }
     }
 }

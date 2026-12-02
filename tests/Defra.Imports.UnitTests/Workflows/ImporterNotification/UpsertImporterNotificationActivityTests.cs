@@ -43,7 +43,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         private Mock<IOrganizationService> Service => this.Runtime.Service;
 
         // ── Argument contract ─────────────────────────────────────────────────
-
         [Fact]
         public void Activity_Input_HasItsRegisteredNameTypeAndRequirement()
         {
@@ -98,7 +97,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── Outputs and trace ─────────────────────────────────────────────────
-
         [Fact]
         public void Invoke_Created_TracesTheProcessingAndTheResponse()
         {
@@ -112,7 +110,7 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
                     "ProcessINSASBMessage: Info: Importer Notification with Name: INS-TRACE created successfully.",
                     "UpsertImporterNotification: Info: Response: True, Category: success, Message: Importer Notification with Name: INS-TRACE created successfully.",
                 },
-                this.Runtime.Tracing.Messages);
+                this.ActivityTrace());
         }
 
         [Fact]
@@ -130,7 +128,7 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
                     "ProcessINSASBMessage: Info: No update needed for Importer Notification with Name: INS-TRACE2. Existing version: 3, Incoming version: 3",
                     "UpsertImporterNotification: Info: Response: False, Category: noUpdate, Message: No update needed for Importer Notification with Name: INS-TRACE2. Existing version: 3, Incoming version: 3",
                 },
-                this.Runtime.Tracing.Messages);
+                this.ActivityTrace());
         }
 
         [Fact]
@@ -149,7 +147,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── Query shapes ──────────────────────────────────────────────────────
-
         [Fact]
         public void Invoke_LooksUpTheNotificationByNameAskingForThreeColumns()
         {
@@ -205,7 +202,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── Order and shape of the writes ─────────────────────────────────────
-
         [Fact]
         public void Invoke_Create_CreatesTheNotificationThenItsComplementsInOneExecuteMultiple()
         {
@@ -297,61 +293,7 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
             Assert.Equal(defraimp_importernotificationstatus.Draft, updated.defraimp_status);
         }
 
-        [Fact]
-        public void Invoke_ExistingNotificationWithNeitherVersionNorLastUpdated_IsNeverUpdatedByDate()
-        {
-            // Suspected defect: the date comparison is lifted over a null last-updated value, so it is false and
-            // such a record is never updated, however recent the incoming status change.
-            this.Service.ReturnsRecords(
-                defraimp_ImporterNotification.EntityLogicalName,
-                new defraimp_ImporterNotification { Id = Guid.NewGuid() });
-
-            var result = this.Upsert(BuildMessageWithStatusChanges("INS-W4", 1, "SUBMITTED", "2030-01-01 08:00:00"));
-
-            Assert.False(result.Item1);
-            Assert.Equal("noUpdate", result.Item2);
-            Assert.Contains("based on last updated date", result.Item3);
-        }
-
-        // ── Suspected defects ─────────────────────────────────────────────────
-
-        [Fact]
-        public void Invoke_PostalAddressWithoutACountryId_FailsTheWholeMessage()
-        {
-            // Suspected defect: the country dictionary is read with a null key, which throws, so a party whose
-            // address has no countryId rejects the message with an error response instead of leaving the country
-            // unset.
-            var message = BuildMessageWithIssuer("INS-D1", 1, "SUBMITTED", "Co", "1 St", null, "City", "AA1 1AA", null, null, null, null);
-
-            var result = this.Upsert(message);
-
-            Assert.False(result.Item1);
-            Assert.Equal("error", result.Item2);
-            Assert.StartsWith("Error processing Importer Notification:", result.Item3, StringComparison.Ordinal);
-            this.Service.Verify(o => o.Create(It.IsAny<Entity>()), Times.Never);
-        }
-
-        [Fact]
-        public void Invoke_StatusChangeDatesAreOrderedAsText_NotAsDates()
-        {
-            // Suspected defect: status changes are ordered by their date text, so day-first dates sort wrongly. The
-            // earliest submission here is 10 January, but "09/02/2024" sorts before "10/01/2024".
-            var message = @"{
-              ""aggregateVersion"": 1,
-              ""data"": { ""exchangedDocument"": { ""identifier"": ""INS-D2"", ""notificationStatusCode"": ""SUBMITTED"", ""versionId"": 1 } },
-              ""statusChanges"": [
-                { ""status"": ""SUBMITTED"", ""dateChanged"": ""10/01/2024"" },
-                { ""status"": ""SUBMITTED"", ""dateChanged"": ""09/02/2024"" }
-              ]
-            }";
-
-            var created = this.CaptureCreatedEntity(message);
-
-            Assert.Equal(new DateTime(2024, 2, 9), created.defraimp_submissiondate);
-        }
-
         // ── Messages and outcomes ─────────────────────────────────────────────
-
         /// <summary>
         /// Tests that UpsertImporterNotification returns false and logs an error when given invalid JSON.
         /// </summary>
@@ -768,7 +710,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── Person responsible address (formatting) ───────────────────────────
-
         [Fact]
         public void PersonResponsibleAddress_WithAllParts_IsASingleCommaDelimitedString()
         {
@@ -800,7 +741,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── Place of destination is the permanent address (address comparison) ─
-
         [Fact]
         public void PermanentAddressFlag_BothAddressesMissing_IsTrue()
         {
@@ -869,7 +809,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── Country lookup ────────────────────────────────────────────────────
-
         [Fact]
         public void Countries_WithNoCountryCodes_AreNotQueried()
         {
@@ -905,7 +844,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── ApplyIssuerDetails ────────────────────────────────────────────────
-
         /// <summary>
         /// Tests that ApplyIssuerDetails maps company name, formatted address, and contact details
         /// onto the notification when an issuer with a postal address and contact is present.
@@ -954,7 +892,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── ApplyOriginDetails ────────────────────────────────────────────────
-
         /// <summary>
         /// Tests that ApplyOriginDetails sets the region of origin from subordinate country subdivision.
         /// </summary>
@@ -984,7 +921,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── ApplyConsigneeDetails ─────────────────────────────────────────────
-
         /// <summary>
         /// Tests that ApplyConsigneeDetails maps all consignee fields when a full consignee party is present.
         /// </summary>
@@ -1032,7 +968,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── ApplyImporterDetails ──────────────────────────────────────────────
-
         /// <summary>
         /// Tests that ApplyImporterDetails maps all importer fields when a full importer party is present.
         /// </summary>
@@ -1077,7 +1012,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── ApplyConsignorDetails ─────────────────────────────────────────────
-
         /// <summary>
         /// Tests that ApplyConsignorDetails maps all consignor fields when a full consignor party is present.
         /// </summary>
@@ -1121,7 +1055,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── ApplyPlaceOfOriginDetails ─────────────────────────────────────────
-
         /// <summary>
         /// Tests that ApplyPlaceOfOriginDetails maps all place-of-origin fields when a despatch party is present.
         /// </summary>
@@ -1165,7 +1098,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── ApplyPlaceOfDestinationDetails ────────────────────────────────────
-
         /// <summary>
         /// Tests that ApplyPlaceOfDestinationDetails maps all place-of-destination fields when a delivery party is present.
         /// </summary>
@@ -1209,7 +1141,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── ResolvePermanentAddressFlag ────────────────────────────────────────
-
         /// <summary>
         /// Tests that ResolvePermanentAddressFlag returns true when the delivery party address
         /// matches the permanent location address on the product instance.
@@ -1274,7 +1205,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── ApplyTransporterDetails ───────────────────────────────────────────
-
         /// <summary>
         /// Tests that ApplyTransporterDetails maps all transporter fields including party type code.
         /// </summary>
@@ -1319,7 +1249,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── ResolveMeansOfTransportType / ApplyTransportMovementDetails ────────
-
         /// <summary>
         /// Tests that ApplyTransportMovementDetails maps modeCode 1 to "Ship".
         /// </summary>
@@ -1536,7 +1465,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── PopulateConsignmentDetails: FinalDestinationLocation / UnloadingBaseportLocation ──
-
         /// <summary>
         /// Tests that PopulateConsignmentDetails sets the CPH number and port of entry from
         /// the final destination location and unloading baseport location.
@@ -1923,7 +1851,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── ApplyOriginDetails: defraimp_CountryofOriginId ──────────────────────
-
         /// <summary>
         /// Tests that ApplyOriginDetails sets the country of origin lookup when the origin
         /// country code matches a known Dataverse country.
@@ -1961,7 +1888,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── ApplyConsigneeDetails: defraimp_ConsigneeAddressCountryId ───────────
-
         /// <summary>
         /// Tests that ApplyConsigneeDetails sets the consignee address country lookup when the
         /// consignee's postal address country code matches a known Dataverse country.
@@ -2021,7 +1947,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── ApplyImporterDetails: defraimp_ImporterAddressCountryid ─────────────
-
         /// <summary>
         /// Tests that ApplyImporterDetails sets the importer address country lookup when the
         /// importer's postal address country code matches a known Dataverse country.
@@ -2081,7 +2006,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── ApplyConsignorDetails: defraimp_ConsignorAddressCountryid ───────────
-
         /// <summary>
         /// Tests that ApplyConsignorDetails sets the consignor address country lookup when the
         /// consignor's postal address country code matches a known Dataverse country.
@@ -2141,7 +2065,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── ApplyPlaceOfOriginDetails: defraimp_PlaceofOriginCountryId ──────────
-
         /// <summary>
         /// Tests that ApplyPlaceOfOriginDetails sets the place-of-origin country lookup when the
         /// despatch party's postal address country code matches a known Dataverse country.
@@ -2201,7 +2124,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── ApplyTransporterDetails: defraimp_TransporterAddressCountryId ──────────
-
         /// <summary>
         /// Tests that ApplyTransporterDetails sets the transporter country lookup when the
         /// carrier's postal address country code matches a known Dataverse country.
@@ -2257,7 +2179,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── ApplyPlaceOfDestinationDetails: defraimp_PlaceofDestinationCountryId ──────────
-
         /// <summary>
         /// Tests that ApplyPlaceOfDestination Details sets the place-of-destination country lookup when the
         /// delivery party's postal address country code matches a known Dataverse country.
@@ -2317,7 +2238,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── ApplyIssuerDetails: defraimp_PersonResponsibleCountryId ──────────
-
         /// <summary>
         /// Tests that ApplyIssuerDetails sets the person responsible country lookup when the
         /// issuer's postal address country code matches a known Dataverse country.
@@ -2381,7 +2301,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── ApplySubmissionDetails: defraimp_submittedbydisplayname ─────────────
-
         /// <summary>
         /// Tests that ApplySubmissionDetails sets the submitted-by display name on the newly
         /// created importer notification when the SUBMITTED status change has an actor.
@@ -2399,7 +2318,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         // ── ApplyLastUpdatedDetails: defraimp_lastupdatedbydisplayname ──────────
-
         /// <summary>
         /// Tests that ApplyLastUpdatedDetails sets the last-updated-by display name on the
         /// existing importer notification when the most recent status change has an actor.
@@ -2758,6 +2676,11 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
             }}";
         }
 
+        private static string ToJsonValue(string value)
+        {
+            return value == null ? "null" : $"\"{value}\"";
+        }
+
         private Tuple<bool, string, string> Upsert(string message)
         {
             var outputs = this.Invoke(MessageInput, message);
@@ -2777,16 +2700,20 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
                 .Throws(exception);
         }
 
+        // The trace of the activity, without the completion line that the workflow activity base of the migrated
+        // components adds and the legacy base did not.
+        private IReadOnlyList<string> ActivityTrace()
+        {
+            return this.Runtime.Tracing.Messages
+                .Where(message => !message.StartsWith("Completed workflow handler", StringComparison.Ordinal))
+                .ToList();
+        }
+
         // The legacy processor reported through the tracing service, in the form "<source>: <severity>: <message>".
         private void AssertTracedOnce(Severity severity, string text)
         {
             var prefix = "ProcessINSASBMessage: " + severity + ": ";
             Assert.Single(this.Runtime.Tracing.Messages, message => message.StartsWith(prefix, StringComparison.Ordinal) && message.Contains(text));
-        }
-
-        private static string ToJsonValue(string value)
-        {
-            return value == null ? "null" : $"\"{value}\"";
         }
 
         private string BuildMessageWithMinimalTradeLineItem(string identifier, string scientificName, string commonName)

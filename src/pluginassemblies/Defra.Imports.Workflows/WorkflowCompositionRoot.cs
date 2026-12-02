@@ -3,6 +3,7 @@ namespace Defra.Imports.Workflows
     using System;
     using Defra.Imports.Application.FieldMapping;
     using Defra.Imports.Application.FetchXml;
+    using Defra.Imports.Application.ImporterNotifications;
     using Defra.Imports.Application.InspectionRequirements;
     using Defra.Imports.Application.PlaceOfOrigin;
     using Defra.Imports.Application.RiskAssessments;
@@ -13,6 +14,7 @@ namespace Defra.Imports.Workflows
     using Defra.Imports.Infrastructure.Logging;
     using Defra.Imports.Workflows.Autonumber;
     using Defra.Imports.Workflows.ImportApplication;
+    using Defra.Imports.Workflows.ImporterNotification;
     using Defra.Imports.Workflows.MatchRecord;
     using Defra.Imports.Workflows.Utils;
     using Defra.Imports.Xrm.Workflows;
@@ -57,6 +59,10 @@ namespace Defra.Imports.Workflows
             root.Register<CountRecordsByFetchXmlHandler>();
             root.Register<IPotentialRelatedImportRecordAssociator, PotentialRelatedImportRecordAssociator>();
             root.Register<PotentialRelatedImportRecordSearchHandler>();
+            root.Register<ImporterNotificationMessageQueries>();
+            root.Register<ImporterNotificationComplementWriter>();
+            root.Register<IImporterNotificationUpserter, ImporterNotificationUpserter>();
+            root.Register<UpsertImporterNotificationHandler>();
 
             // The legacy workflow activities traced without timestamps.
             root.Register<ILogWriter, UntimestampedTracingLogWriter>();
