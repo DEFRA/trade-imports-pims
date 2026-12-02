@@ -669,7 +669,8 @@ The last package deletes the code that the legacy entry points used and that not
   - `Defra.Imports.Workflows\WorkflowActivity.cs`, an abstract activity base in the workflow head that nothing derived from.
   - Both projects' entries in `Defra.Imports.sln` (project, nesting and shared-import lines), and their imports in `Defra.Imports.Container`, `Defra.Imports.Plugins` and `Defra.Imports.Workflows`.
   - Their `.shproj` and `.projitems` files went with the projects. There were no tests of this code left to delete: earlier packages removed them.
-- **Not deleted:** `Defra.Imports.Infrastructure\Logging` (`ILogWriter` and the tracing writers), which migrated handlers and services use. `tests\Defra.Imports.UnitTests\Workflows\WorkflowActivityTests.cs`, the old loose-mock test base, which no test now derives from; the plan does not assign it to this package, so it is left for a decision.
+- **Also deleted, at the maintainer's request:** `tests\Defra.Imports.UnitTests\Workflows\WorkflowActivityTests.cs`, the old loose-mock test base, which no test derived from. The plan does not assign it to this package.
+- **Not deleted:** `Defra.Imports.Infrastructure\Logging` (`ILogWriter` and the tracing writers), which migrated handlers and services use.
 - **Behaviour preserved:** by construction, because only unreferenced code was removed. The assemblies no longer carry the unused types, so `Plugins.dll` and `Workflows.dll` are smaller and expose fewer public types. No solution metadata named them.
 - **Characterisation tests:** none written; none needed, for the reason above. No existing assertion or set-up changed. Release builds of both heads succeed with no errors (121 and 122 warnings, none in a file this package changed, since no `.cs` file was edited). The unit tests pass: 1,911 in all.
 - **Step-contract validation:** not applicable. This package registers nothing and changes no plug-in or activity.
