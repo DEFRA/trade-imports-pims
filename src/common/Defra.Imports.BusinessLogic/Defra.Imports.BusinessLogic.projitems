@@ -68,7 +68,6 @@
     <Compile Include="$(MSBuildThisFileDirectory)Itahc\JsonFormatterClassObjects\IdentificationParameterSetObjects\IdentificationParameterSetList.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Itahc\JsonFormatterClassObjects\IdentificationParameterSetObjects\IdentificationParameterSetObject.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Itahc\PopulateFormattedJSONTextFields.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Itahc\PopulateReplacesAndReplacedByBusinessLogic.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Plugin.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)RepoInterfaces\IConfigurationParameterRepository.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)RepositoryFactory.cs" />

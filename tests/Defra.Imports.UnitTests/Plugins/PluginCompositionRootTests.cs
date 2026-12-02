@@ -6,6 +6,7 @@ namespace Defra.Imports.UnitTests.Plugins
     using Defra.Imports.Application.ImportQueries;
     using Defra.Imports.Application.ImpTypes;
     using Defra.Imports.Application.InspectionRequirements;
+    using Defra.Imports.Application.Replacements;
     using Defra.Imports.Application.WatchLists;
     using Defra.Imports.Dataverse.Contexts;
     using Defra.Imports.Dataverse.Queries;
@@ -224,6 +225,35 @@ namespace Defra.Imports.UnitTests.Plugins
                 var factory = scope.Resolve<IImportsContextFactory>();
 
                 Assert.IsType<ImportsContextFactory>(factory);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithRuntimeServices_ResolvesPopulateReplacesAndReplacedByHandler()
+        {
+            var runtime = new PluginRuntime();
+            using (var scope = PluginCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IPluginExecution>(runtime.CreateExecution());
+                scope.Register<IOrganizationService>(runtime.Service.Object);
+
+                var handler = scope.Resolve<PopulateReplacesAndReplacedByHandler>();
+
+                Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithOrganizationService_ResolvesTheReplacementLinker()
+        {
+            var runtime = new PluginRuntime();
+            using (var scope = PluginCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IOrganizationService>(runtime.Service.Object);
+
+                var linker = scope.Resolve<IReplacementLinker>();
+
+                Assert.IsType<ReplacementLinker>(linker);
             }
         }
 

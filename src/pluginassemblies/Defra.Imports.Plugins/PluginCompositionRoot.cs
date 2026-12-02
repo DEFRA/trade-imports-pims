@@ -8,6 +8,7 @@ namespace Defra.Imports.Plugins
     using Defra.Imports.Application.ImpTypes;
     using Defra.Imports.Application.InspectionRequirements;
     using Defra.Imports.Application.PlaceOfOrigin;
+    using Defra.Imports.Application.Replacements;
     using Defra.Imports.Application.WatchLists;
     using Defra.Imports.Dataverse.Contexts;
     using Defra.Imports.Dataverse.Model;
@@ -57,6 +58,10 @@ namespace Defra.Imports.Plugins
             root.Register<PostcodeRegionQueries>();
             root.Register<ImporterNotification.PopulateDevolvedOfficeHandler>();
             root.Register<Itahc.PopulateDevolvedOfficeHandler>();
+
+            root.Register<IReplacementLinker, ReplacementLinker>();
+            root.Register<ReplacementQueries>();
+            root.Register<PopulateReplacesAndReplacedByHandler>();
 
             root.AddInspectionRequirements();
             root.Register<DetermineInspectionRequirementHandler>();

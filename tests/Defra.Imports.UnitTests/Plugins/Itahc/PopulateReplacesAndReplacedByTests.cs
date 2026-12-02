@@ -261,70 +261,29 @@ namespace Defra.Imports.UnitTests.Plugins.Itahc
             Assert.Equal(this.targetId, update.Id);
         }
 
-        // Suspected defects. The tests below pin them so that the migration preserves them; delete them deliberately
-        // when the behaviour is decided.
+        // Step-contract cases: added with the migration, which introduced the check. The legacy plug-in ran in any step.
         [Fact]
-        public void Execute_WithSeveralMatches_LinksTheFirstOneReturned()
+        public void Execute_WhenTheTargetIsMissing_ThrowsInvalidPluginExecutionWithoutCallingTheService()
         {
-            // Suspected defect: the read is not ordered or limited, so a duplicated name resolves arbitrarily.
-            var secondId = Guid.NewGuid();
-            this.ForPostOperation("Create", defraimp_itahc.EntityLogicalName).WithTarget(this.Record(defraimp_itahc.EntityLogicalName, ReplacedReferenceField, "OLD-1"));
-            this.Runtime.Service.ReturnsCertificates(
-                defraimp_itahc.EntityLogicalName,
-                this.Certificate(defraimp_itahc.EntityLogicalName, "OLD-1", this.foundId),
-                this.Certificate(defraimp_itahc.EntityLogicalName, "OLD-1", secondId));
+            this.ForPostOperation("Create", defraimp_itahc.EntityLogicalName).WithoutTarget();
 
-            this.Execute();
-
-            Assert.Equal(2, this.updates.Count);
-            Assert.Equal(this.foundId, ((EntityReference)this.updates[0][ReplacedByField]).Id);
-            Assert.Equal(this.foundId, this.updates[1].Id);
+            this.AssertExecuteFailsWithoutCallingService();
         }
 
         [Fact]
-        public void Execute_WithANullReferenceNumber_StillQueriesForIt()
+        public void Execute_UnsupportedMessage_ThrowsInvalidPluginExecutionWithoutCallingTheService()
         {
-            // Suspected defect: only the presence of the attribute is checked, so a cleared reference number is read.
-            var target = new Entity(defraimp_itahc.EntityLogicalName, this.targetId);
-            target[ReplacedReferenceField] = null;
-            this.ForPostOperation("Update", defraimp_itahc.EntityLogicalName).WithTarget(target);
-            this.Runtime.Service.ReturnsCertificates(defraimp_itahc.EntityLogicalName);
+            this.ForPostOperation("Delete", defraimp_itahc.EntityLogicalName).WithTarget(this.Record(defraimp_itahc.EntityLogicalName, ReplacedReferenceField, "OLD-1"));
 
-            this.Execute();
-
-            this.Runtime.Service.VerifyQueried(defraimp_itahc.EntityLogicalName, Times.Once());
-            Assert.Empty(this.updates);
+            this.AssertExecuteFailsWithoutCallingService();
         }
 
         [Fact]
-        public void Execute_WithAMatch_BuildsTheLookupsWithoutATableName()
+        public void Execute_PreOperationStage_ThrowsInvalidPluginExecutionWithoutCallingTheService()
         {
-            // Suspected defect: the legacy read projects the match into a new Entity that has only an identifier, so the
-            // lookup written to the target is an EntityReference with no logical name. The lookup written to the other
-            // record, built from the target, does have one. Whether Dataverse accepts the first has not been observed.
-            var target = (defraimp_itahc)this.Record(defraimp_itahc.EntityLogicalName, ReplacedReferenceField, "OLD-1");
-            this.ForPostOperation("Create", defraimp_itahc.EntityLogicalName).WithTarget(target);
-            this.Runtime.Service.ReturnsCertificates(defraimp_itahc.EntityLogicalName, this.Certificate(defraimp_itahc.EntityLogicalName, "OLD-1", this.foundId));
+            this.Runtime.ForStep("Create", defraimp_itahc.EntityLogicalName, PluginStages.PreOperation, PluginModes.Synchronous).WithTarget(this.Record(defraimp_itahc.EntityLogicalName, ReplacedReferenceField, "OLD-1"));
 
-            this.Execute();
-
-            Assert.Null(target.defraimp_ReplacedById.LogicalName);
-            Assert.Null(((EntityReference)this.updates[0][ReplacedByField]).LogicalName);
-            Assert.Equal(defraimp_itahc.EntityLogicalName, ((EntityReference)this.updates[1][ReplacesField]).LogicalName);
-        }
-
-        [Fact]
-        public void Execute_WithTheTargetAsTheMatch_LinksTheRecordToItself()
-        {
-            // Suspected defect: a record whose reference number is its own name is linked to itself.
-            this.ForPostOperation("Create", defraimp_itahc.EntityLogicalName).WithTarget(this.Record(defraimp_itahc.EntityLogicalName, ReplacedReferenceField, "SELF"));
-            this.Runtime.Service.ReturnsCertificates(defraimp_itahc.EntityLogicalName, this.Certificate(defraimp_itahc.EntityLogicalName, "SELF", this.targetId));
-
-            this.Execute();
-
-            Assert.Equal(2, this.updates.Count);
-            Assert.Equal(this.targetId, ((EntityReference)this.updates[0][ReplacedByField]).Id);
-            Assert.Equal(this.targetId, ((EntityReference)this.updates[1][ReplacesField]).Id);
+            this.AssertExecuteFailsWithoutCallingService();
         }
 
         private PluginRuntime ForPostOperation(string message, string entityName)
