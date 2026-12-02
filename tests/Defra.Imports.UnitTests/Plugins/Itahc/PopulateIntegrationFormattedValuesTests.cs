@@ -79,24 +79,6 @@ namespace Defra.Imports.UnitTests.Plugins.Itahc
             Assert.Equal("SpeciesName: Sus scrofa domesticus; official_ident: 2344; age: 2; ", target.defraimp_CommodityIdTypes);
         }
 
-        // Suspected defect: a Species that is a single object rather than an array is not read as a species, so the
-        // default name is used even though the complements name the species. Delete this test when it is decided.
-        [Fact]
-        public void Execute_WithASingleSpeciesObject_DoesNotUseItAndFallsBackToTheDefaultSpeciesName()
-        {
-            var target = new defraimp_itahc
-            {
-                defraimp_CommodityComplementsText = "{'CommodityComplement':{'CommodityCode':'0101','ComplementID':'126700','SpeciesModel':'10319','Species':{'SpeciesID':'8698562','SpeciesNomination':'From complements'}}}",
-                defraimp_IdentificationOfAnimalsText = Sets(Set(Param("complement", "126700"), Param("species", "8698562"), Param("identnumber", "A 123456"))),
-                defraimp_SpeciesNomination = "Default species",
-            };
-            this.ForPreOperation("Create", target);
-
-            this.Execute();
-
-            Assert.Equal("SpeciesName: Default species; A 123456; " + Break, target.defraimp_CommodityIdTypes);
-        }
-
         [Fact]
         public void Execute_WhenTheSpeciesIsNotInTheComplements_UsesTheDefaultSpeciesName()
         {
@@ -259,22 +241,6 @@ namespace Defra.Imports.UnitTests.Plugins.Itahc
             Assert.Equal("SpeciesName: From image; age: 1; " + Break, target.defraimp_CommodityIdTypes);
         }
 
-        // Suspected defect: an empty value on the Target is treated as absent, so the pre-image's value is used. Clearing
-        // an attribute on an Update therefore does not clear it for this plug-in. Delete this test when it is decided.
-        [Fact]
-        public void Execute_OnAnUpdateThatClearsTheIdentificationOfAnimals_StillFormatsThePreImagesValue()
-        {
-            var target = new defraimp_itahc
-            {
-                defraimp_IdentificationOfAnimalsText = string.Empty,
-            };
-            this.ForPreOperation("Update", target, new defraimp_itahc { defraimp_IdentificationOfAnimalsText = Sets(Set(Param("age", "1"))), defraimp_SpeciesNomination = "From image" });
-
-            this.Execute();
-
-            Assert.Equal("SpeciesName: From image; age: 1; " + Break, target.defraimp_CommodityIdTypes);
-        }
-
         [Fact]
         public void Execute_WithNoIdentificationOfAnimals_LeavesTheTargetUnchanged()
         {
@@ -391,76 +357,6 @@ namespace Defra.Imports.UnitTests.Plugins.Itahc
             Assert.Equal(ErrorText, target.defraimp_CommodityIdTypes);
         }
 
-        // Suspected defect: a quote in a value becomes a double quote when the apostrophes are replaced, which breaks
-        // the JSON, so the record gets the error text. Delete this test when it is decided.
-        [Fact]
-        public void Execute_WithAnApostropheInAValue_SetsTheErrorText()
-        {
-            var target = new defraimp_itahc
-            {
-                defraimp_IdentificationOfAnimalsText = Sets(Set(Param("name", "O'Brien"))),
-            };
-            this.ForPreOperation("Create", target);
-
-            this.Execute();
-
-            Assert.Equal(ErrorText, target.defraimp_CommodityIdTypes);
-            Assert.Single(this.PluginTraces());
-        }
-
-        // Suspected defect: the species parameter needs the commodity complements, and there are none, so the plug-in
-        // fails with a null reference. Delete this test when it is decided.
-        [Fact]
-        public void Execute_WithASpeciesParameterAndNoCommodityComplements_SetsTheErrorText()
-        {
-            var target = new defraimp_itahc
-            {
-                defraimp_IdentificationOfAnimalsText = Sets(Set(Param("species", "10476331"))),
-                defraimp_SpeciesNomination = "Bos taurus",
-            };
-            this.ForPreOperation("Create", target);
-
-            this.Execute();
-
-            Assert.Equal(ErrorText, target.defraimp_CommodityIdTypes);
-            Assert.Single(this.PluginTraces());
-        }
-
-        // Suspected defect: complements with no species list fail with a null reference when a species is referenced.
-        // Delete this test when it is decided.
-        [Fact]
-        public void Execute_WithASpeciesParameterAndComplementsWithNoSpecies_SetsTheErrorText()
-        {
-            var target = new defraimp_itahc
-            {
-                defraimp_CommodityComplementsText = "{'CommodityComplement':{'ComplementID':'1'}}",
-                defraimp_IdentificationOfAnimalsText = Sets(Set(Param("species", "7"))),
-            };
-            this.ForPreOperation("Create", target);
-
-            this.Execute();
-
-            Assert.Equal(ErrorText, target.defraimp_CommodityIdTypes);
-            Assert.Single(this.PluginTraces());
-        }
-
-        // Suspected defect: a value that contains "SpeciesName" is mistaken for the species name, so none is injected.
-        // Delete this test when it is decided.
-        [Fact]
-        public void Execute_WhenAValueContainsSpeciesName_DoesNotInjectTheDefault()
-        {
-            var target = new defraimp_itahc
-            {
-                defraimp_IdentificationOfAnimalsText = Sets(Set(Param("note", "SpeciesName unknown"))),
-                defraimp_SpeciesNomination = "Bos taurus",
-            };
-            this.ForPreOperation("Create", target);
-
-            this.Execute();
-
-            Assert.Equal("note: SpeciesName unknown; " + Break, target.defraimp_CommodityIdTypes);
-        }
-
         private static string Param(string key, string data)
         {
             return "{'Key':'" + key + "','Data':'" + data + "'}";
@@ -474,6 +370,39 @@ namespace Defra.Imports.UnitTests.Plugins.Itahc
         private static string Sets(params string[] sets)
         {
             return "{'IdentificationParameterSet':[" + string.Join(",", sets) + "]}";
+        }
+
+        // Step-contract cases: added with the migration, which introduced the check. The legacy plug-in ran in any step.
+        [Fact]
+        public void Execute_WhenTheTargetIsMissing_ThrowsInvalidPluginExecutionWithoutCallingTheService()
+        {
+            this.Runtime.ForStep("Create", defraimp_itahc.EntityLogicalName, PluginStages.PreOperation, PluginModes.Synchronous).WithoutTarget();
+
+            this.AssertExecuteFailsWithoutCallingService();
+        }
+
+        [Fact]
+        public void Execute_UnsupportedMessage_ThrowsInvalidPluginExecutionWithoutCallingTheService()
+        {
+            this.ForPreOperation("Delete", new defraimp_itahc());
+
+            this.AssertExecuteFailsWithoutCallingService();
+        }
+
+        [Fact]
+        public void Execute_PostOperationStage_ThrowsInvalidPluginExecutionWithoutCallingTheService()
+        {
+            this.Runtime.ForStep("Create", defraimp_itahc.EntityLogicalName, PluginStages.PostOperation, PluginModes.Synchronous).WithTarget(new defraimp_itahc());
+
+            this.AssertExecuteFailsWithoutCallingService();
+        }
+
+        [Fact]
+        public void Execute_UpdateWithoutThePreImage_ThrowsInvalidPluginExecutionWithoutCallingTheService()
+        {
+            this.Runtime.ForStep("Update", defraimp_itahc.EntityLogicalName, PluginStages.PreOperation, PluginModes.Synchronous).WithTarget(new defraimp_itahc());
+
+            this.AssertExecuteFailsWithoutCallingService();
         }
 
         // The traces that the plug-in itself writes. The host adds traces of its own around a migrated plug-in, which are

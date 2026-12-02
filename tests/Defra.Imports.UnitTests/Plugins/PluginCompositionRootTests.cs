@@ -1,6 +1,7 @@
 namespace Defra.Imports.UnitTests.Plugins
 {
     using Defra.Imports.Application.CommodityComplements;
+    using Defra.Imports.Application.CommodityIdTypes;
     using Defra.Imports.Application.CountriesOfTransit;
     using Defra.Imports.Application.DevolvedOffices;
     using Defra.Imports.Application.IdentificationFormatting;
@@ -255,6 +256,33 @@ namespace Defra.Imports.UnitTests.Plugins
                 var linker = scope.Resolve<IReplacementLinker>();
 
                 Assert.IsType<ReplacementLinker>(linker);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithRuntimeServices_ResolvesPopulateIntegrationFormattedValuesHandler()
+        {
+            var runtime = new PluginRuntime();
+            using (var scope = PluginCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IPluginExecution>(runtime.CreateExecution());
+                scope.Register<IOrganizationService>(runtime.Service.Object);
+                scope.Register<ITracingService>(runtime.Tracing);
+
+                var handler = scope.Resolve<PopulateIntegrationFormattedValuesHandler>();
+
+                Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScope_ResolvesTheCommodityIdTypesFormatter()
+        {
+            using (var scope = PluginCompositionRoot.Root.CreateExecutionScope())
+            {
+                var formatter = scope.Resolve<ICommodityIdTypesFormatter>();
+
+                Assert.IsType<CommodityIdTypesFormatter>(formatter);
             }
         }
 

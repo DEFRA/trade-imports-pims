@@ -2,6 +2,7 @@ namespace Defra.Imports.Plugins
 {
     using System;
     using Defra.Imports.Application.CommodityComplements;
+    using Defra.Imports.Application.CommodityIdTypes;
     using Defra.Imports.Application.CountriesOfTransit;
     using Defra.Imports.Application.DevolvedOffices;
     using Defra.Imports.Application.IdentificationFormatting;
@@ -66,6 +67,9 @@ namespace Defra.Imports.Plugins
 
             root.Register<IIdentificationFormatter, IdentificationFormatter>();
             root.Register<PopulateIdentificationFormatJsonHandler>();
+
+            root.Register<ICommodityIdTypesFormatter, CommodityIdTypesFormatter>();
+            root.Register<PopulateIntegrationFormattedValuesHandler>();
 
             root.AddInspectionRequirements();
             root.Register<DetermineInspectionRequirementHandler>();

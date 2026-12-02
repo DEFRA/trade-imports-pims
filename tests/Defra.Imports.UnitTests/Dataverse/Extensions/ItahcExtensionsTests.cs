@@ -76,6 +76,50 @@ namespace Defra.Imports.UnitTests.Dataverse.Extensions
         }
 
         [Fact]
+        public void ToCommodityIdTypesContext_NullItahc_ThrowsArgumentNullException()
+        {
+            Assert.Throws<ArgumentNullException>(() => ((defraimp_itahc)null).ToCommodityIdTypesContext());
+        }
+
+        [Fact]
+        public void ToCommodityIdTypesContext_Itahc_ProjectsTheTwoTextsAndTheSpeciesName()
+        {
+            var itahc = new defraimp_itahc
+            {
+                defraimp_CommodityComplementsText = "complements",
+                defraimp_IdentificationOfAnimalsText = "animals",
+                defraimp_SpeciesNomination = "Bos taurus",
+            };
+
+            var context = itahc.ToCommodityIdTypesContext();
+
+            Assert.Equal("complements", context.CommodityComplementsText);
+            Assert.Equal("animals", context.IdentificationOfAnimalsText);
+            Assert.Equal("Bos taurus", context.SpeciesNomination);
+        }
+
+        [Fact]
+        public void ToCommodityIdTypesContext_ItahcWithoutTheAttributes_ProjectsNull()
+        {
+            var context = new defraimp_itahc { defraimp_SpeciesNomination = "Bos taurus" }.ToCommodityIdTypesContext();
+
+            Assert.Null(context.CommodityComplementsText);
+            Assert.Null(context.IdentificationOfAnimalsText);
+            Assert.Equal("Bos taurus", context.SpeciesNomination);
+        }
+
+        [Fact]
+        public void ToCommodityIdTypesContext_Itahc_DoesNotModifyTheItahc()
+        {
+            var itahc = new defraimp_itahc { defraimp_IdentificationOfAnimalsText = "animals" };
+            var attributes = itahc.Attributes.ToDictionary(pair => pair.Key, pair => pair.Value);
+
+            itahc.ToCommodityIdTypesContext();
+
+            Assert.Equal(attributes, itahc.Attributes.ToDictionary(pair => pair.Key, pair => pair.Value));
+        }
+
+        [Fact]
         public void CreateItahcWatchFlagsContext_NullReference_ThrowsArgumentNullException()
         {
             Assert.Throws<ArgumentNullException>(() => new CreateItahcWatchFlagsContext(null, "name", null, null, null, null, null));
