@@ -1,7 +1,7 @@
 # 0001. Lightweight DI Scaffold for Dataverse Plug-ins and Custom Workflow Activities
 
-- **Status**: Proposed. The pattern is implemented and unit-tested, and six plug-ins and two custom workflow activities (CWAs) have been migrated to it in source. Nothing has been validated in a live Dataverse environment. Normal review approval is still required.
-- **Date**: 2026-10-22 (last updated 2026-11-19)
+- **Status**: Proposed. The pattern is implemented and unit-tested, and every code-based plug-in (17) and custom workflow activity (CWA, 17) has been migrated to it in source. The legacy base classes, repositories and the `Defra.Imports.BusinessLogic` and `Defra.Imports.Repositories` shared projects have been deleted. Nothing has been validated in a live Dataverse environment. Normal review approval is still required.
+- **Date**: 2026-10-22 (last updated 2026-12-02)
 - **Related requirement(s)**: None. No Epic, Feature, User Story or `AB#` item was supplied, so no work-item traceability is recorded. One is needed before a pull request is raised.
 - **Related ADR(s)**: None.
 - **Decision confidence**: **Medium**. The composition and scoping mechanics, the two host adapters and every migrated slice are covered by unit tests, and both deployment heads build in Release. Confidence cannot be High until the migrated components have run in a Dataverse environment (see "Open Questions / Assumptions").
@@ -72,7 +72,7 @@ Adopt a small, owned dependency injection scaffold and a three-layer shared-sour
 - **Cost impact**: no new licence, connector, runtime dependency or infrastructure. One-off engineering and regression effort per migration.
 - **Impact on other solutions/environments**: none intended. No schema, registration or solution metadata changes. Both heads remain single self-contained DLLs, and the ephemeral environment and Package Deployer model is unchanged.
 - **Technical debt impact**: Reduces, for each migrated slice.
-- **Architecture debt impact**: Reduces. Mixed `Model` ownership is eliminated. Two patterns coexist until the remaining 11 plug-ins and the unmigrated CWAs move.
+- **Architecture debt impact**: Reduces. Mixed `Model` ownership is eliminated. One pattern remains: no legacy entry point or base class is left, and the two shared projects that held them are gone.
 
 ### Non-functional considerations
 
