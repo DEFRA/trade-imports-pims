@@ -76,6 +76,11 @@
         {
             var underlyingType = Nullable.GetUnderlyingType(targetType) ?? targetType;
 
+            if (rawValue != null && targetType.IsInstanceOfType(rawValue))
+            {
+                return rawValue;
+            }
+
             if (rawValue == null)
             {
                 if (!targetType.IsValueType || Nullable.GetUnderlyingType(targetType) != null)

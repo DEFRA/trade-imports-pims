@@ -324,6 +324,19 @@
             return controls?.Cast<XmlNode>() ?? Enumerable.Empty<XmlNode>();
         }
 
+        /// <summary>
+        /// Gets the form ID of the first form configured on a quick view control.
+        /// </summary>
+        /// <param name="formId">The form ID.</param>
+        /// <param name="quickViewControlId">The quick view control ID.</param>
+        /// <returns>The quick view form ID.</returns>
+        public Guid GetQuickViewFormId(Guid formId, string quickViewControlId)
+        {
+            return this.GetQuickViewControlFormIds(formId).TryGetValue(quickViewControlId, out var ids) && ids.Any()
+                ? ids.First()
+                : throw new InvalidOperationException($"Unable to find a quick view control on the form with the specified ID: {quickViewControlId}.");
+        }
+
         private IDictionary<string, IEnumerable<Guid>> GetQuickViewControlFormIds(Guid formId)
         {
             var quickViewControls = this

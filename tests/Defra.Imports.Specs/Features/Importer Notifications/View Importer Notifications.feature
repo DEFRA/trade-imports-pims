@@ -30,3 +30,21 @@ Scenario: A caseworker searches for an Importer Notification by related party or
 		| Permanent Destination Name |
 		| Animal / Product ID        |
 	Then I see the matching Importer Notification in the search results
+
+# Known environment gap: expected non-compliance query Importer Notification views are not present in CIT test view selector.
+@issue:US-049 @acceptance-criteria:us-049-4 @ignore @defect
+Scenario: A caseworker views importer notifications with active non-compliance queries
+	Given I am logged in to the 'EU Imports' app as 'a caseworker'
+	And I have navigated to 'Case Management' -> 'Case Management' -> 'Importer Notifications'
+	Then I see a 'Import Notification with Active Non-Compliance Queries' view with the following columns
+		| Reference Number | Submission Date | PIMS Status | Type of Non-Compliance | IRMS Person Responsible | Country of Origin | Place of Destination Address Postcode | Contacted Due to Non-Compliance | Date Email Sent | Date Telephone Call Made | Status |
+	And the view is sorted by the 'Reference Number' column in ascending order
+
+# Known environment gap: expected non-compliance query Importer Notification views are not present in CIT test view selector.
+@issue:US-049 @acceptance-criteria:us-049-4 @ignore @defect
+Scenario: A caseworker views importer notifications with closed non-compliance queries
+	Given I am logged in to the 'EU Imports' app as 'a caseworker'
+	And I have navigated to 'Case Management' -> 'Case Management' -> 'Importer Notifications'
+	Then I see a 'Import Notification with Closed Non-Compliance Queries' view with the following columns
+		| Reference Number | Submission Date | PIMS Status | Date Completed | Type of Non-Compliance | IRMS Person Responsible | Country of Origin | Place of Destination Address Postcode | Contacted Due to Non-Compliance | Date Email Sent | Date Telephone Call Made | Status |
+	And the view is sorted by the 'Reference Number' column in ascending order
