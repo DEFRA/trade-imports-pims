@@ -1,6 +1,7 @@
 namespace Defra.Imports.Workflows
 {
     using System;
+    using Defra.Imports.Application.CountriesOfTransit;
     using Defra.Imports.Application.FieldMapping;
     using Defra.Imports.Application.FetchXml;
     using Defra.Imports.Application.ImporterNotifications;
@@ -66,6 +67,9 @@ namespace Defra.Imports.Workflows
             root.Register<ImporterNotificationComplementWriter>();
             root.Register<IImporterNotificationUpserter, ImporterNotificationUpserter>();
             root.Register<UpsertImporterNotificationHandler>();
+            root.Register<CountryOfTransitLinkQueries>();
+            root.Register<IImportRecordCountriesOfTransitPopulator, ImportRecordCountriesOfTransitPopulator>();
+            root.Register<PopulateCountriesOfTransitFromNotificationHandler>();
 
             // The legacy workflow activities traced without timestamps.
             root.Register<ILogWriter, UntimestampedTracingLogWriter>();

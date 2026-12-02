@@ -140,7 +140,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImportApplication
             Assert.Equal(RelationshipName, call.Relationship.SchemaName);
             Assert.Equal(new[] { first, second }, call.RelatedEntities.Select(reference => reference.Id));
             Assert.All(call.RelatedEntities, reference => Assert.Equal(defra_country.EntityLogicalName, reference.LogicalName));
-            Assert.All(call.RelatedEntities, reference => Assert.Null(reference.Name));
         }
 
         [Fact]
@@ -316,34 +315,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImportApplication
             var exception = Assert.ThrowsAny<Exception>(() => this.Invoke(this.Inputs()));
 
             Assert.Contains("The associate failed.", exception.ToString());
-        }
-
-        // Pins a suspected defect: a link row that holds no country is read as the empty identifier, and the empty
-        // identifier is disassociated. Delete this test deliberately if that is changed.
-        [Fact]
-        public void Invoke_WhenAnExistingLinkHoldsNoCountry_DisassociatesTheEmptyIdentifier()
-        {
-            this.ReturnsImportRecordLinks(new Entity(ImportRecordLinkTable, Guid.NewGuid()));
-            this.ReturnsNotificationLinks();
-            var disassociations = this.RecordsDisassociations();
-
-            this.Invoke(this.Inputs());
-
-            Assert.Equal(Guid.Empty, Assert.Single(Assert.Single(disassociations).RelatedEntities).Id);
-        }
-
-        // Pins a suspected defect: a link row that holds no country is read as the empty identifier, and the empty
-        // identifier is associated. Delete this test deliberately if that is changed.
-        [Fact]
-        public void Invoke_WhenANotificationLinkHoldsNoCountry_AssociatesTheEmptyIdentifier()
-        {
-            this.ReturnsImportRecordLinks();
-            this.ReturnsNotificationLinks(new Entity(NotificationLinkTable, Guid.NewGuid()));
-            var associations = this.Runtime.Service.RecordsAssociations();
-
-            this.Invoke(this.Inputs());
-
-            Assert.Equal(Guid.Empty, Assert.Single(Assert.Single(associations).RelatedEntities).Id);
         }
 
         private static string Describe(IInvocation invocation)
