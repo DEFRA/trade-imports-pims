@@ -3,6 +3,7 @@ namespace Defra.Imports.UnitTests.Plugins
     using Defra.Imports.Application.CommodityComplements;
     using Defra.Imports.Application.CountriesOfTransit;
     using Defra.Imports.Application.DevolvedOffices;
+    using Defra.Imports.Application.IdentificationFormatting;
     using Defra.Imports.Application.ImportQueries;
     using Defra.Imports.Application.ImpTypes;
     using Defra.Imports.Application.InspectionRequirements;
@@ -269,6 +270,33 @@ namespace Defra.Imports.UnitTests.Plugins
                 var handler = scope.Resolve<PopulateImpTypeHandler>();
 
                 Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScopeWithRuntimeServices_ResolvesPopulateIdentificationFormatJsonHandler()
+        {
+            var runtime = new PluginRuntime();
+            using (var scope = PluginCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IPluginExecution>(runtime.CreateExecution());
+                scope.Register<IOrganizationService>(runtime.Service.Object);
+                scope.Register<ITracingService>(runtime.Tracing);
+
+                var handler = scope.Resolve<PopulateIdentificationFormatJsonHandler>();
+
+                Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
+        public void Root_ExecutionScope_ResolvesTheIdentificationFormatter()
+        {
+            using (var scope = PluginCompositionRoot.Root.CreateExecutionScope())
+            {
+                var formatter = scope.Resolve<IIdentificationFormatter>();
+
+                Assert.IsType<IdentificationFormatter>(formatter);
             }
         }
 

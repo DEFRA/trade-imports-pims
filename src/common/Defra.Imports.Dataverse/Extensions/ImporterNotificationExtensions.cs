@@ -30,5 +30,34 @@ namespace Defra.Imports.Dataverse.Extensions
                 notification.defraimp_importercompanyname,
                 notification.defraimp_transportercompanyname);
         }
+
+        /// <summary>
+        /// Projects an importer notification, and its pre-image if the step has one, onto the JSON that is formatted.
+        /// Neither entity is modified. Each JSON attribute is taken from the notification if it holds the attribute,
+        /// even with a null value, and otherwise from the pre-image. Without a pre-image, an absent attribute is empty.
+        /// </summary>
+        /// <param name="notification">The importer notification, normally the Target.</param>
+        /// <param name="preImage">The pre-image of an Update, or null.</param>
+        /// <returns>The context holding the commodity complements JSON and the identification of animals JSON.</returns>
+        public static FormatIdentificationContext ToFormatIdentificationContext(
+            this defraimp_ImporterNotification notification,
+            defraimp_ImporterNotification preImage)
+        {
+            if (notification == null)
+            {
+                throw new ArgumentNullException(nameof(notification));
+            }
+
+            return new FormatIdentificationContext(
+                ValueFromNotificationOrPreImage(notification, preImage, defraimp_ImporterNotification.Fields.defraimp_CommodityComplementsText),
+                ValueFromNotificationOrPreImage(notification, preImage, defraimp_ImporterNotification.Fields.defraimp_IdentificationOfAnimalsText),
+                notification.Contains(defraimp_ImporterNotification.Fields.defraimp_CommodityComplementsText));
+        }
+
+        private static string ValueFromNotificationOrPreImage(defraimp_ImporterNotification notification, defraimp_ImporterNotification preImage, string attribute)
+        {
+            var imageValue = preImage != null ? preImage.GetAttributeValue<string>(attribute) : string.Empty;
+            return notification.Contains(attribute) ? notification.GetAttributeValue<string>(attribute) : imageValue;
+        }
     }
 }

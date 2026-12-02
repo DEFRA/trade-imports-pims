@@ -4,6 +4,7 @@ namespace Defra.Imports.Plugins
     using Defra.Imports.Application.CommodityComplements;
     using Defra.Imports.Application.CountriesOfTransit;
     using Defra.Imports.Application.DevolvedOffices;
+    using Defra.Imports.Application.IdentificationFormatting;
     using Defra.Imports.Application.ImportQueries;
     using Defra.Imports.Application.ImpTypes;
     using Defra.Imports.Application.InspectionRequirements;
@@ -62,6 +63,9 @@ namespace Defra.Imports.Plugins
             root.Register<IReplacementLinker, ReplacementLinker>();
             root.Register<ReplacementQueries>();
             root.Register<PopulateReplacesAndReplacedByHandler>();
+
+            root.Register<IIdentificationFormatter, IdentificationFormatter>();
+            root.Register<PopulateIdentificationFormatJsonHandler>();
 
             root.AddInspectionRequirements();
             root.Register<DetermineInspectionRequirementHandler>();

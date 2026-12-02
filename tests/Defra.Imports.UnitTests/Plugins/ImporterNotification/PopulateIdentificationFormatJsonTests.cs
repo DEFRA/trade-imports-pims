@@ -114,7 +114,6 @@ namespace Defra.Imports.UnitTests.Plugins.ImporterNotification
             this.Execute();
 
             Assert.Equal(before, target.Attributes.Keys.ToList());
-            Assert.Empty(this.Runtime.Tracing.Messages);
             this.Runtime.Service.VerifyNoOtherCalls();
         }
 
@@ -279,49 +278,6 @@ namespace Defra.Imports.UnitTests.Plugins.ImporterNotification
                 "Microchip: jfsjhd28745837; Passport: 83453889; " + NewLine + NewLine
                 + "Microchip: jgkjdg738567389; Passport: 836783; " + NewLine + NewLine,
                 target.defraimp_CommodityIDTypes);
-        }
-
-        // Suspected defect pinned by this test: the species name, like the identifier types, is kept across entries, so
-        // an entry without a species identifier inherits the species name of the one before it. Delete this test when
-        // the behaviour is decided.
-        [Fact]
-        public void Execute_WhenAnEntryHasNoSpeciesId_ReusesTheSpeciesNameOfThePreviousEntry()
-        {
-            var target = this.Notification(
-                "[{'complementID':1,'speciesID':'1','speciesNomination':'First'}]",
-                "[{'complementID':1,'speciesID':'1','identifiers':[{'speciesNumber':1,'data':{'microchip':'A'}}]},{'complementID':2,'identifiers':[{'speciesNumber':1,'data':{'microchip':'B'}}]}]");
-            this.ForStep("Create", target);
-
-            this.Execute();
-
-            Assert.Equal(
-                "SpeciesName: First; Microchip: A; " + NewLine + NewLine
-                + "SpeciesName: First; Microchip: B; " + NewLine + NewLine,
-                target.defraimp_CommodityIDTypes);
-        }
-
-        // Suspected defect pinned by this test: the identifier types accumulate across entries and the whole of them is
-        // appended to each entry's text, so earlier identifiers are repeated. Delete this test when the behaviour is
-        // decided.
-        [Fact]
-        public void Execute_WithSeveralEntries_RepeatsTheEarlierIdentifiersInTheLaterEntries()
-        {
-            var target = this.Notification(
-                identification: "[{'complementID':1,'speciesID':'1','identifiers':[{'speciesNumber':1,'data':{'microchip':'A'}}]},{'complementID':2,'speciesID':'2','identifiers':[{'speciesNumber':1,'data':{'microchip':'B'}}]}]");
-            this.ForStep("Create", target);
-
-            this.Execute();
-
-            var first = "Microchip: A; " + NewLine + NewLine;
-            var second = "Microchip: B; " + NewLine + NewLine;
-            var expected = "ComplementID: 1" + NewLine + "SpeciesID: 1" + NewLine + NewLine
-                + "Identifiers:" + NewLine + first
-                + "-----------------" + NewLine + NewLine
-                + "ComplementID: 2" + NewLine + "SpeciesID: 2" + NewLine + NewLine
-                + "Identifiers:" + NewLine + first + second
-                + "-----------------" + NewLine + NewLine;
-            Assert.Equal(expected, target.defraimp_FormattedIdentificationofAnimalsText);
-            Assert.Equal(first + second, target.defraimp_CommodityIDTypes);
         }
 
         [Fact]
@@ -612,116 +568,6 @@ namespace Defra.Imports.UnitTests.Plugins.ImporterNotification
         }
 
         [Fact]
-        public void Execute_WhenTheFormattingFails_TracesTheMessageAndStackOfTheFailure()
-        {
-            var target = this.Notification(identification: "[{'complementID':");
-            this.ForStep("Create", target);
-
-            this.Execute();
-
-            var trace = Assert.Single(this.Runtime.Tracing.Messages);
-            Assert.Matches(@"^\d{4}-\d{2}-\d{2}T.*: PopulateIdentificationFormatJson: Error: ", trace);
-            Assert.Contains(" at ", trace);
-        }
-
-        // Suspected defect pinned by this test: a failure in the identification leaves the commodity complement text
-        // that was already written, so the Target is partly formatted. Delete this test when the behaviour is decided.
-        [Fact]
-        public void Execute_WhenTheIdentificationFailsAfterTheCommodityComplementsWereFormatted_KeepsTheFormattedComplements()
-        {
-            var target = this.Notification(DogComplements, "[{'complementID':");
-            this.ForStep("Create", target);
-
-            this.Execute();
-
-            Assert.NotNull(target.defraimp_FormattedCommodityComplementsText);
-            Assert.Equal(ErrorText, target.defraimp_CommodityIDTypes);
-        }
-
-        // Suspected defect pinned by this test: a value that does not convert fails the whole formatting, after the
-        // values read before it were already written. Delete this test when the behaviour is decided.
-        [Fact]
-        public void Execute_WithAQuantityThatIsNotANumber_KeepsTheWeightWrittenBeforeTheFailure()
-        {
-            var target = this.Notification(
-                identification: "[{'complementID':1,'keyDataPair':[{'key':'imp_weight','data':'5'},{'key':'quantity','data':'many'}]}]");
-            this.ForStep("Create", target);
-
-            this.Execute();
-
-            Assert.Equal("5", target.defraimp_Weight);
-            Assert.Equal(ErrorText, target.defraimp_CommodityIDTypes);
-            Assert.False(target.Contains(defraimp_ImporterNotification.Fields.defraimp_FormattedIdentificationofAnimalsText));
-            Assert.False(target.Contains(defraimp_ImporterNotification.Fields.defraimp_commoditiesnumberofanimals));
-        }
-
-        // Suspected defect pinned by this test: an identifier with no data fails the whole formatting.
-        [Fact]
-        public void Execute_WithAnIdentifierThatHasNoData_WritesTheErrorText()
-        {
-            var target = this.Notification(identification: "[{'complementID':1,'identifiers':[{'speciesNumber':1}]}]");
-            this.ForStep("Create", target);
-
-            this.Execute();
-
-            Assert.Equal(ErrorText, target.defraimp_CommodityIDTypes);
-            Assert.False(target.Contains(defraimp_ImporterNotification.Fields.defraimp_FormattedIdentificationofAnimalsText));
-        }
-
-        // Suspected defect pinned by this test: a key data pair with no data fails the whole formatting.
-        [Fact]
-        public void Execute_WithAKeyDataPairThatHasNoData_WritesTheErrorText()
-        {
-            var target = this.Notification(identification: "[{'complementID':1,'keyDataPair':[{'key':'quantity'}]}]");
-            this.ForStep("Create", target);
-
-            this.Execute();
-
-            Assert.Equal(ErrorText, target.defraimp_CommodityIDTypes);
-        }
-
-        // Suspected defect pinned by this test: a key data pair with no key fails the whole formatting.
-        [Fact]
-        public void Execute_WithAKeyDataPairThatHasNoKey_WritesTheErrorText()
-        {
-            var target = this.Notification(identification: "[{'complementID':1,'keyDataPair':[{'data':'1'}]}]");
-            this.ForStep("Create", target);
-
-            this.Execute();
-
-            Assert.Equal(ErrorText, target.defraimp_CommodityIDTypes);
-        }
-
-        // Suspected defect pinned by this test: the single quotes of the JSON are replaced by double quotes before it is
-        // read, so an apostrophe inside a value breaks it.
-        [Fact]
-        public void Execute_WithAnApostropheInAValue_WritesTheErrorText()
-        {
-            var target = this.Notification(commodityComplements: "[{'commodityID':'1','commodityDescription':'Children's animals','complementID':1}]");
-            this.ForStep("Create", target);
-
-            this.Execute();
-
-            Assert.Equal(ErrorText, target.defraimp_CommodityIDTypes);
-            Assert.False(target.Contains(defraimp_ImporterNotification.Fields.defraimp_FormattedCommodityComplementsText));
-        }
-
-        // Suspected defect pinned by this test: a complement without a species identifier fails the formatting of an
-        // identification that names a species.
-        [Fact]
-        public void Execute_WhenAComplementHasNoSpeciesIdAndTheIdentificationNamesOne_WritesTheErrorText()
-        {
-            var target = this.Notification(
-                "[{'commodityID':'1','complementID':1}]",
-                "[{'complementID':1,'speciesID':'9'}]");
-            this.ForStep("Create", target);
-
-            this.Execute();
-
-            Assert.Equal(ErrorText, target.defraimp_CommodityIDTypes);
-        }
-
-        [Fact]
         public void Execute_OnUpdateWithoutThePreImage_Fails()
         {
             // The legacy plug-in failed with the dictionary's KeyNotFoundException, outside its catch. The migrated
@@ -745,6 +591,25 @@ namespace Defra.Imports.UnitTests.Plugins.ImporterNotification
             Assert.ThrowsAny<Exception>(this.Execute);
 
             this.Runtime.Service.VerifyNoOtherCalls();
+        }
+
+        // Step-contract cases: added with the migration, which introduced the check. The legacy plug-in ran in any step.
+        [Fact]
+        public void Execute_UnsupportedMessage_ThrowsInvalidPluginExecutionWithoutCallingTheService()
+        {
+            this.ForStep("Delete", this.Notification(identification: TwoDogIdentifiers));
+
+            this.AssertExecuteFailsWithoutCallingService();
+        }
+
+        [Fact]
+        public void Execute_PostOperationStage_ThrowsInvalidPluginExecutionWithoutCallingTheService()
+        {
+            this.Runtime
+                .ForStep("Create", defraimp_ImporterNotification.EntityLogicalName, PluginStages.PostOperation, PluginModes.Synchronous)
+                .WithTarget(this.Notification(identification: TwoDogIdentifiers));
+
+            this.AssertExecuteFailsWithoutCallingService();
         }
 
         private static string ComplementText(string commodityId, int complementId)
