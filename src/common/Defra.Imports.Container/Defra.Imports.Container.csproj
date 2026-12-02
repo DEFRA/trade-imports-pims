@@ -10,8 +10,6 @@
     <Configurations>Debug;Release;UnitTest</Configurations>
   </PropertyGroup>
 
-  <Import Project="..\Defra.Imports.BusinessLogic\Defra.Imports.BusinessLogic.projitems" Label="Shared" />
-  <Import Project="..\Defra.Imports.Repositories\Defra.Imports.Repositories.projitems" Label="Shared" />
   <Import Project="..\Defra.Imports.Application\Defra.Imports.Application.projitems" Label="Shared" />
   <Import Project="..\Defra.Imports.Dataverse\Defra.Imports.Dataverse.projitems" Label="Shared" />
   <Import Project="..\Defra.Imports.Infrastructure\Defra.Imports.Infrastructure.projitems" Label="Shared" />

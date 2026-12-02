@@ -46,8 +46,6 @@
     <ProjectReference Include="..\..\common\Defra.Imports.Container\Defra.Imports.Container.csproj" Condition="'$(Configuration)' == 'UnitTest'" />
   </ItemGroup>
 
-  <Import Project="..\..\common\Defra.Imports.BusinessLogic\Defra.Imports.BusinessLogic.projitems" Label="Shared" Condition="'$(Configuration)' != 'UnitTest'" />
-  <Import Project="..\..\common\Defra.Imports.Repositories\Defra.Imports.Repositories.projitems" Label="Shared" Condition="'$(Configuration)' != 'UnitTest'" />
   <Import Project="..\..\common\Defra.Imports.Application\Defra.Imports.Application.projitems" Label="Shared" Condition="'$(Configuration)' != 'UnitTest'" />
   <Import Project="..\..\common\Defra.Imports.Dataverse\Defra.Imports.Dataverse.projitems" Label="Shared" Condition="'$(Configuration)' != 'UnitTest'" />
   <Import Project="..\..\common\Defra.Imports.Infrastructure\Defra.Imports.Infrastructure.projitems" Label="Shared" Condition="'$(Configuration)' != 'UnitTest'" />

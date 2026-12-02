@@ -11,10 +11,6 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{3F31CBAD-D41
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "pluginassemblies", "pluginassemblies", "{9BB74E89-9C23-4937-A8C3-09BC7671176A}"
 EndProject
-Project("{D954291E-2A0B-460D-934E-DC6B0785DB48}") = "Defra.Imports.Repositories", "src\common\Defra.Imports.Repositories\Defra.Imports.Repositories.shproj", "{56D657E2-2DB7-4489-AD26-CA2E147836C6}"
-EndProject
-Project("{D954291E-2A0B-460D-934E-DC6B0785DB48}") = "Defra.Imports.BusinessLogic", "src\common\Defra.Imports.BusinessLogic\Defra.Imports.BusinessLogic.shproj", "{2B1EF6DE-63CC-4B7E-9BF6-5D9B4C0AFDED}"
-EndProject
 Project("{D954291E-2A0B-460D-934E-DC6B0785DB48}") = "Defra.Imports.Dataverse", "src\common\Defra.Imports.Dataverse\Defra.Imports.Dataverse.shproj", "{E6FDCD42-BD40-4FC9-A77B-38C8C3FAB202}"
 EndProject
 Project("{D954291E-2A0B-460D-934E-DC6B0785DB48}") = "Defra.Imports.Infrastructure", "src\common\Defra.Imports.Infrastructure\Defra.Imports.Infrastructure.shproj", "{E6FDCD42-BD40-4FC9-A77B-38C8C3FAB203}"
@@ -205,8 +201,6 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{EB575062-024E-450E-AAC2-50C65A801FDA} = {3F31CBAD-D41F-4297-AF34-635628AAFD01}
 		{9BB74E89-9C23-4937-A8C3-09BC7671176A} = {3F31CBAD-D41F-4297-AF34-635628AAFD01}
-		{56D657E2-2DB7-4489-AD26-CA2E147836C6} = {EB575062-024E-450E-AAC2-50C65A801FDA}
-		{2B1EF6DE-63CC-4B7E-9BF6-5D9B4C0AFDED} = {EB575062-024E-450E-AAC2-50C65A801FDA}
 		{E6FDCD42-BD40-4FC9-A77B-38C8C3FAB202} = {EB575062-024E-450E-AAC2-50C65A801FDA}
 		{E6FDCD42-BD40-4FC9-A77B-38C8C3FAB203} = {EB575062-024E-450E-AAC2-50C65A801FDA}
 		{F76F0D3D-661A-F1F6-15A9-FF2E6C84D1B5} = {9BB74E89-9C23-4937-A8C3-09BC7671176A}
@@ -223,15 +217,9 @@ Global
 		SolutionGuid = {3D6A7645-2C64-4610-BC84-6AD17AA98B71}
 	EndGlobalSection
 	GlobalSection(SharedMSBuildProjectFiles) = preSolution
-		src\Common\Defra.Imports.BusinessLogic\Defra.Imports.BusinessLogic.projitems*{2b1ef6de-63cc-4b7e-9bf6-5d9b4c0afded}*SharedItemsImports = 13
-		src\common\Defra.Imports.Dataverse\Defra.Imports.Dataverse.projitems*{2b1ef6de-63cc-4b7e-9bf6-5d9b4c0afded}*SharedItemsImports = 13
-		src\common\Defra.Imports.Infrastructure\Defra.Imports.Infrastructure.projitems*{2b1ef6de-63cc-4b7e-9bf6-5d9b4c0afded}*SharedItemsImports = 13
-		src\common\Defra.Imports.Repositories\Defra.Imports.Repositories.projitems*{56d657e2-2db7-4489-ad26-ca2e147836c6}*SharedItemsImports = 13
 		src\common\Defra.Imports.Application\Defra.Imports.Application.projitems*{960f4741-338c-e21c-e95b-e38695a78b78}*SharedItemsImports = 5
-		src\Common\Defra.Imports.BusinessLogic\Defra.Imports.BusinessLogic.projitems*{960f4741-338c-e21c-e95b-e38695a78b78}*SharedItemsImports = 5
 		src\common\Defra.Imports.Dataverse\Defra.Imports.Dataverse.projitems*{960f4741-338c-e21c-e95b-e38695a78b78}*SharedItemsImports = 5
 		src\common\Defra.Imports.Infrastructure\Defra.Imports.Infrastructure.projitems*{960f4741-338c-e21c-e95b-e38695a78b78}*SharedItemsImports = 5
-		src\common\Defra.Imports.Repositories\Defra.Imports.Repositories.projitems*{960f4741-338c-e21c-e95b-e38695a78b78}*SharedItemsImports = 5
 		src\common\Defra.Imports.Application\Defra.Imports.Application.projitems*{e6fdcd42-bd40-4fc9-a77b-38c8c3fab201}*SharedItemsImports = 13
 		src\common\Defra.Imports.Dataverse\Defra.Imports.Dataverse.projitems*{e6fdcd42-bd40-4fc9-a77b-38c8c3fab202}*SharedItemsImports = 13
 		src\common\Defra.Imports.Infrastructure\Defra.Imports.Infrastructure.projitems*{e6fdcd42-bd40-4fc9-a77b-38c8c3fab203}*SharedItemsImports = 13
