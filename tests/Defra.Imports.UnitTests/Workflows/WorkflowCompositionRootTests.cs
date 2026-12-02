@@ -271,6 +271,22 @@ namespace Defra.Imports.UnitTests.Workflows
         }
 
         [Fact]
+        public void Root_ExecutionScopeWithRuntimeServices_ResolvesAutomatedRiskLevelAssignmentHandler()
+        {
+            using (var scope = WorkflowCompositionRoot.Root.CreateExecutionScope())
+            {
+                scope.Register<IOrganizationService>(Mock.Of<IOrganizationService>());
+                scope.Register<ITracingService>(new RecordingTracingService());
+                scope.Register<CodeActivityContext>((CodeActivityContext)FormatterServices.GetUninitializedObject(typeof(CodeActivityContext)));
+                scope.Register<AutomatedRiskLevelAssignment>(new AutomatedRiskLevelAssignment());
+
+                var handler = scope.Resolve<AutomatedRiskLevelAssignmentHandler>();
+
+                Assert.NotNull(handler);
+            }
+        }
+
+        [Fact]
         public void Root_ExecutionScopeWithRuntimeServices_ResolvesMapFieldsFromItahcToImportRecordHandler()
         {
             using (var scope = WorkflowCompositionRoot.Root.CreateExecutionScope())

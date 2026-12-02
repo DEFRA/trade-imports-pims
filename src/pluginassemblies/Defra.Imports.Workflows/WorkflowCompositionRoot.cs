@@ -48,6 +48,9 @@ namespace Defra.Imports.Workflows
             root.Register<ImportRiskLevelQueries>();
             root.Register<IRandomRiskAssessor, RandomRiskAssessor>();
             root.Register<RandomRiskAssessmentHandler>();
+            root.Register<CountryCommodityRiskLevelQueries>();
+            root.Register<IAutomatedRiskLevelAssigner, AutomatedRiskLevelAssigner>();
+            root.Register<AutomatedRiskLevelAssignmentHandler>();
             root.Register<IRecordFieldMapper, RecordFieldMapper>();
             root.Register<IImportRecordPopulator, ImportRecordPopulator>();
             root.Register<MapFieldsFromItahcToImportRecordHandler>();

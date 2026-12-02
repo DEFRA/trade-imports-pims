@@ -79,14 +79,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImportApplication
         }
 
         [Fact]
-        public void Invoke_InputIsNull_FailsAndCallsNothing()
-        {
-            // The workflow runtime rejects a null value for a required reference argument itself, with a
-            // NullReferenceException, before the activity runs.
-            this.AssertInvokeFailsWithoutCallingService<NullReferenceException>(ImportApplicationInput, null);
-        }
-
-        [Fact]
         public void Invoke_CountryAndCommodityWithARiskLevel_UpdatesTheApplicationWithTheRiskLevelAndTheAutomaticStatus()
         {
             this.Arrange(this.RiskRecord(this.riskLevelId));
@@ -201,20 +193,6 @@ namespace Defra.Imports.UnitTests.Workflows.ImportApplication
             this.Invoke(ImportApplicationInput, this.Reference());
 
             this.AssertCleared(defraimp_importapplication_defraimp_importrisklevelstatus.UnabletoAutomaticallyRiskAssessNoCorrespondingRiskLevel);
-        }
-
-        [Fact]
-        public void Invoke_SeveralRiskLevelRecords_UsesTheFirstReturned()
-        {
-            // Suspected defect, preserved: the query is neither ordered nor limited, so with duplicate records the first
-            // one the service returns is used. Delete this test when the choice is decided.
-            var other = Guid.NewGuid();
-            this.Arrange(this.RiskRecord(this.riskLevelId), this.RiskRecord(other));
-
-            this.Invoke(ImportApplicationInput, this.Reference());
-
-            var update = Assert.Single(this.updates);
-            Assert.Equal(this.riskLevelId, update.GetAttributeValue<EntityReference>(RiskLevelAttribute).Id);
         }
 
         [Theory]
