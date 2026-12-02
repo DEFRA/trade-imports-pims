@@ -206,7 +206,7 @@ Status values: `Not started`, `In progress`, `Done (unit-tested)`.
 | WP-14 | F    | `AutomatedRiskLevelAssignment`                                                                                                                                 | 1 CWA             |              | Done (unit-tested) |
 | WP-15 | F    | `PopulateCountriesOfTransitFromNotification`                                                                                                                   | 1 CWA             |              | Done (unit-tested) |
 | WP-16 | F    | `AssociateImportRecordToMatchRecord`                                                                                                                           | 1 CWA             |              | Done (unit-tested) |
-| WP-99 | Z    | Legacy plumbing                                                                                                                                                | Clean-up          | All others   | Not started |
+| WP-99 | Z    | Legacy plumbing                                                                                                                                                | Clean-up          | All others   | Done (unit-tested) |
 
 Paths below are relative to `src/common/Defra.Imports.BusinessLogic` (legacy logic), `src/common/Defra.Imports.Repositories` (repositories) and `tests/Defra.Imports.UnitTests` (tests) unless a full path is given.
 
@@ -319,6 +319,7 @@ Every migration below is proven by unit tests only. None has been validated in a
 | 19        | `UpsertImporterNotification` (CWA), work package WP-13                                    |
 | 20        | `AutomatedRiskLevelAssignment` (CWA), work package WP-14                                  |
 | 21        | `PopulateCountriesOfTransitFromNotification` (CWA), work package WP-15                    |
+| 22        | The legacy plumbing, work package WP-99                                                   |
 
 ## 1. `PopulateAnimalNumber`
 
@@ -655,6 +656,28 @@ The activity that replaces the countries of transit of an import record with tho
   - **The reads are not paged**, so only the first page that Dataverse returns is used.
   - **Neither reference is checked against the tables of the relationship**; the reference targets are designer hints only, and the table of the `ImportRecord` argument is sent as given. Nothing checks that either record exists.
   - **Not verified:** none of this was run in Dataverse. Whether the sandbox returns early-bound or late-bound link rows was not observed; the code reads the attribute by name, so it works with either. The workflow that calls the activity was not run.
+
+## 22. The legacy plumbing (WP-99)
+
+The last package deletes the code that the legacy entry points used and that nothing now uses. It has no entry point, so steps 2 (characterise), 3 (migrate) and 7 (consolidate tests) do not apply, and there is no `test: characterise` commit and no `test: move` commit. No production behaviour is reached by a changed line: the deleted code was compiled into the assemblies but nothing called it.
+
+- **Entry point identity:** none changed. No plug-in or activity class, namespace, argument or registration was edited. Nothing in `src/solutions` named any deleted type (searched for the type names and the two namespaces), so no registration changes.
+- **Evidence that nothing used the deleted code:** before each deletion a search of `src` and `tests` (`.cs`, `.csproj`) found no reference to the type outside the two legacy projects, and no class derived from `Plugin`, `WorkflowActivity` or the legacy workflow base. Both heads and the unit tests then built and passed with the code gone, which the compiler confirms for the extension methods that the name search cannot.
+- **Deleted:**
+  - The `Defra.Imports.BusinessLogic` shared project, with `Plugin`, `WorkflowActivity`, `RepositoryFactory`, `IRepositoryFactory`, `IConfigurationParameterRepository`, `CrmPluginRegistrationAttribute` (and its enums), `CustomActionNames`, and the `InArgumentExtensions`, `ObjectExtensions` and `StringExtensions` extension classes.
+  - The `Defra.Imports.Repositories` shared project, with `CrmRepository`, `CrmRepository<TContext, TEntity>`, `ICrmRepository`, `ICrmRepository<TEntity>`, `ConfigurationParameterRepository` and `OrganizationServiceExtensions`.
+  - `Defra.Imports.Workflows\WorkflowActivity.cs`, an abstract activity base in the workflow head that nothing derived from.
+  - Both projects' entries in `Defra.Imports.sln` (project, nesting and shared-import lines), and their imports in `Defra.Imports.Container`, `Defra.Imports.Plugins` and `Defra.Imports.Workflows`.
+  - Their `.shproj` and `.projitems` files went with the projects. There were no tests of this code left to delete: earlier packages removed them.
+- **Not deleted:** `Defra.Imports.Infrastructure\Logging` (`ILogWriter` and the tracing writers), which migrated handlers and services use. `tests\Defra.Imports.UnitTests\Workflows\WorkflowActivityTests.cs`, the old loose-mock test base, which no test now derives from; the plan does not assign it to this package, so it is left for a decision.
+- **Behaviour preserved:** by construction, because only unreferenced code was removed. The assemblies no longer carry the unused types, so `Plugins.dll` and `Workflows.dll` are smaller and expose fewer public types. No solution metadata named them.
+- **Characterisation tests:** none written; none needed, for the reason above. No existing assertion or set-up changed. Release builds of both heads succeed with no errors (121 and 122 warnings, none in a file this package changed, since no `.cs` file was edited). The unit tests pass: 1,911 in all.
+- **Step-contract validation:** not applicable. This package registers nothing and changes no plug-in or activity.
+- **Items for later investigation:**
+  - **Third base-class difference, for every plug-in.** The legacy `Plugin` base asked the factory for the service of `Guid.Empty`, and `PluginBase<THandler>` asks for the executing user. The ADR does not record this difference, it cannot be seen in a unit test, and with the legacy base gone it can no longer be compared in code. Decide, and record the decision in the ADR, once it has been validated in Dataverse.
+  - **Public surface of the assemblies.** The deleted types were public in `Plugins.dll` and `Workflows.dll`. Nothing in this repository used them. Anything outside the repository that loads these assemblies and reflects over those types has not been checked.
+  - **`FieldMappingArguments` comment.** Its summary still refers to the `GetRequired` extension in `Defra.Imports.BusinessLogic`. It is accurate as history and was not edited.
+  - **No validation in Dataverse.** A solution built from these assemblies has not been imported or run.
 
 ## Changes to the scaffold after the migrations (2026-11-19)
 
