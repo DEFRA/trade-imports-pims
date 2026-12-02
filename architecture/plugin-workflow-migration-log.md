@@ -11,8 +11,8 @@ Read the [pattern guide](../docs/development/plugin-and-workflow-activity-patter
 
 |                            | Migrated | Remaining |
 | -------------------------- | -------- | --------- |
-| Plug-ins                   | 15       | 2         |
-| Custom workflow activities | 14       | 3         |
+| Plug-ins                   | 17       | 0         |
+| Custom workflow activities | 15       | 2         |
 
 No migrated component has been validated in a live Dataverse environment.
 
