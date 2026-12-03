@@ -525,6 +525,7 @@
   <EntityRelationship Name="msdyn_contactsuggestionrule_ProcessSession" />
   <EntityRelationship Name="msdyn_contactsuggestionruleset_ProcessSession" />
   <EntityRelationship Name="msdyn_conversationdata_ProcessSession" />
+  <EntityRelationship Name="msdyn_crmfeedsetting_includedteams" />
   <EntityRelationship Name="msdyn_customerasset_defraimp_importqueries" />
   <EntityRelationship Name="msdyn_customerasset_ProcessSession" />
   <EntityRelationship Name="msdyn_customerassetattachment_ProcessSession" />
