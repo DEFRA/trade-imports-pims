@@ -143,6 +143,28 @@ describe('onLoadQuickCreateForm', () => {
     ]);
   });
 
+  test('does not overwrite a notification already populated at load', async () => {
+    xrm.WebApi.retrieveRecord = jest.fn().mockResolvedValue({
+      _defraimp_primaryimporternotificationid_value: 'other-notification',
+    });
+
+    const attrs = {
+      defraimp_relatedimporternotification: makeAttr([
+        { id: 'n-1', name: 'Existing', entityType: 'defraimp_importernotification' },
+      ]),
+      defraimp_relatedimportapplication: makeAttr([
+        { id: 'import-123', name: 'Import Record', entityType: 'defraimp_importapplication' },
+      ]),
+    };
+    const fc = makeFormContext(attrs, {}, {}, { formType: 1 });
+
+    subject.onLoadQuickCreateForm(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext);
+    await flushPromises();
+
+    expect(xrm.WebApi.retrieveRecord).not.toHaveBeenCalled();
+    expect(attrs.defraimp_relatedimporternotification.setValue).not.toHaveBeenCalled();
+  });
+
   test('does not populate importer notification when import record is not selected', async () => {
     xrm.WebApi.retrieveRecord = jest.fn();
 
@@ -223,6 +245,70 @@ describe('onLoadQuickCreateForm', () => {
       importRecordId,
       '?$select=_defraimp_primaryimporternotificationid_value'
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Locking populated related record fields on create
+// ---------------------------------------------------------------------------
+
+describe('locking populated related record fields', () => {
+  const lookup = [{ id: '1', name: 'x', entityType: 'e' }];
+
+  function buildLockCtx(notification: unknown, importRecord: unknown, formType: number) {
+    const notificationControl = makeControl();
+    const importRecordControl = makeControl();
+    const attrs = {
+      defraimp_samplingrequired: makeAttr(false),
+      defraimp_relatedimporternotification: {
+        ...makeAttr(notification),
+        controls: [notificationControl],
+      },
+      defraimp_relatedimportapplication: {
+        ...makeAttr(importRecord),
+        controls: [importRecordControl],
+      },
+    };
+    const fc = makeFormContext(attrs, { SamplesTestsRequired: makeControl() }, {}, { formType });
+    return { fc, notificationControl, importRecordControl };
+  }
+
+  const loaders: Array<[string, (ctx: Xrm.Events.EventContext) => void]> = [
+    ['onLoad', (ctx) => subject.onLoad(ctx)],
+    ['onLoadQuickCreateForm', (ctx) => subject.onLoadQuickCreateForm(ctx)],
+  ];
+
+  describe.each(loaders)('%s', (_name, load) => {
+    test('disables only the populated field on a create form', () => {
+      xrm.WebApi.retrieveRecord = jest.fn().mockResolvedValue({});
+      const { fc, notificationControl, importRecordControl } = buildLockCtx(lookup, null, 1);
+      load(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext);
+      expect(notificationControl.setDisabled).toHaveBeenCalledWith(true);
+      expect(importRecordControl.setDisabled).not.toHaveBeenCalled();
+    });
+
+    test('disables both fields when both are populated on a create form', () => {
+      xrm.WebApi.retrieveRecord = jest.fn().mockResolvedValue({});
+      const { fc, notificationControl, importRecordControl } = buildLockCtx(lookup, lookup, 1);
+      load(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext);
+      expect(notificationControl.setDisabled).toHaveBeenCalledWith(true);
+      expect(importRecordControl.setDisabled).toHaveBeenCalledWith(true);
+    });
+
+    test('disables neither field when both are empty on a create form', () => {
+      const { fc, notificationControl, importRecordControl } = buildLockCtx(null, [], 1);
+      load(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext);
+      expect(notificationControl.setDisabled).not.toHaveBeenCalled();
+      expect(importRecordControl.setDisabled).not.toHaveBeenCalled();
+    });
+
+    test('does not disable populated fields on an update form', () => {
+      xrm.WebApi.retrieveRecord = jest.fn().mockResolvedValue({});
+      const { fc, notificationControl, importRecordControl } = buildLockCtx(lookup, lookup, 2);
+      load(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext);
+      expect(notificationControl.setDisabled).not.toHaveBeenCalled();
+      expect(importRecordControl.setDisabled).not.toHaveBeenCalled();
+    });
   });
 });
 

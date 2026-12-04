@@ -17,6 +17,7 @@ let autoPopulatedImporterNotificationId: string | undefined;
 
 export function onLoad(executionContext: Xrm.Events.EventContext): void {
   currentFormContext = executionContext.getFormContext();
+  lockPopulatedRelatedRecordFields(currentFormContext);
   showHideSampleTestsBasedOnSamplingRequired(currentFormContext);
 }
 
@@ -24,7 +25,25 @@ export function onLoad(executionContext: Xrm.Events.EventContext): void {
 // handler rather than reusing onLoad.
 export function onLoadQuickCreateForm(executionContext: Xrm.Events.EventContext): void {
   currentFormContext = executionContext.getFormContext();
-  void populateImporterNotificationFromImportRecord(currentFormContext);
+  lockPopulatedRelatedRecordFields(currentFormContext);
+  if (!hasLookupValue(currentFormContext, RELATED_IMPORTER_NOTIFICATION_ATTRIBUTE)) {
+    void populateImporterNotificationFromImportRecord(currentFormContext);
+  }
+}
+
+// On create, a related record passed in by the calling context (e.g. a subgrid) is fixed.
+function lockPopulatedRelatedRecordFields(formContext: Xrm.FormContext): void {
+  if (formContext.ui.getFormType() !== FORM_TYPE_CREATE) {
+    return;
+  }
+
+  for (const name of [RELATED_IMPORTER_NOTIFICATION_ATTRIBUTE, RELATED_IMPORT_RECORD_ATTRIBUTE]) {
+    if (hasLookupValue(formContext, name)) {
+      requiredAttribute<Xrm.Attributes.LookupAttribute>(formContext, name).controls.forEach(
+        (control) => control.setDisabled(true)
+      );
+    }
+  }
 }
 
 export function onSave(executionContext: Xrm.Events.SaveEventContext): void {
