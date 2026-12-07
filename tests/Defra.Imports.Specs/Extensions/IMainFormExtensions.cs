@@ -50,6 +50,47 @@
         }
 
         /// <summary>
+        /// Opens a form tab that has overflowed into the 'More Tabs' menu, if there is one with the given name.
+        /// </summary>
+        /// <remarks>
+        /// The menu can also contain related table navigation items with the same name, so only form tabs are considered.
+        /// </remarks>
+        /// <param name="mainForm">The main form.</param>
+        /// <param name="tabName">The exact tab name.</param>
+        /// <returns>A <see cref="Task{TResult}"/> that resolves to true if the tab was opened; otherwise, false.</returns>
+        public static async Task<bool> TryOpenOverflowTabAsync(this IMainForm mainForm, string tabName)
+        {
+            // TODO: Move to Power Playwright library.
+            var page = mainForm.Container.Page;
+            await page.WaitForAppIdleAsync();
+
+            await mainForm.Container.GetByRole(AriaRole.Tab, new LocatorGetByRoleOptions { Name = "More Tabs", Exact = true }).ClickAsync();
+            await page.WaitForAppIdleAsync();
+
+            var formTab = page
+                .GetByRole(AriaRole.Menu)
+                .GetByRole(AriaRole.Menuitem)
+                .And(page.Locator("[data-id^='tablist-']"))
+                .Filter(new LocatorFilterOptions
+                {
+                    Has = page.GetByText(tabName, new PageGetByTextOptions { Exact = true }),
+                });
+
+            if (await formTab.CountAsync() == 0)
+            {
+                await page.Keyboard.PressAsync("Escape");
+                await page.WaitForAppIdleAsync();
+
+                return false;
+            }
+
+            await formTab.First.ClickAsync();
+            await page.WaitForAppIdleAsync();
+
+            return true;
+        }
+
+        /// <summary>
         /// Opens a tab on the form by exact name.
         /// </summary>
         /// <remarks>
