@@ -6,7 +6,6 @@
     using System.Linq;
     using System.Threading.Tasks;
     using Defra.Imports.Scenarios;
-    using Defra.Imports.Scenarios.Extensions;
     using Defra.Imports.Specs.Extensions;
     using Defra.Imports.Specs.Services;
     using Microsoft.Playwright;
@@ -24,6 +23,7 @@
     public class LoginSteps
     {
         private const string AppLogicalName = "defraimp_EUImportsApp";
+        private static readonly TimeSpan MaxStorageStateAge = TimeSpan.FromHours(20);
 
         private readonly IPowerPlaywright powerPlaywright;
         private readonly IPlaywright playwright;
@@ -36,7 +36,6 @@
         private readonly TestContext testContext;
         private readonly IReqnrollOutputHelper outputHelper;
         private readonly TestThreadContext testThreadContext;
-        private readonly UserContext userContext;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="LoginSteps"/> class.
@@ -52,10 +51,8 @@
         /// <param name="testContext">The test context.</param>
         /// <param name="outputHelper">The output helper.</param>
         /// <param name="testThreadContext">The test thread context, used to share one browser per worker.</param>
-        /// <param name="userContext">The scenario's user context, set to the logged-in user so scenario setup acts as that user.</param>
-        public LoginSteps(IPowerPlaywright powerPlaywright, IPlaywright playwright, IObjectContainer objectContainer, Config.TestConfiguration testConfig, ScenarioUserClient userPool, PowerPlaywrightContext powerPlaywrightCtx, ScenarioContext ctx, ServiceClient serviceClient, TestContext testContext, IReqnrollOutputHelper outputHelper, TestThreadContext testThreadContext, UserContext userContext)
+        public LoginSteps(IPowerPlaywright powerPlaywright, IPlaywright playwright, IObjectContainer objectContainer, Config.TestConfiguration testConfig, ScenarioUserClient userPool, PowerPlaywrightContext powerPlaywrightCtx, ScenarioContext ctx, ServiceClient serviceClient, TestContext testContext, IReqnrollOutputHelper outputHelper, TestThreadContext testThreadContext)
         {
-            this.userContext = userContext;
             this.testThreadContext = testThreadContext;
             this.powerPlaywright = powerPlaywright;
             this.playwright = playwright;
@@ -80,8 +77,7 @@
             var personas = this.ResolvePersonas(userAlias).ToArray();
             var credentials = await this.userPool.GetAsync(personas);
 
-            await this.SetUserContextAsync(credentials.Username, personas);
-            await this.LoginAndSetContextAsync(credentials.Username, credentials.Password);
+            await this.LoginAndSetContextAsync(credentials.Username, credentials.Password, personas);
         }
 
         /// <summary>
@@ -95,14 +91,7 @@
             var persona = this.ResolveSinglePersona(userAlias);
             var credentials = await this.userPool.GetAsync(persona);
 
-            await this.SetUserContextAsync(credentials.Username, new[] { persona });
-            await this.LoginAndSetContextAsync(credentials.Username, credentials.Password);
-        }
-
-        private async Task SetUserContextAsync(string username, Persona[] personas)
-        {
-            this.userContext.Id = await this.serviceClient.RetrieveUserIdAsync(username);
-            this.userContext.Personas = personas;
+            await this.LoginAndSetContextAsync(credentials.Username, credentials.Password, new[] { persona });
         }
 
         /// <summary>
@@ -137,7 +126,7 @@
             return personas.Single();
         }
 
-        private async Task LoginAndSetContextAsync(string username, string password)
+        private async Task LoginAndSetContextAsync(string username, string password, Persona[] personas)
         {
             var (browserContext, isReused) = await this.GetBrowserContextAsync(username);
             IModelDrivenAppPage homePage;
@@ -166,6 +155,7 @@
             // TODO: Add OnPageChange event to PowerPlaywright and register an event listener to update context object
             this.powerPlaywrightCtx.ActivePage = homePage;
             this.powerPlaywrightCtx.ActiveUserId = await homePage.GetActiveUserIdAsync();
+            this.powerPlaywrightCtx.UserContext.Personas = personas;
 
             if (!isReused)
             {
@@ -185,6 +175,7 @@
                 if (!string.IsNullOrEmpty(username))
                 {
                     var storagePath = this.GetStoragePathForUser(username);
+                    this.DeleteStorageStateIfStale(storagePath, username);
                     if (File.Exists(storagePath))
                     {
                         context = await browser.NewContextAsync(new BrowserNewContextOptions { StorageStatePath = storagePath });
@@ -252,6 +243,28 @@
             catch (Exception ex)
             {
                 this.outputHelper.WriteLine($"Failed to save browser storage state for user {username}: {ex.Message}");
+            }
+        }
+
+        private void DeleteStorageStateIfStale(string storagePath, string username)
+        {
+            try
+            {
+                if (!File.Exists(storagePath))
+                {
+                    return;
+                }
+
+                var age = DateTime.UtcNow - File.GetLastWriteTimeUtc(storagePath);
+                if (age >= MaxStorageStateAge)
+                {
+                    this.outputHelper.WriteLine($"Stored browser state for user {username} is {age.TotalHours:F1}h old (limit {MaxStorageStateAge.TotalHours:F0}h); discarding and logging in afresh.");
+                    File.Delete(storagePath);
+                }
+            }
+            catch (Exception ex)
+            {
+                this.outputHelper.WriteLine($"Failed to check browser storage state age for user {username}: {ex.Message}");
             }
         }
     }

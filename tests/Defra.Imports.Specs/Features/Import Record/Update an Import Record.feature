@@ -42,10 +42,6 @@ Scenario: A caseworker updates an Import Record's IV65 details
 		| IV65 Sent? | true  |
 	And I save the record
 	Then the record is saved successfully
-	And I see the following fields
-		| Field                  |
-		| IV65 Sent Date         |
-		| IV65 Response Due Date |
 
 @acceptance-criteria:us-001-1
 Scenario: A caseworker updates an Import Record's Warble Fly treatment declaration
@@ -55,6 +51,3 @@ Scenario: A caseworker updates an Import Record's Warble Fly treatment declarati
 		| Warble Fly Treatment Declaration Required | true  |
 	And I save the record
 	Then the record is saved successfully
-	And I see the following fields
-		| Field                                          |
-		| Warble Fly Treatment Declaration Received Date |

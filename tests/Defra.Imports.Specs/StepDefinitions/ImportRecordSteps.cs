@@ -42,7 +42,6 @@ namespace Defra.Imports.Specs.StepDefinitions
         private readonly PowerPlaywrightContext powerPlaywrightCtx;
         private readonly RecordNavigatorService recordNavigator;
         private readonly ScenarioContext ctx;
-        private readonly ScenarioEnvironmentContext environment;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ImportRecordSteps"/> class.
@@ -52,10 +51,8 @@ namespace Defra.Imports.Specs.StepDefinitions
         /// <param name="powerPlaywrightCtx">The PowerPlaywright context.</param>
         /// <param name="recordNavigator">The record navigator service.</param>
         /// <param name="ctx">The scenario context.</param>
-        /// <param name="environment">The scenario environment.</param>
-        public ImportRecordSteps(ServiceClientFactory clientFactory, ILoggerProvider loggerProvider, PowerPlaywrightContext powerPlaywrightCtx, RecordNavigatorService recordNavigator, ScenarioContext ctx, ScenarioEnvironmentContext environment)
+        public ImportRecordSteps(ServiceClientFactory clientFactory, ILoggerProvider loggerProvider, PowerPlaywrightContext powerPlaywrightCtx, RecordNavigatorService recordNavigator, ScenarioContext ctx)
         {
-            this.environment = environment;
             this.clientFactory = clientFactory;
             this.loggerProvider = loggerProvider;
             this.powerPlaywrightCtx = powerPlaywrightCtx;
@@ -82,8 +79,8 @@ namespace Defra.Imports.Specs.StepDefinitions
         [When("I open the Import Record created from the Importer Notification")]
         public async Task WhenIOpenTheImportRecordCreatedFromTheImporterNotification()
         {
-            var importerNotificationId = (Guid)this.ctx[ScenarioContextKeys.ImporterNotificationId];
-            var client = await this.clientFactory.GetClientAsync(Persona.Caseworker);
+            var importerNotificationId = this.ctx.Get<ImporterNotificationScenario>().LogicAppSubmitsImporterNotificationEvent.ImporterNotificationId;
+            using var client = this.clientFactory.GetAppUserClient();
 
             var importRecordId = await client.RetrieveImportRecordCreatedFromNotificationAsync(
                 importerNotificationId,
@@ -101,7 +98,7 @@ namespace Defra.Imports.Specs.StepDefinitions
         [Then("the Date Importer Notification Received is the Importer Notification's Submission Date")]
         public async Task ThenTheDateImporterNotificationReceivedIsTheImporterNotificationsSubmissionDate()
         {
-            var expectedDate = ((DateTime?)this.ctx[ScenarioContextKeys.ImporterNotificationSubmissionDate]).Value.Date;
+            var expectedDate = this.ctx.Get<ImporterNotificationScenario>().LogicAppSubmitsImporterNotificationEvent.ImporterNotification.defraimp_submissiondate.Value.Date;
 
             await this.AssertCreatedImportRecordAsync(
                 defraimp_importapplication.Fields.defraimp_DateIV66Received,
@@ -120,7 +117,7 @@ namespace Defra.Imports.Specs.StepDefinitions
         [Then("the Primary Importer Notification is the Importer Notification")]
         public async Task ThenThePrimaryImporterNotificationIsTheImporterNotification()
         {
-            var expectedId = (Guid)this.ctx[ScenarioContextKeys.ImporterNotificationId];
+            var expectedId = this.ctx.Get<ImporterNotificationScenario>().LogicAppSubmitsImporterNotificationEvent.ImporterNotificationId;
 
             await this.AssertCreatedImportRecordAsync(
                 defraimp_importapplication.Fields.defraimp_PrimaryImporterNotificationId,
@@ -142,11 +139,11 @@ namespace Defra.Imports.Specs.StepDefinitions
         {
             var fields = table.Rows.Select(r => r["Field"]).ToList();
             var mappings = fields.ToDictionary(f => f, f => CopiedFields[f]);
-            var client = await this.clientFactory.GetClientAsync(Persona.Caseworker);
+            using var client = this.clientFactory.GetAppUserClient();
 
             var notification = await client.RetrieveAsync(
                 defraimp_ImporterNotification.EntityLogicalName,
-                (Guid)this.ctx[ScenarioContextKeys.ImporterNotificationId],
+                this.ctx.Get<ImporterNotificationScenario>().LogicAppSubmitsImporterNotificationEvent.ImporterNotificationId,
                 new ColumnSet(mappings.Values.Select(m => m.Item2).ToArray()));
 
             await this.AssertCreatedImportRecordAsync(
@@ -174,17 +171,20 @@ namespace Defra.Imports.Specs.StepDefinitions
         [Then("the following related records are the same as the Importer Notification")]
         public async Task ThenTheFollowingRelatedRecordsAreTheSameAsTheImporterNotification(DataTable table)
         {
-            var notificationId = (Guid)this.ctx[ScenarioContextKeys.ImporterNotificationId];
+            var notificationId = this.ctx.Get<ImporterNotificationScenario>().LogicAppSubmitsImporterNotificationEvent.ImporterNotificationId;
             var importRecordId = (Guid)this.ctx[ScenarioContextKeys.ImportRecordId];
-            var client = await this.clientFactory.GetClientAsync(Persona.Caseworker);
+            using var client = this.clientFactory.GetAppUserClient();
 
             using (new AssertionScope())
             {
                 foreach (var grid in table.Rows.Select(r => r["Grid"]))
                 {
-                    var (importRecordSide, notificationSide) = grid == "Watch Flags"
-                        ? (GetValues(client, "defraimp_watchflag", "defraimp_name", "defraimp_importapplicationid", importRecordId), GetValues(client, "defraimp_watchflag", "defraimp_name", "defraimp_importernotificationid", notificationId))
-                        : (GetValues(client, "defraimp_importapplication_defra_country", "defra_countryid", "defraimp_importapplicationid", importRecordId), GetValues(client, "defraimp_importernotification_countriesoftransit", "defra_countryid", "defraimp_importernotificationid", notificationId));
+                    var (importRecordSide, notificationSide) = grid switch
+                    {
+                        "Watch Flags" => (GetValues(client, "defraimp_watchflag", "defraimp_name", "defraimp_importapplicationid", importRecordId), GetValues(client, "defraimp_watchflag", "defraimp_name", "defraimp_importernotificationid", notificationId)),
+                        "Countries of Transit" => (GetValues(client, "defraimp_importapplication_defra_country", "defra_countryid", "defraimp_importapplicationid", importRecordId), GetValues(client, "defraimp_importernotification_countriesoftransit", "defra_countryid", "defraimp_importernotificationid", notificationId)),
+                        _ => throw new NotSupportedException($"The related records '{grid}' are not supported. Use Watch Flags or Countries of Transit."),
+                    };
 
                     importRecordSide.Should().BeEquivalentTo(notificationSide, $"the {grid} should be the same as the Importer Notification's");
                 }
@@ -222,7 +222,7 @@ namespace Defra.Imports.Specs.StepDefinitions
         private async Task AssertCreatedImportRecordAsync(string[] columns, Action<defraimp_importapplication> assertion)
         {
             var importRecordId = (Guid)this.ctx[ScenarioContextKeys.ImportRecordId];
-            var client = await this.clientFactory.GetClientAsync(Persona.Caseworker);
+            using var client = this.clientFactory.GetAppUserClient();
 
             // The create workflow may still be setting values, so re-read the record until the assertion holds.
             await RetryExtensions.RetryUntilSucceedsAsync(
@@ -244,10 +244,12 @@ namespace Defra.Imports.Specs.StepDefinitions
         {
             this.powerPlaywrightCtx.Validate();
 
-            var scenario = await new ImporterNotificationScenario.Builder(this.clientFactory, this.loggerProvider, this.environment)
+            var scenario = await new ImporterNotificationScenario.Builder(this.clientFactory, this.loggerProvider, new ScenarioEnvironmentContext(this.powerPlaywrightCtx.UserContext))
                 .SubmittedByLogicApp()
                 .CreatedByCaseworker()
                 .BuildAsync();
+
+            this.ctx.Set(scenario);
 
             return scenario.CaseworkerCreatesImportRecordFromNotificationEvent.ImportRecordId;
         }

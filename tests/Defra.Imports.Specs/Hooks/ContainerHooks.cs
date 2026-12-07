@@ -164,18 +164,6 @@
         }
 
         /// <summary>
-        /// Registers the environment context for the scenario, which the login step fills in with the user the scenario runs as.
-        /// </summary>
-        [BeforeScenario(Order = -19998)]
-        public void RegisterScenarioEnvironmentContext()
-        {
-            var userContext = new UserContext();
-
-            this.objectContainer.RegisterInstanceAs(userContext);
-            this.objectContainer.RegisterInstanceAs(new ScenarioEnvironmentContext(userContext));
-        }
-
-        /// <summary>
         /// Registers the app user client for the scenario.
         /// </summary>
         [BeforeScenario(Order = -10000)]
