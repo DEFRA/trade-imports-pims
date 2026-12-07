@@ -21,6 +21,6 @@
   <ModernFlowType>0</ModernFlowType>
   <PrimaryEntity>none</PrimaryEntity>
   <LocalizedNames>
-    <LocalizedName languagecode="1033" description="Importer Notification | Set Owner on Create if not GBN-AG" />
+	<LocalizedName languagecode="1033" description="Importer Notification | Set Owner on Create if not GBN-AG" />
   </LocalizedNames>
 </Workflow>
