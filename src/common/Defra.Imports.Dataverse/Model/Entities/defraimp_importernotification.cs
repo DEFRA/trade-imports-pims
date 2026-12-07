@@ -340,6 +340,8 @@ namespace Defra.Imports.Dataverse.Model
 			public const string defraimp_defraimp_importernotification_defraimp_ipaffsdocument_ImporterNotificationId = "defraimp_defraimp_importernotification_defraimp_ipaffsdocument_ImporterNotificati" +
 		"onId";
 			public const string defraimp_defraimp_importernotification_defraimp_matchrecord_ImporterNotification = "defraimp_defraimp_importernotification_defraimp_matchrecord_ImporterNotification";
+			public const string defraimp_defraimp_importernotification_defraimp_notificationpermanentaddress_ImporterNotificationId = "defraimp_defraimp_importernotification_defraimp_notificationpermanentaddress_Impo" +
+		"rterNotificationId";
 			public const string defraimp_defraimp_importernotification_defraimp_parametersetidentifier_ImporterNotificationId = "defraimp_defraimp_importernotification_defraimp_parametersetidentifier_ImporterNo" +
 		"tificationId";
 			public const string defraimp_defraimp_importernotification_defraimp_parametersetkeydatapair_ImporterNotificationId = "defraimp_defraimp_importernotification_defraimp_parametersetkeydatapair_ImporterN" +
@@ -365,10 +367,12 @@ namespace Defra.Imports.Dataverse.Model
 			public const string defraimp_defraimp_imptype_defraimp_importernotification_imptypeid = "defraimp_defraimp_imptype_defraimp_importernotification_imptypeid";
 			public const string defraimp_importernotification_PlaceofOriginCountryId_defra_country = "defraimp_importernotification_PlaceofOriginCountryId_defra_country";
 			public const string defraimp_systemuser_defraimp_importernotification_IRMSPersonResponsible = "defraimp_systemuser_defraimp_importernotification_IRMSPersonResponsible";
+			public const string defraimp_team_defraimp_importernotification_DevolvedOffice = "defraimp_team_defraimp_importernotification_DevolvedOffice";
 			public const string lk_defraimp_importernotification_createdby = "lk_defraimp_importernotification_createdby";
 			public const string lk_defraimp_importernotification_createdonbehalfby = "lk_defraimp_importernotification_createdonbehalfby";
 			public const string lk_defraimp_importernotification_modifiedby = "lk_defraimp_importernotification_modifiedby";
 			public const string lk_defraimp_importernotification_modifiedonbehalfby = "lk_defraimp_importernotification_modifiedonbehalfby";
+			public const string team_defraimp_importernotification = "team_defraimp_importernotification";
 			public const string user_defraimp_importernotification = "user_defraimp_importernotification";
 		}
 		
@@ -5046,6 +5050,29 @@ namespace Defra.Imports.Dataverse.Model
 		}
 		
 		/// <summary>
+		/// 1:N defraimp_defraimp_importernotification_defraimp_notificationpermanentaddress_ImporterNotificationId
+		/// </summary>
+		[Microsoft.Xrm.Sdk.RelationshipSchemaNameAttribute("defraimp_defraimp_importernotification_defraimp_notificationpermanentaddress_Impo" +
+			"rterNotificationId")]
+		public System.Collections.Generic.IEnumerable<Defra.Imports.Dataverse.Model.defraimp_notificationpermanentaddress> defraimp_defraimp_importernotification_defraimp_notificationpermanentaddress_ImporterNotificationId
+		{
+			get
+			{
+				return this.GetRelatedEntities<Defra.Imports.Dataverse.Model.defraimp_notificationpermanentaddress>("defraimp_defraimp_importernotification_defraimp_notificationpermanentaddress_Impo" +
+						"rterNotificationId", null);
+			}
+			set
+			{
+				this.OnPropertyChanging("defraimp_defraimp_importernotification_defraimp_notificationpermanentaddress_Impo" +
+						"rterNotificationId");
+				this.SetRelatedEntities<Defra.Imports.Dataverse.Model.defraimp_notificationpermanentaddress>("defraimp_defraimp_importernotification_defraimp_notificationpermanentaddress_Impo" +
+						"rterNotificationId", null, value);
+				this.OnPropertyChanged("defraimp_defraimp_importernotification_defraimp_notificationpermanentaddress_Impo" +
+						"rterNotificationId");
+			}
+		}
+		
+		/// <summary>
 		/// 1:N defraimp_defraimp_importernotification_defraimp_parametersetidentifier_ImporterNotificationId
 		/// </summary>
 		[Microsoft.Xrm.Sdk.RelationshipSchemaNameAttribute("defraimp_defraimp_importernotification_defraimp_parametersetidentifier_ImporterNo" +
@@ -5458,6 +5485,25 @@ namespace Defra.Imports.Dataverse.Model
 		}
 		
 		/// <summary>
+		/// N:1 defraimp_team_defraimp_importernotification_DevolvedOffice
+		/// </summary>
+		[Microsoft.Xrm.Sdk.AttributeLogicalNameAttribute("defraimp_devolvedoffice")]
+		[Microsoft.Xrm.Sdk.RelationshipSchemaNameAttribute("defraimp_team_defraimp_importernotification_DevolvedOffice")]
+		public Defra.Imports.Dataverse.Model.Team defraimp_team_defraimp_importernotification_DevolvedOffice
+		{
+			get
+			{
+				return this.GetRelatedEntity<Defra.Imports.Dataverse.Model.Team>("defraimp_team_defraimp_importernotification_DevolvedOffice", null);
+			}
+			set
+			{
+				this.OnPropertyChanging("defraimp_team_defraimp_importernotification_DevolvedOffice");
+				this.SetRelatedEntity<Defra.Imports.Dataverse.Model.Team>("defraimp_team_defraimp_importernotification_DevolvedOffice", null, value);
+				this.OnPropertyChanged("defraimp_team_defraimp_importernotification_DevolvedOffice");
+			}
+		}
+		
+		/// <summary>
 		/// N:1 lk_defraimp_importernotification_createdby
 		/// </summary>
 		[Microsoft.Xrm.Sdk.AttributeLogicalNameAttribute("createdby")]
@@ -5506,6 +5552,19 @@ namespace Defra.Imports.Dataverse.Model
 			get
 			{
 				return this.GetRelatedEntity<Defra.Imports.Dataverse.Model.SystemUser>("lk_defraimp_importernotification_modifiedonbehalfby", null);
+			}
+		}
+		
+		/// <summary>
+		/// N:1 team_defraimp_importernotification
+		/// </summary>
+		[Microsoft.Xrm.Sdk.AttributeLogicalNameAttribute("owningteam")]
+		[Microsoft.Xrm.Sdk.RelationshipSchemaNameAttribute("team_defraimp_importernotification")]
+		public Defra.Imports.Dataverse.Model.Team team_defraimp_importernotification
+		{
+			get
+			{
+				return this.GetRelatedEntity<Defra.Imports.Dataverse.Model.Team>("team_defraimp_importernotification", null);
 			}
 		}
 		

@@ -86,6 +86,7 @@ namespace Defra.Imports.Dataverse.Model
 			public const string lk_defraimp_transporter_createdonbehalfby = "lk_defraimp_transporter_createdonbehalfby";
 			public const string lk_defraimp_transporter_modifiedby = "lk_defraimp_transporter_modifiedby";
 			public const string lk_defraimp_transporter_modifiedonbehalfby = "lk_defraimp_transporter_modifiedonbehalfby";
+			public const string team_defraimp_transporter = "team_defraimp_transporter";
 			public const string user_defraimp_transporter = "user_defraimp_transporter";
 		}
 		
@@ -602,6 +603,19 @@ namespace Defra.Imports.Dataverse.Model
 			get
 			{
 				return this.GetRelatedEntity<Defra.Imports.Dataverse.Model.SystemUser>("lk_defraimp_transporter_modifiedonbehalfby", null);
+			}
+		}
+		
+		/// <summary>
+		/// N:1 team_defraimp_transporter
+		/// </summary>
+		[Microsoft.Xrm.Sdk.AttributeLogicalNameAttribute("owningteam")]
+		[Microsoft.Xrm.Sdk.RelationshipSchemaNameAttribute("team_defraimp_transporter")]
+		public Defra.Imports.Dataverse.Model.Team team_defraimp_transporter
+		{
+			get
+			{
+				return this.GetRelatedEntity<Defra.Imports.Dataverse.Model.Team>("team_defraimp_transporter", null);
 			}
 		}
 		

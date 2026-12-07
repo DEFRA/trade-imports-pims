@@ -88,6 +88,32 @@ namespace Defra.Imports.UnitTests.Dataverse.Queries
         }
 
         [Fact]
+        public void FindTeam_MatchingTeam_ReturnsItAskingForOnlyItsIdentifier()
+        {
+            var teamId = Guid.NewGuid();
+            var sent = this.service.ReturnsRecords(Team.EntityLogicalName, new Team { Id = teamId });
+
+            var result = this.queries.FindTeam(teamId);
+
+            Assert.Equal(teamId, result.Id);
+            var query = Assert.Single(sent);
+            Assert.Equal(1, query.TopCount);
+            Assert.Equal(new[] { Team.Fields.TeamId }, query.ColumnSet.Columns);
+            var condition = Assert.Single(query.Criteria.Conditions);
+            Assert.Equal(Team.Fields.TeamId, condition.AttributeName);
+            Assert.Equal(ConditionOperator.Equal, condition.Operator);
+            Assert.Equal(teamId, Assert.Single(condition.Values));
+        }
+
+        [Fact]
+        public void FindTeam_NoMatch_ReturnsNull()
+        {
+            this.service.ReturnsRecords(Team.EntityLogicalName);
+
+            Assert.Null(this.queries.FindTeam(Guid.NewGuid()));
+        }
+
+        [Fact]
         public void GetCommodityComplementIds_Notification_ReturnsTheIdentifiersOfItsComplements()
         {
             var notificationId = Guid.NewGuid();

@@ -1,44 +1,84 @@
 namespace Defra.Imports.Application.ImporterNotifications
 {
     using System;
+    using System.Collections.Generic;
     using System.Globalization;
+    using System.Linq;
     using Defra.Imports.Application.ImporterNotifications.Messages;
     using Defra.Imports.Dataverse.Model;
     using Defra.Imports.Dataverse.Queries;
+    using Defra.Imports.Infrastructure.Logging;
     using Microsoft.Xrm.Sdk;
     using Microsoft.Xrm.Sdk.Messages;
 
     /// <summary>
-    /// Replaces the commodity complements of an importer notification with those in a service bus message. Both
-    /// the deletes and the creates are sent in one batch each, which continues on error and returns no responses.
+    /// Writes the commodity complements of an importer notification from the consignment items of a service bus
+    /// message. A new notification carries its complements with it, as related entities of its own create, so that
+    /// they are created together. An existing notification has its complements deleted and created in batches, which
+    /// continue on error and return their responses, so that a fault in a batch is logged.
     /// </summary>
     public sealed class ImporterNotificationComplementWriter
     {
+        // The legacy processor traced under the name of its class, so the trace output keeps that name.
+        private const string LogTag = "ProcessINSASBMessage";
+
         private readonly IOrganizationService service;
         private readonly ImporterNotificationMessageQueries queries;
+        private readonly ILogWriter logger;
 
         /// <summary>Initializes a new instance of the <see cref="ImporterNotificationComplementWriter"/> class.</summary>
         /// <param name="service">The current invocation's organisation service, which sends the batches.</param>
         /// <param name="queries">The queries that find the existing complements.</param>
-        public ImporterNotificationComplementWriter(IOrganizationService service, ImporterNotificationMessageQueries queries)
+        /// <param name="logger">The log writer.</param>
+        public ImporterNotificationComplementWriter(IOrganizationService service, ImporterNotificationMessageQueries queries, ILogWriter logger)
         {
             this.service = service ?? throw new ArgumentNullException(nameof(service));
             this.queries = queries ?? throw new ArgumentNullException(nameof(queries));
+            this.logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
 
         /// <summary>
-        /// Creates a commodity complement for each trade line item of each consignment item. Nothing is sent when the
-        /// notification has no identifier yet, or when a consignment item has no trade line items.
+        /// Attaches a commodity complement for each trade line item of each consignment item to a notification that is
+        /// yet to be created. All of the complements are added as one collection under the relationship of the
+        /// notification to its complements, which the create of the notification then creates with it. A complement
+        /// has no lookup to the notification, as the relationship links it. Nothing is attached when there are no
+        /// trade line items.
         /// </summary>
-        /// <param name="importerNotification">The notification that owns the complements.</param>
+        /// <param name="importerNotification">The notification that is to own the complements.</param>
         /// <param name="includedConsignmentItem">The consignment items of the message, which may be null.</param>
-        public void Create(defraimp_ImporterNotification importerNotification, IncludedConsignmentItem[] includedConsignmentItem)
+        public void Attach(defraimp_ImporterNotification importerNotification, IncludedConsignmentItem[] includedConsignmentItem)
         {
-            if (importerNotification == null || importerNotification.Id == Guid.Empty)
+            if (includedConsignmentItem == null || includedConsignmentItem.Length == 0)
             {
                 return;
             }
 
+            var related = new EntityCollection();
+
+            foreach (var consignmentItem in includedConsignmentItem)
+            {
+                foreach (var lineItem in GetLineItems(consignmentItem))
+                {
+                    related.Entities.Add(this.BuildCommodityComplement(importerNotification.ToEntityReference(), lineItem, false));
+                }
+            }
+
+            if (related.Entities.Count > 0)
+            {
+                var relationship = new Relationship(defraimp_commoditycomplement.Fields.defraimp_importernotification_defraimp_commoditycomplement_ImporterNotification);
+                importerNotification.RelatedEntities.Add(relationship, related);
+            }
+        }
+
+        /// <summary>
+        /// Creates a commodity complement for each trade line item of each consignment item of an existing
+        /// notification, one batch for each consignment item that has any. Null consignment items and trade line items
+        /// are skipped.
+        /// </summary>
+        /// <param name="importerNotification">A reference to the existing notification, which each complement looks up.</param>
+        /// <param name="includedConsignmentItem">The consignment items of the message, which may be null.</param>
+        public void Create(EntityReference importerNotification, IncludedConsignmentItem[] includedConsignmentItem)
+        {
             if (includedConsignmentItem == null || includedConsignmentItem.Length == 0)
             {
                 return;
@@ -46,7 +86,17 @@ namespace Defra.Imports.Application.ImporterNotifications
 
             foreach (var consignmentItem in includedConsignmentItem)
             {
-                this.CreateForTradeLineItems(importerNotification, consignmentItem?.IncludedTradeLineItem);
+                var createRequests = new OrganizationRequestCollection();
+
+                foreach (var lineItem in GetLineItems(consignmentItem))
+                {
+                    createRequests.Add(new CreateRequest { Target = this.BuildCommodityComplement(importerNotification, lineItem, true) });
+                }
+
+                if (createRequests.Count > 0)
+                {
+                    this.ExecuteMultiple(createRequests);
+                }
             }
         }
 
@@ -66,85 +116,100 @@ namespace Defra.Imports.Application.ImporterNotifications
 
             if (deleteRequests.Count > 0)
             {
-                // TODO: the batch continues on error and asks for no responses, so a delete or create that fails is not
-                // noticed and the message is still reported as processed. This should be investigated, but is preserved
-                // by the refactoring.
                 this.ExecuteMultiple(deleteRequests);
             }
         }
 
-        private static int? GetNumberOfAnimals(IncludedTradeLineItem lineItem)
+        // The trade line items of a consignment item that are not null, in order. A null consignment item, or one
+        // without trade line items, has none.
+        private static IEnumerable<IncludedTradeLineItem> GetLineItems(IncludedConsignmentItem consignmentItem)
         {
-            return lineItem.SpecifiedLineTradeDelivery != null && lineItem.SpecifiedLineTradeDelivery.Length > 0
+            var lineItems = consignmentItem?.IncludedTradeLineItem;
+            return lineItems == null
+                ? Enumerable.Empty<IncludedTradeLineItem>()
+                : lineItems.Where(lineItem => lineItem != null);
+        }
+
+        private int? GetNumberOfAnimals(IncludedTradeLineItem lineItem)
+        {
+            var numberOfAnimals = lineItem.SpecifiedLineTradeDelivery != null && lineItem.SpecifiedLineTradeDelivery.Length > 0
                 ? lineItem.SpecifiedLineTradeDelivery[0]?.ProductUnitQuantity?.Content
                 : null;
+            if (numberOfAnimals == null)
+            {
+                this.logger.Log(Severity.Info, LogTag, "No number of animals identified");
+            }
+
+            return numberOfAnimals;
         }
 
-        private static string FormatNumberOfAnimals(int? numberOfAnimals)
+        private string FormatNumberOfAnimals(int? numberOfAnimals)
         {
-            return numberOfAnimals.HasValue ? numberOfAnimals.Value.ToString(CultureInfo.InvariantCulture) : null;
+            var stringAnimals = numberOfAnimals.HasValue ? numberOfAnimals.Value.ToString(CultureInfo.InvariantCulture) : null;
+            if (stringAnimals == null)
+            {
+                this.logger.Log(Severity.Info, LogTag, "Could not format string number of animals");
+            }
+
+            return stringAnimals;
         }
 
-        private static int? GetNumberOfPackages(IncludedTradeLineItem lineItem)
+        private int? GetNumberOfPackages(IncludedTradeLineItem lineItem)
         {
-            return lineItem.PhysicalReferencedLogisticsPackage != null && lineItem.PhysicalReferencedLogisticsPackage.Length > 0
+            var numberOfPackages = lineItem.PhysicalReferencedLogisticsPackage != null && lineItem.PhysicalReferencedLogisticsPackage.Length > 0
                 ? lineItem.PhysicalReferencedLogisticsPackage[0]?.ItemQuantity
                 : null;
+            if (numberOfPackages == null)
+            {
+                this.logger.Log(Severity.Info, LogTag, "Could not find value for number of packages");
+            }
+
+            return numberOfPackages;
         }
 
-        private static string GetCommodityId(IncludedTradeLineItem lineItem)
+        private string GetCommodityId(IncludedTradeLineItem lineItem)
         {
-            return lineItem.ApplicableClassification?.Length > 0 ? lineItem.ApplicableClassification[0]?.ClassCode?.Value : null;
+            var commodityId = lineItem.ApplicableClassification?.Length > 0 ? lineItem.ApplicableClassification[0]?.ClassCode?.Value : null;
+            if (commodityId == null)
+            {
+                this.logger.Log(Severity.Info, LogTag, "Could not find commodity ID");
+            }
+
+            return commodityId;
         }
 
-        private static string GetCommodityDescription(IncludedTradeLineItem lineItem)
+        private string GetCommodityDescription(IncludedTradeLineItem lineItem)
         {
-            return lineItem.Description != null && lineItem.Description.Length > 0
+            var description = lineItem.Description != null && lineItem.Description.Length > 0
                 ? string.Join(", ", lineItem.Description)
                 : null;
+            if (description == null)
+            {
+                this.logger.Log(Severity.Info, LogTag, "Could not find commodity description");
+            }
+
+            return description;
         }
 
-        private static defraimp_commoditycomplement BuildCommodityComplement(defraimp_ImporterNotification importerNotification, IncludedTradeLineItem lineItem)
+        // The lookup to the notification is set only when the complement is created on its own, for an existing
+        // notification. A complement attached to a new notification is linked by its relationship.
+        private defraimp_commoditycomplement BuildCommodityComplement(EntityReference importerNotification, IncludedTradeLineItem lineItem, bool isUpdate)
         {
             return new defraimp_commoditycomplement
             {
-                defraimp_ImporterNotificationId = importerNotification.ToEntityReference(),
-                defraimp_NumberofAnimals = FormatNumberOfAnimals(GetNumberOfAnimals(lineItem)),
-                defraimp_NumberofPackages = GetNumberOfPackages(lineItem),
+                defraimp_ImporterNotificationId = isUpdate ? importerNotification : null,
+                defraimp_NumberofAnimals = this.FormatNumberOfAnimals(this.GetNumberOfAnimals(lineItem)),
+                defraimp_NumberofPackages = this.GetNumberOfPackages(lineItem),
                 defraimp_name = lineItem.ScientificName,
-                defraimp_commodityid = GetCommodityId(lineItem),
-                defraimp_commoditydescription = GetCommodityDescription(lineItem),
+                defraimp_commodityid = this.GetCommodityId(lineItem),
+                defraimp_commoditydescription = this.GetCommodityDescription(lineItem),
                 defraimp_speciesname = lineItem.ScientificName,
                 defraimp_speciescommonname = lineItem.CommonName,
             };
         }
 
-        private void CreateForTradeLineItems(defraimp_ImporterNotification importerNotification, IncludedTradeLineItem[] includedTradeLineItem)
-        {
-            if (includedTradeLineItem == null || includedTradeLineItem.Length == 0)
-            {
-                return;
-            }
-
-            var createRequests = new OrganizationRequestCollection();
-
-            foreach (var lineItem in includedTradeLineItem)
-            {
-                if (lineItem == null)
-                {
-                    continue;
-                }
-
-                var commodityComplement = BuildCommodityComplement(importerNotification, lineItem);
-                createRequests.Add(new CreateRequest { Target = commodityComplement });
-            }
-
-            if (createRequests.Count > 0)
-            {
-                this.ExecuteMultiple(createRequests);
-            }
-        }
-
+        // TODO: the batch continues on error, so a delete or create that fails is logged but the message is still
+        // reported as processed. This should be investigated, but is preserved by the refactoring.
         private void ExecuteMultiple(OrganizationRequestCollection requests)
         {
             var request = new ExecuteMultipleRequest
@@ -152,12 +217,20 @@ namespace Defra.Imports.Application.ImporterNotifications
                 Settings = new ExecuteMultipleSettings
                 {
                     ContinueOnError = true,
-                    ReturnResponses = false,
+                    ReturnResponses = true,
                 },
                 Requests = requests,
             };
 
-            this.service.Execute(request);
+            var response = (ExecuteMultipleResponse)this.service.Execute(request);
+            if (response.IsFaulted)
+            {
+                var faultMessages = response.Responses
+                    .Where(r => r.Fault != null)
+                    .Select(r => r.Fault.Message)
+                    .ToList();
+                this.logger.Log(Severity.Error, LogTag, $"ExecuteMultiple completed with fault {string.Join(", ", faultMessages)}");
+            }
         }
     }
 }

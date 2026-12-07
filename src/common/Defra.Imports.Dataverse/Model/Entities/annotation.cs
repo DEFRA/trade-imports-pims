@@ -43,6 +43,7 @@ namespace Defra.Imports.Dataverse.Model
 			public const string ModifiedBy = "modifiedby";
 			public const string ModifiedOn = "modifiedon";
 			public const string ModifiedOnBehalfBy = "modifiedonbehalfby";
+			public const string msft_DataState = "msft_datastate";
 			public const string NoteText = "notetext";
 			public const string ObjectId = "objectid";
 			public const string ObjectTypeCode = "objecttypecode";
@@ -68,6 +69,7 @@ namespace Defra.Imports.Dataverse.Model
 			public const string lk_annotationbase_createdonbehalfby = "lk_annotationbase_createdonbehalfby";
 			public const string lk_annotationbase_modifiedby = "lk_annotationbase_modifiedby";
 			public const string lk_annotationbase_modifiedonbehalfby = "lk_annotationbase_modifiedonbehalfby";
+			public const string team_annotations = "team_annotations";
 		}
 		
 		/// <summary>
@@ -350,6 +352,15 @@ namespace Defra.Imports.Dataverse.Model
 			get
 			{
 				return this.GetAttributeValue<Microsoft.Xrm.Sdk.EntityReference>("modifiedonbehalfby");
+			}
+		}
+		
+		[Microsoft.Xrm.Sdk.AttributeLogicalNameAttribute("msft_datastate")]
+		public virtual msft_datastate? msft_DataState
+		{
+			get
+			{
+				return ((msft_datastate?)(EntityOptionSetEnum.GetEnum(this, "msft_datastate")));
 			}
 		}
 		
@@ -753,6 +764,19 @@ namespace Defra.Imports.Dataverse.Model
 			get
 			{
 				return this.GetRelatedEntity<Defra.Imports.Dataverse.Model.SystemUser>("lk_annotationbase_modifiedonbehalfby", null);
+			}
+		}
+		
+		/// <summary>
+		/// N:1 team_annotations
+		/// </summary>
+		[Microsoft.Xrm.Sdk.AttributeLogicalNameAttribute("owningteam")]
+		[Microsoft.Xrm.Sdk.RelationshipSchemaNameAttribute("team_annotations")]
+		public Defra.Imports.Dataverse.Model.Team team_annotations
+		{
+			get
+			{
+				return this.GetRelatedEntity<Defra.Imports.Dataverse.Model.Team>("team_annotations", null);
 			}
 		}
 	}

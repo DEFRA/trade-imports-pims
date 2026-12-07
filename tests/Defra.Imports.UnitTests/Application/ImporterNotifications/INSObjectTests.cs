@@ -484,23 +484,6 @@ namespace Defra.Imports.UnitTests.Application.ImporterNotifications
             Assert.Equal("Commercial", result.Name);
         }
 
-        // ?? CountryCode ???????????????????????????????????????????????????????
-
-        /// <summary>
-        /// Tests that CountryCode deserializes all properties correctly.
-        /// </summary>
-        [Fact]
-        public void CountryCode_WithAllProperties_DeserializesCorrectly()
-        {
-            var json = @"{ ""value"": ""GB"", ""urlId"": ""url-gb"", ""name"": ""United Kingdom"" }";
-
-            var result = InsMessageSerializer.Deserialize<CountryCode>(json);
-
-            Assert.Equal("GB", result.Value);
-            Assert.Equal("url-gb", result.UrlId);
-            Assert.Equal("United Kingdom", result.Name);
-        }
-
         // ?? Party ?????????????????????????????????????????????????????????????
 
         /// <summary>
@@ -631,7 +614,7 @@ namespace Defra.Imports.UnitTests.Application.ImporterNotifications
                 ""postalAddress"": { ""lineOne"": ""5 Dock Road"", ""countryId"": ""GB"" }
             }";
 
-            var result = InsMessageSerializer.Deserialize<Carrier>(json);
+            var result = InsMessageSerializer.Deserialize<Party>(json);
 
             Assert.Equal("FastFreight", result.Name);
             Assert.Equal("FF-99", result.Identifier);
@@ -651,7 +634,7 @@ namespace Defra.Imports.UnitTests.Application.ImporterNotifications
         [Fact]
         public void Carrier_WithEmptyJson_OptionalPropertiesAreNull()
         {
-            var result = InsMessageSerializer.Deserialize<Carrier>("{}");
+            var result = InsMessageSerializer.Deserialize<Party>("{}");
 
             Assert.Null(result.Name);
             Assert.Null(result.Identifier);
@@ -661,7 +644,7 @@ namespace Defra.Imports.UnitTests.Application.ImporterNotifications
             Assert.Null(result.PostalAddress);
         }
 
-        // ?? TradeCountry ??????????????????????????????????????????????????????
+        // TradeCountry
 
         /// <summary>
         /// Tests that TradeCountry deserializes its Code and sub-divisions correctly.
@@ -671,12 +654,11 @@ namespace Defra.Imports.UnitTests.Application.ImporterNotifications
         {
             var json = @"{
                 ""code"": { ""value"": ""GB"", ""urlId"": ""url-gb"", ""name"": ""United Kingdom"" },
-                ""subordinateTradeCountrySubDivision"": [
-                    {
-                        ""identifier"": ""ENG"",
-                        ""functionTypeCode"": { ""content"": ""region"" }
-                    }
-                ]
+                ""subordinateTradeCountrySubDivision"": {
+                    ""identifier"": ""ENG"",
+                    ""urlId"": ""url-eng"",
+                    ""functionTypeCode"": { ""content"": ""region"" }
+                }
             }";
 
             var result = InsMessageSerializer.Deserialize<TradeCountry>(json);
@@ -686,10 +668,10 @@ namespace Defra.Imports.UnitTests.Application.ImporterNotifications
             Assert.Equal("url-gb", result.Code.UrlId);
             Assert.Equal("United Kingdom", result.Code.Name);
             Assert.NotNull(result.SubordinateTradeCountrySubDivision);
-            Assert.Single(result.SubordinateTradeCountrySubDivision);
-            Assert.Equal("ENG", result.SubordinateTradeCountrySubDivision[0].Identifier);
-            Assert.NotNull(result.SubordinateTradeCountrySubDivision[0].FunctionTypeCode);
-            Assert.Equal("region", result.SubordinateTradeCountrySubDivision[0].FunctionTypeCode.Content);
+            Assert.Equal("ENG", result.SubordinateTradeCountrySubDivision.Identifier);
+            Assert.Equal("url-eng", result.SubordinateTradeCountrySubDivision.UrlId);
+            Assert.NotNull(result.SubordinateTradeCountrySubDivision.FunctionTypeCode);
+            Assert.Equal("region", result.SubordinateTradeCountrySubDivision.FunctionTypeCode.Content);
         }
 
         /// <summary>
@@ -754,22 +736,6 @@ namespace Defra.Imports.UnitTests.Application.ImporterNotifications
             Assert.Equal("London", result.PostalAddress.CityName);
         }
 
-        // ?? TransportContractRelatedReferencedDocument ????????????????????????
-
-        /// <summary>
-        /// Tests that TransportContractRelatedReferencedDocument deserializes all properties correctly.
-        /// </summary>
-        [Fact]
-        public void TransportContractRelatedReferencedDocument_WithAllProperties_DeserializesCorrectly()
-        {
-            var json = @"{ ""typeCode"": ""AWB"", ""identifier"": ""DOC-XYZ"" }";
-
-            var result = InsMessageSerializer.Deserialize<TransportContractRelatedReferencedDocument>(json);
-
-            Assert.Equal("AWB", result.TypeCode);
-            Assert.Equal("DOC-XYZ", result.Identifier);
-        }
-
         // ?? TransportEvent ????????????????????????????????????????????????????
 
         /// <summary>
@@ -824,6 +790,9 @@ namespace Defra.Imports.UnitTests.Application.ImporterNotifications
                 ""transportContractRelatedReferencedDocument"": [
                     { ""typeCode"": ""BL"", ""identifier"": ""BL-001"" }
                 ],
+                ""usedLogisticsTransportMeans"": {
+                    ""name"": ""MV Test Carrier""
+                },
                 ""arrivalEvent"": [
                     { ""scheduledOccurrenceDateTime"": ""2024-08-10 08:00:00"" }
                 ],
@@ -839,7 +808,10 @@ namespace Defra.Imports.UnitTests.Application.ImporterNotifications
             Assert.Equal("url-v1", result.UrlId);
             Assert.NotNull(result.TransportContractRelatedReferencedDocument);
             Assert.Single(result.TransportContractRelatedReferencedDocument);
+            Assert.Equal("BL", result.TransportContractRelatedReferencedDocument[0].TypeCode);
             Assert.Equal("BL-001", result.TransportContractRelatedReferencedDocument[0].Identifier);
+            Assert.NotNull(result.UsedLogisticsTransportMeans);
+            Assert.Equal("MV Test Carrier", result.UsedLogisticsTransportMeans.Name);
             Assert.NotNull(result.ArrivalEvent);
             Assert.Single(result.ArrivalEvent);
             Assert.Equal("2024-08-10 08:00:00", result.ArrivalEvent[0].ScheduledOccurrenceDateTime);
@@ -860,6 +832,7 @@ namespace Defra.Imports.UnitTests.Application.ImporterNotifications
             Assert.Null(result.ModeCode);
             Assert.Null(result.UrlId);
             Assert.Null(result.TransportContractRelatedReferencedDocument);
+            Assert.Null(result.UsedLogisticsTransportMeans);
             Assert.Null(result.ArrivalEvent);
             Assert.Null(result.DepartureEvent);
         }
@@ -953,7 +926,11 @@ namespace Defra.Imports.UnitTests.Application.ImporterNotifications
             var json = @"{
                 ""originCountry"": {
                     ""code"": { ""value"": ""FR"" },
-                    ""subordinateTradeCountrySubDivision"": [ { ""identifier"": ""BRE"" } ]
+                    ""subordinateTradeCountrySubDivision"": {
+                        ""identifier"": ""BRE"",
+                        ""urlId"": ""url-bre"",
+                        ""functionTypeCode"": { ""content"": ""region"" }
+                    }
                 }
             }";
 
@@ -961,8 +938,10 @@ namespace Defra.Imports.UnitTests.Application.ImporterNotifications
 
             Assert.NotNull(result.OriginCountry);
             Assert.Equal("FR", result.OriginCountry.Code.Value);
-            Assert.Single(result.OriginCountry.SubordinateTradeCountrySubDivision);
-            Assert.Equal("BRE", result.OriginCountry.SubordinateTradeCountrySubDivision[0].Identifier);
+            Assert.Equal("BRE", result.OriginCountry.SubordinateTradeCountrySubDivision.Identifier);
+            Assert.Equal("url-bre", result.OriginCountry.SubordinateTradeCountrySubDivision.UrlId);
+            Assert.NotNull(result.OriginCountry.SubordinateTradeCountrySubDivision.FunctionTypeCode);
+            Assert.Equal("region", result.OriginCountry.SubordinateTradeCountrySubDivision.FunctionTypeCode.Content);
         }
 
         /// <summary>
@@ -995,7 +974,13 @@ namespace Defra.Imports.UnitTests.Application.ImporterNotifications
                     {
                         ""identifier"": ""VESSEL-99"",
                         ""modeCode"": 1,
-                        ""arrivalEvent"": [ { ""scheduledOccurrenceDateTime"": ""2024-09-01 07:00:00"" } ]
+                        ""urlId"": ""url-v99"",
+                        ""transportContractRelatedReferencedDocument"": [
+                            { ""typeCode"": ""BOL"", ""identifier"": ""BOL-99"" }
+                        ],
+                        ""usedLogisticsTransportMeans"": { ""name"": ""MV Nested Carrier"" },
+                        ""arrivalEvent"": [ { ""scheduledOccurrenceDateTime"": ""2024-09-01 07:00:00"" } ],
+                        ""departureEvent"": [ { ""scheduledOccurrenceDateTime"": ""2024-08-28 19:30:00"" } ]
                     }
                 ]
             }";
@@ -1007,6 +992,16 @@ namespace Defra.Imports.UnitTests.Application.ImporterNotifications
             var transport = result.MainCarriageLogisticsTransportMovement[0];
             Assert.Equal("VESSEL-99", transport.Identifier);
             Assert.Equal(1, transport.ModeCode);
+            Assert.Equal("url-v99", transport.UrlId);
+            Assert.NotNull(transport.TransportContractRelatedReferencedDocument);
+            Assert.Single(transport.TransportContractRelatedReferencedDocument);
+            Assert.Equal("BOL", transport.TransportContractRelatedReferencedDocument[0].TypeCode);
+            Assert.Equal("BOL-99", transport.TransportContractRelatedReferencedDocument[0].Identifier);
+            Assert.NotNull(transport.UsedLogisticsTransportMeans);
+            Assert.Equal("MV Nested Carrier", transport.UsedLogisticsTransportMeans.Name);
+            Assert.NotNull(transport.DepartureEvent);
+            Assert.Single(transport.DepartureEvent);
+            Assert.Equal("2024-08-28 19:30:00", transport.DepartureEvent[0].ScheduledOccurrenceDateTime);
             Assert.Single(transport.ArrivalEvent);
             Assert.Equal("2024-09-01 07:00:00", transport.ArrivalEvent[0].ScheduledOccurrenceDateTime);
         }
@@ -1313,6 +1308,84 @@ namespace Defra.Imports.UnitTests.Application.ImporterNotifications
             Assert.NotNull(result.IndividualTradeProductInstance[0].PermanentLocation);
             Assert.Equal("Farm A", result.IndividualTradeProductInstance[0].PermanentLocation.Name);
             Assert.Equal("1 Farm Rd", result.IndividualTradeProductInstance[0].PermanentLocation.PostalAddress.LineOne);
+        }
+
+        /// <summary>
+        /// Tests that ProductIdentifier deserializes all properties correctly.
+        /// </summary>
+        [Fact]
+        public void ProductIdentifier_WithAllProperties_DeserializesCorrectly()
+        {
+            // Arrange
+            var json = @"{ ""typeCode"": ""EAR_TAG"", ""content"": ""UK123456"", ""urlId"": ""url-tag"" }";
+
+            // Act
+            var result = InsMessageSerializer.Deserialize<ProductIdentifier>(json);
+
+            // Assert
+            Assert.Equal("EAR_TAG", result.TypeCode);
+            Assert.Equal("UK123456", result.Content);
+            Assert.Equal("url-tag", result.UrlId);
+        }
+
+        /// <summary>
+        /// Tests that ProductIdentifier optional properties are null when absent.
+        /// </summary>
+        [Fact]
+        public void ProductIdentifier_WithEmptyJson_OptionalPropertiesAreNull()
+        {
+            // Act
+            var result = InsMessageSerializer.Deserialize<ProductIdentifier>("{}");
+
+            // Assert
+            Assert.Null(result.TypeCode);
+            Assert.Null(result.Content);
+            Assert.Null(result.UrlId);
+        }
+
+        /// <summary>
+        /// Tests that IndividualTradeProductInstance deserializes its Identifier array of ProductIdentifier entries.
+        /// </summary>
+        [Fact]
+        public void IndividualTradeProductInstance_WithIdentifiers_DeserializesCorrectly()
+        {
+            // Arrange
+            var json = @"{
+                ""name"": ""Animal 1"",
+                ""identifier"": [
+                    { ""typeCode"": ""EAR_TAG"", ""content"": ""UK123456"", ""urlId"": ""url-tag"" },
+                    { ""typeCode"": ""PASSPORT"", ""content"": ""PP-99"" }
+                ]
+            }";
+
+            // Act
+            var result = InsMessageSerializer.Deserialize<IndividualTradeProductInstance>(json);
+
+            // Assert
+            Assert.Equal("Animal 1", result.Name);
+            Assert.NotNull(result.Identifier);
+            Assert.Equal(2, result.Identifier.Length);
+            Assert.Equal("EAR_TAG", result.Identifier[0].TypeCode);
+            Assert.Equal("UK123456", result.Identifier[0].Content);
+            Assert.Equal("url-tag", result.Identifier[0].UrlId);
+            Assert.Equal("PASSPORT", result.Identifier[1].TypeCode);
+            Assert.Equal("PP-99", result.Identifier[1].Content);
+            Assert.Null(result.Identifier[1].UrlId);
+        }
+
+        /// <summary>
+        /// Tests that IndividualTradeProductInstance optional properties are null when absent.
+        /// </summary>
+        [Fact]
+        public void IndividualTradeProductInstance_WithEmptyJson_OptionalPropertiesAreNull()
+        {
+            // Act
+            var result = InsMessageSerializer.Deserialize<IndividualTradeProductInstance>("{}");
+
+            // Assert
+            Assert.Null(result.Name);
+            Assert.Null(result.Identifier);
+            Assert.Null(result.PermanentLocation);
         }
 
         /// <summary>

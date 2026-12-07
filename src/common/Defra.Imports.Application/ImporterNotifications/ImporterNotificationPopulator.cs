@@ -179,16 +179,15 @@ namespace Defra.Imports.Application.ImporterNotifications
 
         private static void ApplyOriginDetails(defraimp_ImporterNotification importerNotification, SpecifiedConsignment consignment, Dictionary<string, defra_country> countries)
         {
-            if (consignment.OriginCountry?.Code != null && countries.TryGetValue(consignment.OriginCountry.Code.Value, out var originCountry))
+            if (!string.IsNullOrWhiteSpace(consignment.OriginCountry?.Code?.Value) && countries.TryGetValue(consignment.OriginCountry.Code.Value, out var originCountry))
             {
                 importerNotification.defraimp_CountryofOriginId = originCountry.ToEntityReference();
             }
 
-            if (consignment.OriginCountry?.SubordinateTradeCountrySubDivision != null &&
-                consignment.OriginCountry.SubordinateTradeCountrySubDivision.Length > 0)
+            if (consignment.OriginCountry?.SubordinateTradeCountrySubDivision != null)
             {
                 importerNotification.defraimp_commoditiesregionoforigin =
-                    consignment.OriginCountry.SubordinateTradeCountrySubDivision[0].Identifier;
+                    consignment.OriginCountry.SubordinateTradeCountrySubDivision.Identifier;
             }
         }
 
@@ -209,10 +208,7 @@ namespace Defra.Imports.Application.ImporterNotifications
                 importerNotification.defraimp_consigneeaddresscity = address.CityName;
                 importerNotification.defraimp_consigneeaddresspostalzipcode = address.PostcodeCode;
 
-                // TODO: an address with no country identifier makes this lookup throw, which rejects the whole message
-                // (the same lookup is made for every party). This should be investigated, but is preserved by the
-                // refactoring.
-                if (countries.TryGetValue(address.CountryId, out var country))
+                if (!string.IsNullOrWhiteSpace(address.CountryId) && countries.TryGetValue(address.CountryId, out var country))
                 {
                     importerNotification.defraimp_ConsigneeAddressCountryId = country.ToEntityReference();
                 }
@@ -243,7 +239,7 @@ namespace Defra.Imports.Application.ImporterNotifications
                 importerNotification.defraimp_importeraddresscity = address.CityName;
                 importerNotification.defraimp_importeraddresspostalzipcode = address.PostcodeCode;
 
-                if (countries.TryGetValue(address.CountryId, out var country))
+                if (!string.IsNullOrWhiteSpace(address.CountryId) && countries.TryGetValue(address.CountryId, out var country))
                 {
                     importerNotification.defraimp_ImporterAddressCountryid = country.ToEntityReference();
                 }
@@ -274,7 +270,7 @@ namespace Defra.Imports.Application.ImporterNotifications
                 importerNotification.defraimp_consignoraddresscity = address.CityName;
                 importerNotification.defraimp_consignoraddresspostalzipcode = address.PostcodeCode;
 
-                if (countries.TryGetValue(address.CountryId, out var country))
+                if (!string.IsNullOrWhiteSpace(address.CountryId) && countries.TryGetValue(address.CountryId, out var country))
                 {
                     importerNotification.defraimp_ConsignorAddressCountryid = country.ToEntityReference();
                 }
@@ -305,7 +301,7 @@ namespace Defra.Imports.Application.ImporterNotifications
                 importerNotification.defraimp_PlaceofOriginCity = address.CityName;
                 importerNotification.defraimp_PlaceofOriginPostcode = address.PostcodeCode;
 
-                if (countries.TryGetValue(address.CountryId, out var country))
+                if (!string.IsNullOrWhiteSpace(address.CountryId) && countries.TryGetValue(address.CountryId, out var country))
                 {
                     importerNotification.defraimp_PlaceofOriginCountryId = country.ToEntityReference();
                 }
@@ -338,7 +334,7 @@ namespace Defra.Imports.Application.ImporterNotifications
                 importerNotification.defraimp_placeofdestinationaddresscity = address.CityName;
                 importerNotification.defraimp_placeofdestinationaddresspostalzipcode = address.PostcodeCode;
 
-                if (countries.TryGetValue(address.CountryId, out var country))
+                if (!string.IsNullOrWhiteSpace(address.CountryId) && countries.TryGetValue(address.CountryId, out var country))
                 {
                     importerNotification.defraimp_PlaceofDestinationCountryid = country.ToEntityReference();
                 }
@@ -377,7 +373,7 @@ namespace Defra.Imports.Application.ImporterNotifications
             return IsSameAddress(destinationAddress, productInstance.PermanentLocation.PostalAddress);
         }
 
-        private static void ApplyTransporterDetails(defraimp_ImporterNotification importerNotification, Carrier transporter, Dictionary<string, defra_country> countries)
+        private static void ApplyTransporterDetails(defraimp_ImporterNotification importerNotification, Party transporter, Dictionary<string, defra_country> countries)
         {
             if (transporter == null)
             {
@@ -395,7 +391,7 @@ namespace Defra.Imports.Application.ImporterNotifications
                 importerNotification.defraimp_transporteraddresscity = address.CityName;
                 importerNotification.defraimp_transporteraddresspostalzipcode = address.PostcodeCode;
 
-                if (countries.TryGetValue(address.CountryId, out var country))
+                if (!string.IsNullOrWhiteSpace(address.CountryId) && countries.TryGetValue(address.CountryId, out var country))
                 {
                     importerNotification.defraimp_TransporterAddressCountryid = country.ToEntityReference();
                 }
@@ -406,8 +402,6 @@ namespace Defra.Imports.Application.ImporterNotifications
             {
                 importerNotification.defraimp_transportertype = transporter.PartyTypeCode[0].Value;
             }
-
-            // TODO - transporter status and approval number
         }
 
         private static void ApplyTransportMovementDetails(defraimp_ImporterNotification importerNotification, SpecifiedConsignment consignment)
@@ -484,7 +478,7 @@ namespace Defra.Imports.Application.ImporterNotifications
                 importerNotification.defraimp_personresponsibleaddress =
                     FormatAddress(address.LineOne, address.LineTwo, address.CityName, address.PostcodeCode);
 
-                if (countries.TryGetValue(address.CountryId, out var personResponsibleCountry))
+                if (!string.IsNullOrWhiteSpace(address.CountryId) && countries.TryGetValue(address.CountryId, out var personResponsibleCountry))
                 {
                     importerNotification.defraimp_PersonResponsibleCountryId = personResponsibleCountry.ToEntityReference();
                 }

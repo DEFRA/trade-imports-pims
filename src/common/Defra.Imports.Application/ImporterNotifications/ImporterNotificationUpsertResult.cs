@@ -7,7 +7,7 @@ namespace Defra.Imports.Application.ImporterNotifications
     {
         /// <summary>Initializes a new instance of the <see cref="ImporterNotificationUpsertResult"/> class.</summary>
         /// <param name="succeeded">Whether the notification was created or updated.</param>
-        /// <param name="category">The category of the outcome: success, noUpdate, draft or error.</param>
+        /// <param name="category">The category of the outcome: success, noUpdate, draft, version or error.</param>
         /// <param name="message">The description of the outcome.</param>
         public ImporterNotificationUpsertResult(bool succeeded, string category, string message)
         {
@@ -19,7 +19,7 @@ namespace Defra.Imports.Application.ImporterNotifications
         /// <summary>Gets a value indicating whether the notification was created or updated.</summary>
         public bool Succeeded { get; }
 
-        /// <summary>Gets the category of the outcome: success, noUpdate, draft or error.</summary>
+        /// <summary>Gets the category of the outcome: success, noUpdate, draft, version or error.</summary>
         public string Category { get; }
 
         /// <summary>Gets the description of the outcome.</summary>

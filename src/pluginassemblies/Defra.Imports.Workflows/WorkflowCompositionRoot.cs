@@ -64,6 +64,7 @@ namespace Defra.Imports.Workflows
             root.Register<IPotentialRelatedImportRecordAssociator, PotentialRelatedImportRecordAssociator>();
             root.Register<PotentialRelatedImportRecordSearchHandler>();
             root.Register<ImporterNotificationMessageQueries>();
+            root.Register<EnvironmentVariableQueries>();
             root.Register<ImporterNotificationComplementWriter>();
             root.Register<IImporterNotificationUpserter, ImporterNotificationUpserter>();
             root.Register<UpsertImporterNotificationHandler>();

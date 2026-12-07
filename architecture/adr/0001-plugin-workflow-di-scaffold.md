@@ -1,7 +1,7 @@
 # 0001. Lightweight DI Scaffold for Dataverse Plug-ins and Custom Workflow Activities
 
 - **Status**: Proposed. The pattern is implemented and unit-tested, and every code-based plug-in (17) and custom workflow activity (CWA, 17) has been migrated to it in source. The legacy base classes, repositories and the `Defra.Imports.BusinessLogic` and `Defra.Imports.Repositories` shared projects have been deleted. Nothing has been validated in a live Dataverse environment. Normal review approval is still required.
-- **Date**: 2026-10-22 (last updated 2026-12-02)
+- **Date**: 2026-10-22 (last updated 2026-12-07)
 - **Related requirement(s)**: None. No Epic, Feature, User Story or `AB#` item was supplied, so no work-item traceability is recorded. One is needed before a pull request is raised.
 - **Related ADR(s)**: None.
 - **Decision confidence**: **Medium**. The composition and scoping mechanics, the two host adapters and every migrated slice are covered by unit tests, and both deployment heads build in Release. Confidence cannot be High until the migrated components have run in a Dataverse environment (see "Open Questions / Assumptions").
@@ -101,4 +101,4 @@ Adopt a small, owned dependency injection scaffold and a three-layer shared-sour
 - **Performance** of scope creation and resolution is unmeasured.
 - **Callers that depend on error text**: no test or source in this repository matches on the generic message that `PluginBase<THandler>` now produces. Flows, integrations or tests outside the repository that match on the previous raw exception text have not been checked.
 - **Work item**: an Azure Boards item is needed for traceability.
-- **Verification performed on 2026-11-19**: `Defra.Imports.Plugins` and `Defra.Imports.Workflows` build in Release with no errors, and `Defra.Imports.UnitTests` passes under the `UnitTest` configuration (945 passed, none failed or skipped). No Debug or full-solution build, analyser baseline, performance measurement or Dataverse deployment was performed.
+- **Verification performed on 2026-12-07**, after main was merged into the branch (see section 19 of the migration log): `Defra.Imports.Plugins` and `Defra.Imports.Workflows` build in Release with no errors, and so does the whole solution; `Defra.Imports.UnitTests` passes under the `UnitTest` configuration (1,980 passed, none failed or skipped). The analyser warnings were counted (121 for the plug-in head, 122 for the workflow head) but no baseline was set. No performance measurement or Dataverse deployment was performed, so the statement that nothing has been validated in a live Dataverse environment still stands until the deployed validation of the merge has been done. The earlier verification, on 2026-11-19, was 945 passed.

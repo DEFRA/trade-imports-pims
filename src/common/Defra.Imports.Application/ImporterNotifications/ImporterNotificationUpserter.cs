@@ -11,32 +11,42 @@ namespace Defra.Imports.Application.ImporterNotifications
     using Microsoft.Xrm.Sdk;
 
     /// <summary>
-    /// Creates or updates an importer notification and its commodity complements from a service bus message. The
-    /// writes are explicit: <c>Create</c> or <c>Update</c> of the notification, then the complements.
+    /// Creates or updates an importer notification and its commodity complements from a service bus message. A message
+    /// is processed only if its schema version is the current one. The writes are explicit: a single <c>Create</c> of
+    /// a new notification, which carries its complements, or an <c>Update</c> of an existing one followed by its
+    /// complements.
     /// </summary>
     public sealed class ImporterNotificationUpserter : IImporterNotificationUpserter
     {
         // The legacy processor traced under the name of its class, so the trace output keeps that name.
         private const string LogTag = "ProcessINSASBMessage";
 
+        // The schema names of the environment variables that the upsert reads.
+        private const string SchemaVersionVariable = "defraimp_INSVersionNumber";
+        private const string EuImportsTeamVariable = "defraimp_EUImportsTeam";
+
         private readonly IOrganizationService service;
         private readonly ImporterNotificationMessageQueries queries;
+        private readonly EnvironmentVariableQueries environmentVariables;
         private readonly ImporterNotificationComplementWriter complements;
         private readonly ILogWriter logger;
 
         /// <summary>Initializes a new instance of the <see cref="ImporterNotificationUpserter"/> class.</summary>
         /// <param name="service">The current invocation's organisation service, which creates and updates the notification.</param>
-        /// <param name="queries">The queries that find the notification and the countries.</param>
+        /// <param name="queries">The queries that find the notification, the countries and the team.</param>
+        /// <param name="environmentVariables">The reader of the environment variables.</param>
         /// <param name="complements">The writer of the commodity complements.</param>
         /// <param name="logger">The log writer.</param>
         public ImporterNotificationUpserter(
             IOrganizationService service,
             ImporterNotificationMessageQueries queries,
+            EnvironmentVariableQueries environmentVariables,
             ImporterNotificationComplementWriter complements,
             ILogWriter logger)
         {
             this.service = service ?? throw new ArgumentNullException(nameof(service));
             this.queries = queries ?? throw new ArgumentNullException(nameof(queries));
+            this.environmentVariables = environmentVariables ?? throw new ArgumentNullException(nameof(environmentVariables));
             this.complements = complements ?? throw new ArgumentNullException(nameof(complements));
             this.logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
@@ -61,6 +71,13 @@ namespace Defra.Imports.Application.ImporterNotifications
                 var errorMessage = "Error processing Importer Notification - message does not contain data.exchangedDocument.identifier";
                 this.logger.Log(Severity.Error, LogTag, errorMessage);
                 return Error(errorMessage);
+            }
+
+            if (!this.IsSchemaVersionCurrent(insObject))
+            {
+                var infoMessage = $"Not processing Importer Notification - message schema version '{insObject.Metadata?.SchemaVersion}' does not match current schema version.";
+                this.logger.Log(Severity.Info, LogTag, infoMessage);
+                return new ImporterNotificationUpsertResult(false, "version", infoMessage);
             }
 
             try
@@ -122,7 +139,7 @@ namespace Defra.Imports.Application.ImporterNotifications
                 this.Populate(existing, insObject, true);
                 this.service.Update(existing);
                 this.complements.DeleteExisting(existing);
-                this.complements.Create(existing, insObject.Data?.SpecifiedConsignment?.IncludedConsignmentItem);
+                this.complements.Create(existing.ToEntityReference(), insObject.Data?.SpecifiedConsignment?.IncludedConsignmentItem);
 
                 var successMessage = $"Importer Notification with Name: {identifier} updated successfully.";
                 this.logger.Log(Severity.Info, LogTag, successMessage);
@@ -166,7 +183,7 @@ namespace Defra.Imports.Application.ImporterNotifications
                 this.Populate(existing, insObject, true);
                 this.service.Update(existing);
                 this.complements.DeleteExisting(existing);
-                this.complements.Create(existing, insObject.Data?.SpecifiedConsignment?.IncludedConsignmentItem);
+                this.complements.Create(existing.ToEntityReference(), insObject.Data?.SpecifiedConsignment?.IncludedConsignmentItem);
 
                 var successMessage = $"Importer Notification with Name: {identifier} updated successfully based on last updated date.";
                 this.logger.Log(Severity.Info, LogTag, successMessage);
@@ -186,10 +203,9 @@ namespace Defra.Imports.Application.ImporterNotifications
 
             if (newNotification.defraimp_status != defraimp_importernotificationstatus.Draft)
             {
-                var importerNotificationId = this.service.Create(newNotification);
-                newNotification.Id = importerNotificationId;
-
-                this.complements.Create(newNotification, insObject.Data?.SpecifiedConsignment?.IncludedConsignmentItem);
+                this.AssignEuImportsTeamOwner(newNotification);
+                this.complements.Attach(newNotification, insObject.Data?.SpecifiedConsignment?.IncludedConsignmentItem);
+                this.service.Create(newNotification);
 
                 var successMessage = $"Importer Notification with Name: {identifier} created successfully.";
                 this.logger.Log(Severity.Info, LogTag, successMessage);
@@ -199,6 +215,32 @@ namespace Defra.Imports.Application.ImporterNotifications
             var draftMessage = $"Importer Notification with Name: {identifier} is in Draft status. Not creating record.";
             this.logger.Log(Severity.Info, LogTag, draftMessage);
             return new ImporterNotificationUpsertResult(false, "draft", draftMessage);
+        }
+
+        // The schema version of the message must be that of the environment variable. A variable with no value
+        // matches no message, so nothing is processed until the version is configured.
+        private bool IsSchemaVersionCurrent(INSObject insObject)
+        {
+            var currentVersion = this.environmentVariables.GetValue(SchemaVersionVariable);
+
+            return !string.IsNullOrWhiteSpace(currentVersion)
+                && string.Equals(currentVersion, insObject?.Metadata?.SchemaVersion, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // A new notification is owned by the EU Imports team, if the environment variable holds the identifier of a
+        // team that exists. Otherwise it is left with the owner that the platform gives it, the executing user.
+        private void AssignEuImportsTeamOwner(defraimp_ImporterNotification importerNotification)
+        {
+            if (!Guid.TryParse(this.environmentVariables.GetValue(EuImportsTeamVariable), out var teamId))
+            {
+                return;
+            }
+
+            var team = this.queries.FindTeam(teamId);
+            if (team != null)
+            {
+                importerNotification.OwnerId = team.ToEntityReference();
+            }
         }
 
         // The countries are read first, before any field is set, as the legacy processor read them.

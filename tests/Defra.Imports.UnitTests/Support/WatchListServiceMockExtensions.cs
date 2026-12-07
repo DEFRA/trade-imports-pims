@@ -3,6 +3,7 @@ namespace Defra.Imports.UnitTests.Support
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Defra.Imports.Dataverse.Model;
     using Microsoft.Xrm.Sdk;
     using Microsoft.Xrm.Sdk.Messages;
     using Microsoft.Xrm.Sdk.Query;
@@ -33,6 +34,47 @@ namespace Defra.Imports.UnitTests.Support
                 .Returns(response);
             service
                 .Setup(value => value.RetrieveMultiple(It.Is<QueryBase>(query => IsFor(query, logicalName))))
+                .Callback<QueryBase>(query => queries.Add((QueryExpression)query))
+                .Returns(collection);
+            return queries;
+        }
+
+        // Answers a read of one environment variable, identified by its schema name, whichever way it reaches the service.
+        // The default value is that of the definition and the override is the value of its environment variable value
+        // record, returned as the linked, aliased attribute that the query asks for. A null default simulates a variable
+        // whose definition does not exist. Other variables are unaffected, so a test can declare several.
+        public static IList<QueryExpression> ReturnsEnvironmentVariable(
+            this Mock<IOrganizationService> service, string schemaName, string defaultValue, string overrideValue = null)
+        {
+            var queries = new List<QueryExpression>();
+            var records = new List<Entity>();
+            if (defaultValue != null)
+            {
+                var definition = new EnvironmentVariableDefinition { Id = Guid.NewGuid(), DefaultValue = defaultValue };
+                if (overrideValue != null)
+                {
+                    definition["envvarvalue." + EnvironmentVariableValue.Fields.Value] =
+                        new AliasedValue(EnvironmentVariableValue.EntityLogicalName, EnvironmentVariableValue.Fields.Value, overrideValue);
+                }
+
+                records.Add(definition);
+            }
+
+            var collection = new EntityCollection(records) { EntityName = EnvironmentVariableDefinition.EntityLogicalName };
+            var response = new RetrieveMultipleResponse
+            {
+                Results = new ParameterCollection
+                {
+                    { "EntityCollection", collection },
+                },
+            };
+
+            service
+                .Setup(value => value.Execute(It.Is<OrganizationRequest>(request => IsEnvironmentVariableQuery(request, schemaName))))
+                .Callback<OrganizationRequest>(request => queries.Add((QueryExpression)((RetrieveMultipleRequest)request).Query))
+                .Returns(response);
+            service
+                .Setup(value => value.RetrieveMultiple(It.Is<QueryBase>(query => IsEnvironmentVariableQuery(query, schemaName))))
                 .Callback<QueryBase>(query => queries.Add((QueryExpression)query))
                 .Returns(collection);
             return queries;
@@ -90,6 +132,21 @@ namespace Defra.Imports.UnitTests.Support
         private static bool IsFor(QueryBase query, string logicalName)
         {
             return query is QueryExpression expression && expression.EntityName == logicalName;
+        }
+
+        private static bool IsEnvironmentVariableQuery(OrganizationRequest request, string schemaName)
+        {
+            return request is RetrieveMultipleRequest retrieve && IsEnvironmentVariableQuery(retrieve.Query, schemaName);
+        }
+
+        private static bool IsEnvironmentVariableQuery(QueryBase query, string schemaName)
+        {
+            return query is QueryExpression expression
+                && expression.EntityName == EnvironmentVariableDefinition.EntityLogicalName
+                && expression.Criteria.Conditions.Any(condition =>
+                    condition.AttributeName == EnvironmentVariableDefinition.Fields.SchemaName
+                    && condition.Values.Count == 1
+                    && string.Equals(condition.Values[0] as string, schemaName, StringComparison.Ordinal));
         }
 
         private static bool IsQueryFor(IInvocation invocation, string logicalName)

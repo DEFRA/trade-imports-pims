@@ -306,6 +306,17 @@ namespace Defra.Imports.Dataverse.Model
 		}
 		
 		/// <summary>
+		/// Gets a binding to the set of all <see cref="Defra.Imports.Dataverse.Model.defraimp_notificationpermanentaddress"/> entities.
+		/// </summary>
+		public System.Linq.IQueryable<Defra.Imports.Dataverse.Model.defraimp_notificationpermanentaddress> defraimp_notificationpermanentaddressSet
+		{
+			get
+			{
+				return this.CreateQuery<Defra.Imports.Dataverse.Model.defraimp_notificationpermanentaddress>();
+			}
+		}
+		
+		/// <summary>
 		/// Gets a binding to the set of all <see cref="Defra.Imports.Dataverse.Model.defraimp_parametersetidentifier"/> entities.
 		/// </summary>
 		public System.Linq.IQueryable<Defra.Imports.Dataverse.Model.defraimp_parametersetidentifier> defraimp_parametersetidentifierSet
@@ -416,6 +427,28 @@ namespace Defra.Imports.Dataverse.Model
 		}
 		
 		/// <summary>
+		/// Gets a binding to the set of all <see cref="Defra.Imports.Dataverse.Model.EnvironmentVariableDefinition"/> entities.
+		/// </summary>
+		public System.Linq.IQueryable<Defra.Imports.Dataverse.Model.EnvironmentVariableDefinition> EnvironmentVariableDefinitionSet
+		{
+			get
+			{
+				return this.CreateQuery<Defra.Imports.Dataverse.Model.EnvironmentVariableDefinition>();
+			}
+		}
+		
+		/// <summary>
+		/// Gets a binding to the set of all <see cref="Defra.Imports.Dataverse.Model.EnvironmentVariableValue"/> entities.
+		/// </summary>
+		public System.Linq.IQueryable<Defra.Imports.Dataverse.Model.EnvironmentVariableValue> EnvironmentVariableValueSet
+		{
+			get
+			{
+				return this.CreateQuery<Defra.Imports.Dataverse.Model.EnvironmentVariableValue>();
+			}
+		}
+		
+		/// <summary>
 		/// Gets a binding to the set of all <see cref="Defra.Imports.Dataverse.Model.SystemUser"/> entities.
 		/// </summary>
 		public System.Linq.IQueryable<Defra.Imports.Dataverse.Model.SystemUser> SystemUserSet
@@ -423,6 +456,17 @@ namespace Defra.Imports.Dataverse.Model
 			get
 			{
 				return this.CreateQuery<Defra.Imports.Dataverse.Model.SystemUser>();
+			}
+		}
+		
+		/// <summary>
+		/// Gets a binding to the set of all <see cref="Defra.Imports.Dataverse.Model.Team"/> entities.
+		/// </summary>
+		public System.Linq.IQueryable<Defra.Imports.Dataverse.Model.Team> TeamSet
+		{
+			get
+			{
+				return this.CreateQuery<Defra.Imports.Dataverse.Model.Team>();
 			}
 		}
 	}

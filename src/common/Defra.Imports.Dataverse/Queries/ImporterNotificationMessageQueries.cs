@@ -76,6 +76,24 @@ namespace Defra.Imports.Dataverse.Queries
             return this.service.RetrieveMultiple(query).Entities.Select(entity => entity.ToEntity<defra_country>()).ToList();
         }
 
+        /// <summary>
+        /// Finds the team that has the given identifier. Only the team identifier is retrieved, as the team is wanted
+        /// to own a record, and at most one team is requested.
+        /// </summary>
+        /// <param name="teamId">The identifier of the team.</param>
+        /// <returns>The team, or null if there is none.</returns>
+        public Team FindTeam(Guid teamId)
+        {
+            var query = new QueryExpression(Team.EntityLogicalName)
+            {
+                ColumnSet = new ColumnSet(Team.Fields.TeamId),
+                TopCount = 1,
+            };
+            query.Criteria.AddCondition(new ConditionExpression(Team.Fields.TeamId, ConditionOperator.Equal, teamId));
+
+            return this.service.RetrieveMultiple(query).Entities.Select(entity => entity.ToEntity<Team>()).FirstOrDefault();
+        }
+
         /// <summary>Retrieves the identifiers of the commodity complements of an importer notification.</summary>
         /// <param name="importerNotificationId">The identifier of the importer notification.</param>
         /// <returns>The identifiers of its commodity complements, which may be none.</returns>

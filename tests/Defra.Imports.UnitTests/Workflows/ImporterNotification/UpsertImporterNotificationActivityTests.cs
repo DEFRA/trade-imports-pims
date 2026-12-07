@@ -27,6 +27,9 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         private const string ResponseOutput = "Response";
         private const string MessageOutput = "Message";
         private const string CategoryOutput = "Category";
+        private const string SchemaVersion = "1.0";
+        private const string SchemaVersionVariable = "defraimp_INSVersionNumber";
+        private const string TeamVariable = "defraimp_EUImportsTeam";
 
         public UpsertImporterNotificationActivityTests()
         {
@@ -34,6 +37,12 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
             this.Service.ReturnsRecords(defraimp_ImporterNotification.EntityLogicalName);
             this.Service.ReturnsRecords(defra_country.EntityLogicalName);
             this.Service.ReturnsRecords(defraimp_commoditycomplement.EntityLogicalName);
+
+            // Default: the current schema version is the one that the builders put in their messages, so the tests that
+            // are not about the gate reach the create and update logic, and no team is configured to own new records.
+            // Tests about either variable declare their own values.
+            this.Service.ReturnsEnvironmentVariable(SchemaVersionVariable, SchemaVersion);
+            this.Service.ReturnsEnvironmentVariable(TeamVariable, null);
 
             // Default: updates, and batches of complement creates and deletes, are accepted.
             this.Service.Setup(o => o.Update(It.IsAny<Entity>()));
@@ -203,30 +212,32 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
 
         // ── Order and shape of the writes ─────────────────────────────────────
         [Fact]
-        public void Invoke_Create_CreatesTheNotificationThenItsComplementsInOneExecuteMultiple()
+        public void Invoke_Create_CreatesTheNotificationWithItsComplementsInOneDeepInsert()
         {
+            // The complements travel with the notification, as related entities of the one Create, so that the record
+            // and its complements are created together or not at all. There is no batch of complement creates.
             var calls = new List<string>();
+            Entity created = null;
             this.Service
                 .Setup(o => o.Create(It.IsAny<Entity>()))
-                .Callback<Entity>(entity => calls.Add("Create " + entity.LogicalName))
+                .Callback<Entity>(entity =>
+                {
+                    calls.Add("Create " + entity.LogicalName);
+                    created = entity;
+                })
                 .Returns(Guid.NewGuid());
-            ExecuteMultipleRequest sent = null;
             this.Service
                 .Setup(o => o.Execute(It.IsAny<ExecuteMultipleRequest>()))
-                .Callback<OrganizationRequest>(request =>
-                {
-                    calls.Add("ExecuteMultiple");
-                    sent = (ExecuteMultipleRequest)request;
-                })
+                .Callback<OrganizationRequest>(request => calls.Add("ExecuteMultiple"))
                 .Returns(new ExecuteMultipleResponse());
 
             this.Upsert(this.BuildMessageWithIncludedTradeLineItems("INS-W1", 1, "SUBMITTED"));
 
-            Assert.Equal(new[] { "Create defraimp_importernotification", "ExecuteMultiple" }, calls);
-            Assert.True(sent.Settings.ContinueOnError);
-            Assert.False(sent.Settings.ReturnResponses);
-            Assert.Equal(2, sent.Requests.Count);
-            Assert.All(sent.Requests, request => Assert.IsType<CreateRequest>(request));
+            Assert.Equal(new[] { "Create defraimp_importernotification" }, calls);
+
+            // The relationship is the one that the platform resolves, and it holds every complement in one collection.
+            Assert.Single(created.RelatedEntities);
+            Assert.Equal(2, GetAttachedCommodityComplements(created).Count);
         }
 
         [Fact]
@@ -262,7 +273,9 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
             Assert.All(batches, batch =>
             {
                 Assert.True(batch.Settings.ContinueOnError);
-                Assert.False(batch.Settings.ReturnResponses);
+
+                // The responses are asked for, so that a fault in the batch can be reported.
+                Assert.True(batch.Settings.ReturnResponses);
             });
 
             var query = Assert.Single(complementQueries);
@@ -1345,26 +1358,20 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         /// <summary>
-        /// Tests that one commodity complement is created per included trade line item
-        /// and that mapped fields are populated correctly.
+        /// Tests that one commodity complement is attached per included trade line item
+        /// via the created notification's RelatedEntities, and that mapped fields are populated correctly.
         /// </summary>
         [Fact]
-        public void ApplyConsignmentItemDetails_WhenTradeLineItemsExist_CreatesCommodityComplementsWithMappedFields()
+        public void AttachConsignmentItemDetails_WhenTradeLineItemsExist_AttachesCommodityComplementsWithMappedFieldsViaRelatedEntities()
         {
             // Arrange
-            var importerNotificationId = Guid.NewGuid();
-
             this.Service.ReturnsRecords(defraimp_ImporterNotification.EntityLogicalName);
 
+            Entity created = null;
             this.Service
                 .Setup(o => o.Create(It.IsAny<Entity>()))
-                .Returns(importerNotificationId);
-
-            OrganizationRequestCollection capturedRequests = null;
-            this.Service
-                .Setup(o => o.Execute(It.IsAny<ExecuteMultipleRequest>()))
-                .Callback<OrganizationRequest>(r => capturedRequests = ((ExecuteMultipleRequest)r).Requests)
-                .Returns(new ExecuteMultipleResponse());
+                .Callback<Entity>(e => created = e)
+                .Returns(Guid.NewGuid());
 
             var message = this.BuildMessageWithIncludedTradeLineItems("INS-CC-001", 1, "SUBMITTED");
 
@@ -1373,22 +1380,14 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
 
             // Assert
             Assert.True(result.Item1);
-            Assert.NotNull(capturedRequests);
+            Assert.NotNull(created);
 
-            var complements = new List<defraimp_commoditycomplement>();
-            foreach (var request in capturedRequests)
-            {
-                if (request is CreateRequest createRequest && createRequest.Target.LogicalName == defraimp_commoditycomplement.EntityLogicalName)
-                {
-                    complements.Add((defraimp_commoditycomplement)createRequest.Target);
-                }
-            }
-
+            var complements = GetAttachedCommodityComplements(created);
             Assert.Equal(2, complements.Count);
 
+            // The complements are created with the notification, which links them, so they carry no lookup of their own.
             var first = complements[0];
-            Assert.NotNull(first.defraimp_ImporterNotificationId);
-            Assert.Equal(importerNotificationId, first.defraimp_ImporterNotificationId.Id);
+            Assert.Null(first.defraimp_ImporterNotificationId);
             Assert.Equal("12", first.defraimp_NumberofAnimals);
             Assert.Equal(3, first.defraimp_NumberofPackages);
             Assert.Equal("Canis lupus", first.defraimp_name);
@@ -1405,6 +1404,8 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
             Assert.Equal("Cat", second.defraimp_commoditydescription);
             Assert.Equal("Felis catus", second.defraimp_speciesname);
             Assert.Equal("Cat", second.defraimp_speciescommonname);
+
+            this.Service.Verify(o => o.Execute(It.IsAny<ExecuteMultipleRequest>()), Times.Never);
         }
 
         /// <summary>
@@ -1489,20 +1490,16 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         /// GetNumberOfPackages, GetCommodityId, and GetCommodityDescription).
         /// </summary>
         [Fact]
-        public void ApplyConsignmentItemDetails_WhenTradeLineItemHasNoOptionalData_CreatesCommodityComplementWithNullFields()
+        public void AttachConsignmentItemDetails_WhenTradeLineItemHasNoOptionalData_AttachesCommodityComplementWithNullFields()
         {
             // Arrange
             this.Service.ReturnsRecords(defraimp_ImporterNotification.EntityLogicalName);
 
+            Entity created = null;
             this.Service
                 .Setup(o => o.Create(It.IsAny<Entity>()))
+                .Callback<Entity>(e => created = e)
                 .Returns(Guid.NewGuid());
-
-            OrganizationRequestCollection capturedRequests = null;
-            this.Service
-                .Setup(o => o.Execute(It.IsAny<ExecuteMultipleRequest>()))
-                .Callback<OrganizationRequest>(r => capturedRequests = ((ExecuteMultipleRequest)r).Requests)
-                .Returns(new ExecuteMultipleResponse());
 
             var message = this.BuildMessageWithMinimalTradeLineItem("INS-CC-002", "Loris tardigradus", "Slow Loris");
 
@@ -1511,13 +1508,9 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
 
             // Assert
             Assert.True(result.Item1);
-            Assert.NotNull(capturedRequests);
+            Assert.NotNull(created);
 
-            var complement = capturedRequests
-                .OfType<CreateRequest>()
-                .Select(r => r.Target)
-                .OfType<defraimp_commoditycomplement>()
-                .Single();
+            var complement = Assert.Single(GetAttachedCommodityComplements(created));
 
             Assert.Null(complement.defraimp_NumberofAnimals);
             Assert.Null(complement.defraimp_NumberofPackages);
@@ -1526,6 +1519,13 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
             Assert.Equal("Loris tardigradus", complement.defraimp_name);
             Assert.Equal("Loris tardigradus", complement.defraimp_speciesname);
             Assert.Equal("Slow Loris", complement.defraimp_speciescommonname);
+
+            // Each field that the line item does not give is reported once.
+            this.AssertTracedOnce(Severity.Info, "No number of animals identified");
+            this.AssertTracedOnce(Severity.Info, "Could not format string number of animals");
+            this.AssertTracedOnce(Severity.Info, "Could not find value for number of packages");
+            this.AssertTracedOnce(Severity.Info, "Could not find commodity ID");
+            this.AssertTracedOnce(Severity.Info, "Could not find commodity description");
         }
 
         /// <summary>
@@ -1545,41 +1545,19 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         /// <summary>
-        /// Tests that ApplyConsignmentItemDetails does not attempt to create any commodity
-        /// complements when the newly created importer notification's Id is Guid.Empty.
-        /// </summary>
-        [Fact]
-        public void ApplyConsignmentItemDetails_WhenImporterNotificationIdIsEmpty_DoesNotCreateComplements()
-        {
-            // Arrange
-            this.Service.ReturnsRecords(defraimp_ImporterNotification.EntityLogicalName);
-
-            this.Service
-                .Setup(o => o.Create(It.IsAny<Entity>()))
-                .Returns(Guid.Empty);
-
-            var message = this.BuildMessageWithIncludedTradeLineItems("INS-CC-003", 1, "SUBMITTED");
-
-            // Act
-            var result = this.Upsert(message);
-
-            // Assert
-            Assert.True(result.Item1);
-            this.Service.Verify(o => o.Execute(It.IsAny<ExecuteMultipleRequest>()), Times.Never);
-        }
-
-        /// <summary>
-        /// Tests that ApplyConsignmentItemDetails does not create any commodity complements
+        /// Tests that AttachConsignmentItemDetails does not attach any commodity complements
         /// when there are no included consignment items on the specified consignment.
         /// </summary>
         [Fact]
-        public void ApplyConsignmentItemDetails_WithNoIncludedConsignmentItems_DoesNotCreateAnyComplements()
+        public void AttachConsignmentItemDetails_WithNoIncludedConsignmentItems_DoesNotAttachAnyComplements()
         {
             // Arrange
             this.Service.ReturnsRecords(defraimp_ImporterNotification.EntityLogicalName);
 
+            Entity created = null;
             this.Service
                 .Setup(o => o.Create(It.IsAny<Entity>()))
+                .Callback<Entity>(e => created = e)
                 .Returns(Guid.NewGuid());
 
             var message = BuildMessageWithEmptyConsignment("INS-CC-004", 1, "SUBMITTED");
@@ -1589,30 +1567,30 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
 
             // Assert
             Assert.True(result.Item1);
+            Assert.NotNull(created);
+            Assert.Empty(GetAttachedCommodityComplements(created));
             this.Service.Verify(o => o.Execute(It.IsAny<ExecuteMultipleRequest>()), Times.Never);
         }
 
         /// <summary>
-        /// Tests that ApplyConsignmentItemDetails processes each included consignment item in turn,
-        /// creating commodity complements for every consignment item's trade line items.
+        /// Tests that AttachConsignmentItemDetails combines trade line items from multiple
+        /// included consignment items into a single RelatedEntities entry (one relationship key,
+        /// one EntityCollection containing all complements) rather than attaching separately per item.
         /// </summary>
         [Fact]
-        public void ApplyConsignmentItemDetails_WithMultipleConsignmentItems_CreatesComplementsForEachConsignmentItem()
+        public void AttachConsignmentItemDetails_WithMultipleConsignmentItems_CombinesComplementsIntoSingleRelatedEntitiesEntry()
         {
             // Arrange
             this.Service.ReturnsRecords(defraimp_ImporterNotification.EntityLogicalName);
 
+            Entity created = null;
             this.Service
                 .Setup(o => o.Create(It.IsAny<Entity>()))
+                .Callback<Entity>(e => created = e)
                 .Returns(Guid.NewGuid());
 
-            var capturedBatches = new List<OrganizationRequestCollection>();
-            this.Service
-                .Setup(o => o.Execute(It.IsAny<ExecuteMultipleRequest>()))
-                .Callback<OrganizationRequest>(r => capturedBatches.Add(((ExecuteMultipleRequest)r).Requests))
-                .Returns(new ExecuteMultipleResponse());
-
             var message = $@"{{
+              ""metadata"": {{ ""schemaVersion"": ""{SchemaVersion}"" }},
               ""aggregateVersion"": 1,
               ""data"": {{
                 ""exchangedDocument"": {{
@@ -1642,13 +1620,11 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
 
             // Assert
             Assert.True(result.Item1);
-            Assert.Equal(2, capturedBatches.Count);
+            Assert.NotNull(created);
 
-            var complements = capturedBatches
-                .SelectMany(b => b.OfType<CreateRequest>())
-                .Select(r => r.Target)
-                .OfType<defraimp_commoditycomplement>()
-                .ToList();
+            // Exactly one relationship entry should exist in RelatedEntities, containing both complements.
+            Assert.Single(created.RelatedEntities);
+            var complements = GetAttachedCommodityComplements(created);
 
             Assert.Equal(2, complements.Count);
             Assert.Contains(complements, c => c.defraimp_name == "Canis lupus");
@@ -1656,26 +1632,23 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         /// <summary>
-        /// Tests that ApplyConsignmentItemDetails safely skips a null entry within the
-        /// included consignment item array, still processing the remaining valid entries.
+        /// Tests that AttachConsignmentItemDetails safely skips a null entry within the
+        /// included consignment item array, still attaching the complements of the remaining valid entries.
         /// </summary>
         [Fact]
-        public void ApplyConsignmentItemDetails_WithNullConsignmentItemInArray_SkipsNullEntry()
+        public void AttachConsignmentItemDetails_WithNullConsignmentItemInArray_SkipsNullEntry()
         {
             // Arrange
             this.Service.ReturnsRecords(defraimp_ImporterNotification.EntityLogicalName);
 
+            Entity created = null;
             this.Service
                 .Setup(o => o.Create(It.IsAny<Entity>()))
+                .Callback<Entity>(e => created = e)
                 .Returns(Guid.NewGuid());
 
-            var capturedBatches = new List<OrganizationRequestCollection>();
-            this.Service
-                .Setup(o => o.Execute(It.IsAny<ExecuteMultipleRequest>()))
-                .Callback<OrganizationRequest>(r => capturedBatches.Add(((ExecuteMultipleRequest)r).Requests))
-                .Returns(new ExecuteMultipleResponse());
-
             var message = $@"{{
+              ""metadata"": {{ ""schemaVersion"": ""{SchemaVersion}"" }},
               ""aggregateVersion"": 1,
               ""data"": {{
                 ""exchangedDocument"": {{
@@ -1701,14 +1674,9 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
 
             // Assert
             Assert.True(result.Item1);
+            Assert.NotNull(created);
 
-            var complements = capturedBatches
-                .SelectMany(b => b.OfType<CreateRequest>())
-                .Select(r => r.Target)
-                .OfType<defraimp_commoditycomplement>()
-                .ToList();
-
-            var complement = Assert.Single(complements);
+            var complement = Assert.Single(GetAttachedCommodityComplements(created));
             Assert.Equal("Canis lupus", complement.defraimp_name);
         }
 
@@ -1727,6 +1695,7 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
                 .Returns(Guid.NewGuid());
 
             var message = $@"{{
+              ""metadata"": {{ ""schemaVersion"": ""{SchemaVersion}"" }},
               ""aggregateVersion"": 1,
               ""data"": {{
                 ""exchangedDocument"": {{
@@ -1751,26 +1720,23 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         /// <summary>
-        /// Tests that ApplyTradeLineItemDetails skips null entries within the included trade
-        /// line item array, creating a commodity complement only for the non-null entry.
+        /// Tests that AttachConsignmentItemDetails skips null entries within the included trade
+        /// line item array, attaching a commodity complement only for the non-null entry.
         /// </summary>
         [Fact]
-        public void ApplyTradeLineItemDetails_WithNullTradeLineItemInArray_SkipsNullEntries()
+        public void AttachConsignmentItemDetails_WithNullTradeLineItemInArray_SkipsNullEntries()
         {
             // Arrange
             this.Service.ReturnsRecords(defraimp_ImporterNotification.EntityLogicalName);
 
+            Entity created = null;
             this.Service
                 .Setup(o => o.Create(It.IsAny<Entity>()))
+                .Callback<Entity>(e => created = e)
                 .Returns(Guid.NewGuid());
 
-            OrganizationRequestCollection capturedRequests = null;
-            this.Service
-                .Setup(o => o.Execute(It.IsAny<ExecuteMultipleRequest>()))
-                .Callback<OrganizationRequest>(r => capturedRequests = ((ExecuteMultipleRequest)r).Requests)
-                .Returns(new ExecuteMultipleResponse());
-
             var message = $@"{{
+              ""metadata"": {{ ""schemaVersion"": ""{SchemaVersion}"" }},
               ""aggregateVersion"": 1,
               ""data"": {{
                 ""exchangedDocument"": {{
@@ -1796,14 +1762,9 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
 
             // Assert
             Assert.True(result.Item1);
-            Assert.NotNull(capturedRequests);
+            Assert.NotNull(created);
 
-            var complement = capturedRequests
-                .OfType<CreateRequest>()
-                .Select(r => r.Target)
-                .OfType<defraimp_commoditycomplement>()
-                .Single();
-
+            var complement = Assert.Single(GetAttachedCommodityComplements(created));
             Assert.Equal("Loris tardigradus", complement.defraimp_name);
         }
 
@@ -1822,6 +1783,7 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
                 .Returns(Guid.NewGuid());
 
             var message = $@"{{
+              ""metadata"": {{ ""schemaVersion"": ""{SchemaVersion}"" }},
               ""aggregateVersion"": 1,
               ""data"": {{
                 ""exchangedDocument"": {{
@@ -2350,7 +2312,448 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
             Assert.Equal("John Updater", updated.defraimp_lastupdatedbydisplayname);
         }
 
+        // ── Schema version gate ───────────────────────────────────────────────
+        [Fact]
+        public void Invoke_SchemaVersionDiffersFromTheCurrentOne_DoesNotProcessAndReportsVersion()
+        {
+            this.Service.ReturnsEnvironmentVariable(SchemaVersionVariable, "2.0");
+
+            var result = this.Upsert(BuildMessageWithSchemaVersion("INS-SCHEMA-001", "1.0"));
+
+            const string expected = "Not processing Importer Notification - message schema version '1.0' does not match current schema version.";
+            Assert.False(result.Item1);
+            Assert.Equal("version", result.Item2);
+            Assert.Equal(expected, result.Item3);
+            Assert.Equal(
+                new[]
+                {
+                    "ProcessINSASBMessage: Info: " + expected,
+                    "UpsertImporterNotification: Info: Response: False, Category: version, Message: " + expected,
+                },
+                this.ActivityTrace());
+            this.Service.Verify(o => o.Create(It.IsAny<Entity>()), Times.Never);
+            this.Service.Verify(o => o.Update(It.IsAny<Entity>()), Times.Never);
+        }
+
+        [Fact]
+        public void Invoke_SchemaVersionDiffersFromTheCurrentOne_DoesNotLookUpTheNotification()
+        {
+            this.Service.ReturnsEnvironmentVariable(SchemaVersionVariable, "2.0");
+
+            this.Upsert(BuildMessageWithSchemaVersion("INS-SCHEMA-001B", "1.0"));
+
+            this.Service.VerifyQueried(defraimp_ImporterNotification.EntityLogicalName, Times.Never());
+        }
+
+        [Fact]
+        public void Invoke_SchemaVersionDefinitionIsMissing_DoesNotProcessAndReportsVersion()
+        {
+            this.Service.ReturnsEnvironmentVariable(SchemaVersionVariable, null);
+
+            var result = this.Upsert(BuildMessage("INS-SCHEMA-002", 1, "SUBMITTED"));
+
+            Assert.False(result.Item1);
+            Assert.Equal("version", result.Item2);
+            Assert.Contains("does not match current schema version", result.Item3);
+            this.AssertTracedOnce(Severity.Info, "does not match current schema version");
+            this.Service.Verify(o => o.Create(It.IsAny<Entity>()), Times.Never);
+            this.Service.Verify(o => o.Update(It.IsAny<Entity>()), Times.Never);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        public void Invoke_MessageHasNoSchemaVersion_DoesNotProcessAndReportsVersion(string schemaVersion)
+        {
+            var result = this.Upsert(BuildMessageWithSchemaVersion("INS-SCHEMA-002B", schemaVersion));
+
+            Assert.False(result.Item1);
+            Assert.Equal("version", result.Item2);
+            Assert.Equal(
+                "Not processing Importer Notification - message schema version '' does not match current schema version.",
+                result.Item3);
+        }
+
+        [Fact]
+        public void Invoke_MessageHasNoMetadata_DoesNotProcessAndReportsVersion()
+        {
+            var message = @"{ ""aggregateVersion"": 1, ""data"": { ""exchangedDocument"": { ""identifier"": ""INS-SCHEMA-002C"", ""notificationStatusCode"": ""SUBMITTED"", ""versionId"": 1 } } }";
+
+            var result = this.Upsert(message);
+
+            Assert.False(result.Item1);
+            Assert.Equal("version", result.Item2);
+        }
+
+        [Fact]
+        public void Invoke_SchemaVersionVariableHasNoOverride_ComparesWithTheDefaultValue()
+        {
+            this.Service.ReturnsEnvironmentVariable(SchemaVersionVariable, "1.0");
+            this.Service.Setup(o => o.Create(It.IsAny<Entity>())).Returns(Guid.NewGuid());
+
+            var result = this.Upsert(BuildMessageWithSchemaVersion("INS-SCHEMA-003", "1.0"));
+
+            Assert.True(result.Item1);
+            Assert.Equal("success", result.Item2);
+        }
+
+        [Fact]
+        public void Invoke_SchemaVersionVariableHasAnOverride_PrefersTheOverrideToTheDefault()
+        {
+            // The default matches the message, but the override in force does not.
+            this.Service.ReturnsEnvironmentVariable(SchemaVersionVariable, "1.0", "2.0");
+
+            var result = this.Upsert(BuildMessageWithSchemaVersion("INS-SCHEMA-004", "1.0"));
+
+            Assert.False(result.Item1);
+            Assert.Equal("version", result.Item2);
+        }
+
+        [Fact]
+        public void Invoke_SchemaVersionOverrideMatchesTheMessageButTheDefaultDoesNot_Processes()
+        {
+            this.Service.ReturnsEnvironmentVariable(SchemaVersionVariable, "0.2.0", "1.0");
+            this.Service.Setup(o => o.Create(It.IsAny<Entity>())).Returns(Guid.NewGuid());
+
+            var result = this.Upsert(BuildMessageWithSchemaVersion("INS-SCHEMA-004B", "1.0"));
+
+            Assert.True(result.Item1);
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("   ")]
+        public void Invoke_SchemaVersionOverrideIsBlank_FallsBackToTheDefaultValue(string overrideValue)
+        {
+            this.Service.ReturnsEnvironmentVariable(SchemaVersionVariable, "1.0", overrideValue);
+            this.Service.Setup(o => o.Create(It.IsAny<Entity>())).Returns(Guid.NewGuid());
+
+            var result = this.Upsert(BuildMessageWithSchemaVersion("INS-SCHEMA-004C", "1.0"));
+
+            Assert.True(result.Item1);
+        }
+
+        [Theory]
+        [InlineData("0.2.0-RC1", "0.2.0-rc1")]
+        [InlineData("v1", "V1")]
+        public void Invoke_SchemaVersionsDifferOnlyInCase_AreTheSameVersion(string current, string inMessage)
+        {
+            this.Service.ReturnsEnvironmentVariable(SchemaVersionVariable, current);
+            this.Service.Setup(o => o.Create(It.IsAny<Entity>())).Returns(Guid.NewGuid());
+
+            var result = this.Upsert(BuildMessageWithSchemaVersion("INS-SCHEMA-004D", inMessage));
+
+            Assert.True(result.Item1);
+        }
+
+        [Fact]
+        public void Invoke_ReadsTheSchemaVersionVariableAndItsOverrideInOneQuery()
+        {
+            var queries = this.Service.ReturnsEnvironmentVariable(SchemaVersionVariable, "1.0");
+            this.Service.Setup(o => o.Create(It.IsAny<Entity>())).Returns(Guid.NewGuid());
+
+            this.Upsert(BuildMessage("INS-SCHEMA-005", 1, "SUBMITTED"));
+
+            var query = Assert.Single(queries);
+            Assert.Equal(EnvironmentVariableDefinition.EntityLogicalName, query.EntityName);
+            var condition = Assert.Single(query.Criteria.Conditions);
+            Assert.Equal(EnvironmentVariableDefinition.Fields.SchemaName, condition.AttributeName);
+            Assert.Equal(ConditionOperator.Equal, condition.Operator);
+            Assert.Equal(SchemaVersionVariable, Assert.Single(condition.Values));
+            Assert.Equal(new[] { EnvironmentVariableDefinition.Fields.DefaultValue }, query.ColumnSet.Columns);
+
+            var link = Assert.Single(query.LinkEntities);
+            Assert.Equal(JoinOperator.LeftOuter, link.JoinOperator);
+            Assert.Equal(EnvironmentVariableDefinition.EntityLogicalName, link.LinkFromEntityName);
+            Assert.Equal(EnvironmentVariableDefinition.Fields.EnvironmentVariableDefinitionId, link.LinkFromAttributeName);
+            Assert.Equal(EnvironmentVariableValue.EntityLogicalName, link.LinkToEntityName);
+            Assert.Equal(EnvironmentVariableValue.Fields.EnvironmentVariableDefinitionId, link.LinkToAttributeName);
+            Assert.Equal("envvarvalue", link.EntityAlias);
+            Assert.Equal(new[] { EnvironmentVariableValue.Fields.Value }, link.Columns.Columns);
+        }
+
+        // ── Owner of a created notification ───────────────────────────────────
+        [Fact]
+        public void Invoke_Create_WhenTheEuImportsTeamExists_SetsTheOwnerToTheTeam()
+        {
+            var teamId = Guid.NewGuid();
+            this.Service.ReturnsEnvironmentVariable(TeamVariable, teamId.ToString());
+            var teamQueries = this.Service.ReturnsRecords(Team.EntityLogicalName, new Team { Id = teamId });
+
+            var created = this.CaptureCreatedEntity(BuildMessage("INS-OWNER-001", 1, "SUBMITTED"));
+
+            Assert.NotNull(created.OwnerId);
+            Assert.Equal(Team.EntityLogicalName, created.OwnerId.LogicalName);
+            Assert.Equal(teamId, created.OwnerId.Id);
+
+            var query = Assert.Single(teamQueries);
+            Assert.Equal(1, query.TopCount);
+            Assert.Equal(new[] { Team.Fields.TeamId }, query.ColumnSet.Columns);
+            var condition = Assert.Single(query.Criteria.Conditions);
+            Assert.Equal(Team.Fields.TeamId, condition.AttributeName);
+            Assert.Equal(ConditionOperator.Equal, condition.Operator);
+            Assert.Equal(teamId, Assert.Single(condition.Values));
+        }
+
+        [Fact]
+        public void Invoke_Create_WhenTheTeamVariableHasAnOverride_UsesTheOverrideTeam()
+        {
+            var defaultTeamId = Guid.NewGuid();
+            var overrideTeamId = Guid.NewGuid();
+            this.Service.ReturnsEnvironmentVariable(TeamVariable, defaultTeamId.ToString(), overrideTeamId.ToString());
+            this.Service.ReturnsRecords(Team.EntityLogicalName, new Team { Id = overrideTeamId });
+
+            var created = this.CaptureCreatedEntity(BuildMessage("INS-OWNER-002", 1, "SUBMITTED"));
+
+            Assert.Equal(overrideTeamId, created.OwnerId.Id);
+        }
+
+        [Fact]
+        public void Invoke_Create_WhenTheTeamVariableDefinitionIsMissing_DoesNotSetTheOwner()
+        {
+            this.Service.ReturnsEnvironmentVariable(TeamVariable, null);
+
+            var created = this.CaptureCreatedEntity(BuildMessage("INS-OWNER-003", 1, "SUBMITTED"));
+
+            Assert.Null(created.OwnerId);
+            this.Service.VerifyQueried(Team.EntityLogicalName, Times.Never());
+        }
+
+        [Theory]
+        [InlineData("not-a-guid")]
+        [InlineData("")]
+        [InlineData("   ")]
+        public void Invoke_Create_WhenTheTeamVariableIsNotAGuid_DoesNotSetTheOwner(string value)
+        {
+            this.Service.ReturnsEnvironmentVariable(TeamVariable, value);
+
+            var created = this.CaptureCreatedEntity(BuildMessage("INS-OWNER-004", 1, "SUBMITTED"));
+
+            Assert.Null(created.OwnerId);
+            this.Service.VerifyQueried(Team.EntityLogicalName, Times.Never());
+        }
+
+        [Fact]
+        public void Invoke_Create_WhenNoTeamHasTheConfiguredId_DoesNotSetTheOwner()
+        {
+            this.Service.ReturnsEnvironmentVariable(TeamVariable, Guid.NewGuid().ToString());
+            this.Service.ReturnsRecords(Team.EntityLogicalName);
+
+            var created = this.CaptureCreatedEntity(BuildMessage("INS-OWNER-005", 1, "SUBMITTED"));
+
+            Assert.Null(created.OwnerId);
+        }
+
+        [Fact]
+        public void Invoke_DraftNotification_DoesNotLookUpTheEuImportsTeam()
+        {
+            var teamQueries = this.Service.ReturnsEnvironmentVariable(TeamVariable, Guid.NewGuid().ToString());
+
+            var result = this.Upsert(BuildMessage("INS-OWNER-006", 1, "DRAFT"));
+
+            Assert.False(result.Item1);
+            Assert.Equal("draft", result.Item2);
+            Assert.Empty(teamQueries);
+            this.Service.VerifyQueried(Team.EntityLogicalName, Times.Never());
+        }
+
+        [Fact]
+        public void Invoke_Update_DoesNotLookUpTheEuImportsTeamOrChangeTheOwner()
+        {
+            // An existing notification keeps its owner: the team owns only the records that the message creates.
+            var teamQueries = this.Service.ReturnsEnvironmentVariable(TeamVariable, Guid.NewGuid().ToString());
+            this.SetupExistingNotificationForUpdate(Guid.NewGuid(), "INS-OWNER-007");
+            defraimp_ImporterNotification updated = null;
+            this.Service
+                .Setup(o => o.Update(It.IsAny<Entity>()))
+                .Callback<Entity>(entity => updated = (defraimp_ImporterNotification)entity);
+
+            var result = this.Upsert(BuildMessage("INS-OWNER-007", 2, "SUBMITTED"));
+
+            Assert.True(result.Item1);
+            Assert.Null(updated.OwnerId);
+            Assert.Empty(teamQueries);
+            this.Service.VerifyQueried(Team.EntityLogicalName, Times.Never());
+        }
+
+        // ── Complements written by an update ──────────────────────────────────
+        [Fact]
+        public void Invoke_Update_WithMixedItems_CreatesTheComplementsInOneBatchPerConsignmentItemAndSkipsInvalidEntries()
+        {
+            var existingId = Guid.NewGuid();
+            var batches = this.SetupExistingNotificationForUpdate(existingId, "INS-UPD-001");
+            var message = BuildUpdateMessageWithConsignmentItems(
+                "INS-UPD-001",
+                @"null,{ },{ ""includedTradeLineItem"": [] },{ ""includedTradeLineItem"": [ null, { ""scientificName"": ""Canis lupus"" }, { ""scientificName"": ""Felis catus"" } ] },{ ""includedTradeLineItem"": [ { ""scientificName"": ""Bos taurus"" } ] }");
+
+            var result = this.Upsert(message);
+
+            Assert.True(result.Item1);
+            Assert.Equal(2, batches.Count);
+
+            var firstBatch = batches[0].Requests.Cast<CreateRequest>().Select(r => (defraimp_commoditycomplement)r.Target).ToList();
+            Assert.Equal(new[] { "Canis lupus", "Felis catus" }, firstBatch.Select(c => c.defraimp_name));
+
+            var secondBatch = batches[1].Requests.Cast<CreateRequest>().Select(r => (defraimp_commoditycomplement)r.Target).ToList();
+            Assert.Equal("Bos taurus", Assert.Single(secondBatch).defraimp_name);
+
+            // Each complement is linked to the notification that exists, as no create carries it.
+            Assert.All(firstBatch.Concat(secondBatch), complement =>
+            {
+                Assert.Equal(defraimp_ImporterNotification.EntityLogicalName, complement.defraimp_ImporterNotificationId.LogicalName);
+                Assert.Equal(existingId, complement.defraimp_ImporterNotificationId.Id);
+            });
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("null")]
+        [InlineData("{ }")]
+        [InlineData("{ \"includedTradeLineItem\": [] }")]
+        [InlineData("{ \"includedTradeLineItem\": [ null, null ] }")]
+        public void Invoke_Update_WithNoUsableLineItems_DoesNotSendAnyBatch(string consignmentItemsJson)
+        {
+            var batches = this.SetupExistingNotificationForUpdate(Guid.NewGuid(), "INS-UPD-002");
+
+            var result = this.Upsert(BuildUpdateMessageWithConsignmentItems("INS-UPD-002", consignmentItemsJson));
+
+            Assert.True(result.Item1);
+            Assert.Empty(batches);
+        }
+
+        // ── Faults in a batch ─────────────────────────────────────────────────
+        [Fact]
+        public void Invoke_WhenABatchIsFaulted_LogsAnErrorWithTheMessagesOfTheFaultedResponsesOnly()
+        {
+            this.SetupExistingNotificationForUpdate(Guid.NewGuid(), "INS-FAULT-001");
+            this.Service.ReturnsRecords(defraimp_commoditycomplement.EntityLogicalName, new defraimp_commoditycomplement { Id = Guid.NewGuid() });
+            var responses = new ExecuteMultipleResponseItemCollection
+            {
+                new ExecuteMultipleResponseItem { Fault = new OrganizationServiceFault { Message = "First failure" } },
+                new ExecuteMultipleResponseItem(),
+                new ExecuteMultipleResponseItem { Fault = new OrganizationServiceFault { Message = "Second failure" } },
+            };
+            this.Service
+                .Setup(o => o.Execute(It.IsAny<ExecuteMultipleRequest>()))
+                .Returns(new ExecuteMultipleResponse
+                {
+                    Results = new ParameterCollection
+                    {
+                        { "IsFaulted", true },
+                        { "Responses", responses },
+                    },
+                });
+
+            var result = this.Upsert(BuildMessage("INS-FAULT-001", 2, "SUBMITTED"));
+
+            // A fault is reported and does not fail the upsert, as the batch continues on error.
+            Assert.True(result.Item1);
+            this.AssertTracedOnce(Severity.Error, "ExecuteMultiple completed with fault First failure, Second failure");
+        }
+
+        [Fact]
+        public void Invoke_WhenABatchIsNotFaulted_DoesNotLogAnError()
+        {
+            this.SetupExistingNotificationForUpdate(Guid.NewGuid(), "INS-FAULT-002");
+            this.Service.ReturnsRecords(defraimp_commoditycomplement.EntityLogicalName, new defraimp_commoditycomplement { Id = Guid.NewGuid() });
+
+            var result = this.Upsert(BuildMessage("INS-FAULT-002", 2, "SUBMITTED"));
+
+            Assert.True(result.Item1);
+            this.Service.Verify(o => o.Execute(It.IsAny<ExecuteMultipleRequest>()), Times.Once);
+            Assert.DoesNotContain(this.Runtime.Tracing.Messages, message => message.Contains("ExecuteMultiple completed with fault"));
+        }
+
+        // ── Countries that are missing from the message ───────────────────────
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public void Invoke_CarrierCountryIsNullEmptyOrWhitespace_DoesNotSetTheTransporterCountry(string country)
+        {
+            var message = BuildMessageWithCarrier("INS-281", "FastFreight", "FF-99", "6 Carrier Way", "Dover", "CT16 1AA", country, "CT1");
+
+            var created = this.CaptureCreatedEntity(message);
+
+            Assert.Equal("FastFreight", created.defraimp_transportercompanyname);
+            Assert.Null(created.defraimp_TransporterAddressCountryid);
+        }
+
+        [Fact]
+        public void Invoke_CarrierAddressHasNoCountryId_Succeeds()
+        {
+            this.Service.Setup(o => o.Create(It.IsAny<Entity>())).Returns(Guid.NewGuid());
+            var message = $@"{{ ""aggregateVersion"": 1, ""metadata"": {{ ""schemaVersion"": ""{SchemaVersion}"" }}, ""data"": {{
+                ""exchangedDocument"": {{ ""identifier"": ""INS-282"", ""notificationStatusCode"": ""SUBMITTED"", ""versionId"": 1 }},
+                ""specifiedConsignment"": {{ ""carrier"": {{ ""name"": ""Lough Neagh"", ""postalAddress"": {{ ""lineOne"": ""4 Shore Road"", ""cityName"": ""Antrim"" }} }} }} }} }}";
+
+            var result = this.Upsert(message);
+
+            Assert.True(result.Item1);
+            Assert.Equal("success", result.Item2);
+        }
+
+        [Theory]
+        [InlineData("consigneeParty", null)]
+        [InlineData("consigneeParty", "")]
+        [InlineData("importer", null)]
+        [InlineData("importer", "")]
+        [InlineData("consignorParty", null)]
+        [InlineData("consignorParty", "")]
+        [InlineData("despatchParty", null)]
+        [InlineData("despatchParty", "")]
+        [InlineData("deliveryParty", null)]
+        [InlineData("deliveryParty", "")]
+        public void Invoke_PartyCountryIsNullOrEmpty_Succeeds(string partyProperty, string country)
+        {
+            this.Service.Setup(o => o.Create(It.IsAny<Entity>())).Returns(Guid.NewGuid());
+            var message = BuildMessageWithParty("INS-283", partyProperty, "Party", "1 Street", null, "Town", "AB1 2CD", country, null, null);
+
+            var result = this.Upsert(message);
+
+            Assert.True(result.Item1);
+            Assert.Equal("success", result.Item2);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        public void Invoke_IssuerCountryIsNullOrEmpty_DoesNotSetTheCountry(string country)
+        {
+            var message = BuildMessageWithIssuer("INS-284", 1, "SUBMITTED", "Issuer", "1 Street", null, "Town", "AB1 2CD", null, null, null, country);
+
+            var created = this.CaptureCreatedEntity(message);
+
+            Assert.Null(created.defraimp_PersonResponsibleCountryId);
+        }
+
+        [Fact]
+        public void Invoke_OriginCountryCodeIsEmpty_Succeeds()
+        {
+            this.Service.Setup(o => o.Create(It.IsAny<Entity>())).Returns(Guid.NewGuid());
+
+            var result = this.Upsert(BuildMessageWithOriginCountry("INS-285", 1, "SUBMITTED", countryCode: string.Empty, regionIdentifier: null));
+
+            Assert.True(result.Item1);
+            Assert.Equal("success", result.Item2);
+        }
+
         // ── Private helpers ───────────────────────────────────────────────────
+        private static string BuildMessageWithSchemaVersion(string identifier, string schemaVersion)
+        {
+            return $@"{{
+              ""aggregateVersion"": 1,
+              ""metadata"": {{ ""schemaVersion"": {ToJsonValue(schemaVersion)} }},
+              ""data"": {{
+                ""exchangedDocument"": {{
+                  ""identifier"": ""{identifier}"",
+                  ""notificationStatusCode"": ""SUBMITTED"",
+                  ""versionId"": 1
+                }}
+              }}
+            }}";
+        }
+
         private static string BuildMessageWithIssuer(
             string identifier,
             int aggregateVersion,
@@ -2370,6 +2773,7 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
                 : string.Empty;
 
             return $@"{{
+              ""metadata"": {{ ""schemaVersion"": ""{SchemaVersion}"" }},
               ""aggregateVersion"": {aggregateVersion},
               ""data"": {{
                 ""exchangedDocument"": {{
@@ -2394,6 +2798,7 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         private static string BuildMessageWithLocations(string identifier, string finalDestinationIdentifier, string unloadingBaseportIdentifier)
         {
             return $@"{{
+              ""metadata"": {{ ""schemaVersion"": ""{SchemaVersion}"" }},
               ""aggregateVersion"": 1,
               ""data"": {{
                 ""exchangedDocument"": {{ ""identifier"": ""{identifier}"", ""notificationStatusCode"": ""SUBMITTED"", ""versionId"": 1 }},
@@ -2408,10 +2813,11 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         private static string BuildMessageWithOriginCountry(string identifier, int aggregateVersion, string statusCode, string countryCode, string regionIdentifier)
         {
             var subDivision = regionIdentifier != null
-                ? $@"""subordinateTradeCountrySubDivision"": [{{ ""identifier"": ""{regionIdentifier}"" }}],"
+                ? $@"""subordinateTradeCountrySubDivision"": {{ ""identifier"": ""{regionIdentifier}"" }},"
                 : string.Empty;
 
             return $@"{{
+              ""metadata"": {{ ""schemaVersion"": ""{SchemaVersion}"" }},
               ""aggregateVersion"": {aggregateVersion},
               ""data"": {{
                 ""exchangedDocument"": {{ ""identifier"": ""{identifier}"", ""notificationStatusCode"": ""{statusCode}"", ""versionId"": 1 }},
@@ -2438,6 +2844,7 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
             string phone)
         {
             return $@"{{
+              ""metadata"": {{ ""schemaVersion"": ""{SchemaVersion}"" }},
               ""aggregateVersion"": 1,
               ""data"": {{
                 ""exchangedDocument"": {{ ""identifier"": ""{identifier}"", ""notificationStatusCode"": ""SUBMITTED"", ""versionId"": 1 }},
@@ -2472,6 +2879,7 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
             string partyTypeCode)
         {
             return $@"{{
+              ""metadata"": {{ ""schemaVersion"": ""{SchemaVersion}"" }},
               ""aggregateVersion"": 1,
               ""data"": {{
                 ""exchangedDocument"": {{ ""identifier"": ""{identifier}"", ""notificationStatusCode"": ""SUBMITTED"", ""versionId"": 1 }},
@@ -2499,6 +2907,7 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
                 : string.Empty;
 
             return $@"{{
+              ""metadata"": {{ ""schemaVersion"": ""{SchemaVersion}"" }},
               ""aggregateVersion"": 1,
               ""data"": {{
                 ""exchangedDocument"": {{ ""identifier"": ""{identifier}"", ""notificationStatusCode"": ""SUBMITTED"", ""versionId"": 1 }},
@@ -2517,6 +2926,7 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         private static string BuildMessage(string identifier, int aggregateVersion, string notificationStatusCode)
         {
             return $@"{{
+              ""metadata"": {{ ""schemaVersion"": ""{SchemaVersion}"" }},
               ""aggregateVersion"": {aggregateVersion},
               ""data"": {{
                 ""exchangedDocument"": {{
@@ -2531,6 +2941,7 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         private static string BuildMessageWithEmptyConsignment(string identifier, int aggregateVersion, string statusCode)
         {
             return $@"{{
+              ""metadata"": {{ ""schemaVersion"": ""{SchemaVersion}"" }},
               ""aggregateVersion"": {aggregateVersion},
               ""data"": {{
                 ""exchangedDocument"": {{ ""identifier"": ""{identifier}"", ""notificationStatusCode"": ""{statusCode}"", ""versionId"": 1 }},
@@ -2542,6 +2953,7 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         private static string BuildMessageWithPermanentAddress(string identifier, string[] deliveryAddress, string[] permanentAddress)
         {
             return $@"{{
+              ""metadata"": {{ ""schemaVersion"": ""{SchemaVersion}"" }},
               ""aggregateVersion"": 1,
               ""data"": {{
                 ""exchangedDocument"": {{ ""identifier"": ""{identifier}"", ""notificationStatusCode"": ""SUBMITTED"", ""versionId"": 1 }},
@@ -2577,6 +2989,7 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         private static string BuildMessageWithStatusChanges(string identifier, int aggregateVersion, string notificationStatusCode, string statusChangeDateChanged)
         {
             return $@"{{
+              ""metadata"": {{ ""schemaVersion"": ""{SchemaVersion}"" }},
               ""aggregateVersion"": {aggregateVersion},
               ""data"": {{
                 ""exchangedDocument"": {{
@@ -2597,6 +3010,7 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         private static string BuildMessageWithStatusChangeActor(string identifier, int aggregateVersion, string notificationStatusCode, string statusChangeDateChanged, string actorDisplayName)
         {
             return $@"{{
+              ""metadata"": {{ ""schemaVersion"": ""{SchemaVersion}"" }},
               ""aggregateVersion"": {aggregateVersion},
               ""data"": {{
                 ""exchangedDocument"": {{
@@ -2640,6 +3054,7 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
                 : $@"{{ ""postalAddress"": {permanentLocationJson} }}";
 
             return $@"{{
+              ""metadata"": {{ ""schemaVersion"": ""{SchemaVersion}"" }},
               ""aggregateVersion"": 1,
               ""data"": {{
                 ""exchangedDocument"": {{ ""identifier"": ""{identifier}"", ""notificationStatusCode"": ""SUBMITTED"", ""versionId"": 1 }},
@@ -2660,6 +3075,7 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         private static string BuildMessageWithTwoCountries(string identifier, string issuerCountry, string consigneeCountry, string originCountry)
         {
             return $@"{{
+              ""metadata"": {{ ""schemaVersion"": ""{SchemaVersion}"" }},
               ""aggregateVersion"": 1,
               ""data"": {{
                 ""exchangedDocument"": {{
@@ -2719,6 +3135,7 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         private string BuildMessageWithMinimalTradeLineItem(string identifier, string scientificName, string commonName)
         {
             return $@"{{
+              ""metadata"": {{ ""schemaVersion"": ""{SchemaVersion}"" }},
               ""aggregateVersion"": 1,
               ""data"": {{
                 ""exchangedDocument"": {{
@@ -2745,6 +3162,7 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         private string BuildMessageWithIncludedTradeLineItems(string identifier, int aggregateVersion, string statusCode)
         {
             return $@"{{
+              ""metadata"": {{ ""schemaVersion"": ""{SchemaVersion}"" }},
               ""aggregateVersion"": {aggregateVersion},
               ""data"": {{
                 ""exchangedDocument"": {{
@@ -2802,6 +3220,51 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
                 }}
               }}
             }}";
+        }
+
+        // The commodity complements attached to the entity under the notification-to-complement relationship, which is
+        // how a create carries them, or none if no complement is attached.
+        private static List<defraimp_commoditycomplement> GetAttachedCommodityComplements(Entity entity)
+        {
+            var relationship = new Relationship(defraimp_commoditycomplement.Fields.defraimp_importernotification_defraimp_commoditycomplement_ImporterNotification);
+
+            return entity.RelatedEntities.TryGetValue(relationship, out var collection)
+                ? collection.Entities.Select(e => e.ToEntity<defraimp_commoditycomplement>()).ToList()
+                : new List<defraimp_commoditycomplement>();
+        }
+
+        // A message that updates the notification, with the consignment items given as JSON.
+        private static string BuildUpdateMessageWithConsignmentItems(string identifier, string consignmentItemsJson)
+        {
+            return $@"{{
+              ""aggregateVersion"": 2,
+              ""metadata"": {{ ""schemaVersion"": ""{SchemaVersion}"" }},
+              ""data"": {{
+                ""exchangedDocument"": {{
+                  ""identifier"": ""{identifier}"",
+                  ""notificationStatusCode"": ""SUBMITTED"",
+                  ""versionId"": 1
+                }},
+                ""specifiedConsignment"": {{
+                  ""includedConsignmentItem"": [ {consignmentItemsJson} ]
+                }}
+              }}
+            }}";
+        }
+
+        // Declares an existing notification, with no complements, and returns the batches that the update sends.
+        private List<ExecuteMultipleRequest> SetupExistingNotificationForUpdate(Guid existingId, string identifier)
+        {
+            this.Service.ReturnsRecords(
+                defraimp_ImporterNotification.EntityLogicalName,
+                new defraimp_ImporterNotification { Id = existingId, defraimp_Name = identifier, defraimp_AggregateVersion = 1 });
+
+            var batches = new List<ExecuteMultipleRequest>();
+            this.Service
+                .Setup(o => o.Execute(It.IsAny<ExecuteMultipleRequest>()))
+                .Callback<OrganizationRequest>(request => batches.Add((ExecuteMultipleRequest)request))
+                .Returns(new ExecuteMultipleResponse());
+            return batches;
         }
 
         private defraimp_ImporterNotification CaptureCreatedEntity(string message)
