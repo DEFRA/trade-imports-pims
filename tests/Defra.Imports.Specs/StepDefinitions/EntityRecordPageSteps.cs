@@ -39,6 +39,7 @@
         private readonly EntityMetadataService entityMetadataSvc;
         private readonly ServiceClient serviceClient;
         private readonly RecordNavigatorService recordNavigator;
+        private readonly ImportRecordScenarioService importRecordScenarioService;
         private Bogus.Faker faker;
 
         /// <summary>
@@ -51,7 +52,8 @@
         /// <param name="entityMetadataSvc">The entity metadata service.</param>
         /// <param name="serviceClient">The service client.</param>
         /// <param name="recordNavigator">The record navigator.</param>
-        public EntityRecordPageSteps(ScenarioContext ctx, PowerPlaywrightContext powerPlaywrightCtx, FormMetadataService formMetadataSvc, PowerPlaywrightMetadataService powerPlaywrightMetadataSvc, EntityMetadataService entityMetadataSvc, ServiceClient serviceClient, RecordNavigatorService recordNavigator)
+        /// <param name="importRecordScenarioService">The Import Record scenario service.</param>
+        public EntityRecordPageSteps(ScenarioContext ctx, PowerPlaywrightContext powerPlaywrightCtx, FormMetadataService formMetadataSvc, PowerPlaywrightMetadataService powerPlaywrightMetadataSvc, EntityMetadataService entityMetadataSvc, ServiceClient serviceClient, RecordNavigatorService recordNavigator, ImportRecordScenarioService importRecordScenarioService)
         {
             this.ctx = ctx;
             this.powerPlaywrightCtx = powerPlaywrightCtx;
@@ -60,6 +62,7 @@
             this.entityMetadataSvc = entityMetadataSvc;
             this.serviceClient = serviceClient;
             this.recordNavigator = recordNavigator;
+            this.importRecordScenarioService = importRecordScenarioService;
             this.faker = new Bogus.Faker("en_GB");
         }
 
@@ -92,7 +95,10 @@
             {
                 try
                 {
-                    await this.RecordPage.Form.OpenRelatedTabAsync(tab);
+                    if (!await this.RecordPage.Form.TryOpenOverflowTabAsync(tab))
+                    {
+                        await this.RecordPage.Form.OpenRelatedTabAsync(tab);
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -193,7 +199,7 @@
         {
             var formId = await this.RecordPage.GetFormIdAsync();
             var tab = await this.RecordPage.Form.GetActiveTabAsync();
-            var subgridName = this.formMetadataSvc.GetControlLogicalName(formId, subgridDisplayName, out _, tab: tab);
+            var subgridName = this.formMetadataSvc.GetSubgridLogicalName(formId, subgridDisplayName, tab);
 
             var subgrid = this.RecordPage.Form.GetDataSet<IReadOnlyGrid>(subgridName);
             var isVisible = await subgrid.IsVisibleAsync();
@@ -231,6 +237,35 @@
                     await this.RecordPage.Page.Keyboard.PressAsync("Tab");
                 },
                 tab: await this.RecordPage.Form.GetActiveTabAsync());
+        }
+
+        /// <summary>
+        /// Selects the Import Record created for this scenario in the 'Related Import Record' lookup.
+        /// </summary>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+        [When("I select a Related Import Record")]
+        public async Task WhenISelectARelatedImportRecord()
+        {
+            var scenario = await this.importRecordScenarioService.GetOrCreateAsync();
+            var importRecordName = scenario.CaseworkerCreatesImportRecordFromNotificationEvent.ImportRecordName;
+
+            await this.ExecuteControlActionAsync<ILookup>(
+                "Related Import Record",
+                async (_, fieldContext) =>
+                {
+                    // The lookup view does not show the Import Record name, so the control's text matching cannot find the row.
+                    // Search by name, wait for the single matching row, then select it.
+                    var prefix = $"{fieldContext.LogicalName}.fieldControl-LookupResultsDropdown_{fieldContext.LogicalName}";
+                    var page = this.RecordPage.Page;
+
+                    await page.Locator($"[data-id='{prefix}_textInputBox_with_filter_new']").FillAsync(importRecordName);
+
+                    var rows = page.Locator($"li[data-id='{prefix}_resultsContainer']");
+                    await Microsoft.Playwright.Assertions.Expect(rows).ToHaveCountAsync(1);
+                    await rows.First.ClickAsync();
+                    await page.Keyboard.PressAsync("Tab");
+                },
+                tab: await this.GetActiveTabOfCurrentFormAsync());
         }
 
         /// <summary>
@@ -1615,7 +1650,7 @@
                         value.Should().BeNull();
                     }
                 },
-                tab: await this.RecordPage.Form.GetActiveTabAsync());
+                tab: await this.GetActiveTabOfCurrentFormAsync());
         }
 
         /// <summary>
@@ -2356,7 +2391,7 @@
             var formId = await this.RecordPage.GetFormIdAsync();
 
             var match = Regex.Match(subgridDisplayName, "<([^>]+)>");
-            var fieldLogicalName = match.Success ? match.Groups[1].Value : this.formMetadataSvc.GetControlLogicalName(formId, subgridDisplayName, out _);
+            var fieldLogicalName = match.Success ? match.Groups[1].Value : this.formMetadataSvc.GetSubgridLogicalName(formId, subgridDisplayName);
             var dataSet = this.RecordPage.Form.GetDataSet<TControl>(fieldLogicalName.Split('.').Last());
 
             await action(dataSet);
@@ -2400,6 +2435,13 @@
             }
 
             return this.formMetadataSvc.GetControlLocation(fieldFormId, fieldName);
+        }
+
+        private async Task<string> GetActiveTabOfCurrentFormAsync()
+        {
+            var (_, quickCreate) = await this.ResolveFormAsync();
+
+            return quickCreate == null ? await this.RecordPage.Form.GetActiveTabAsync() : null;
         }
 
         private async Task<(Guid formId, IQuickCreateForm quickCreate)> ResolveFormAsync()
