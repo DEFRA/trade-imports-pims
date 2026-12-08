@@ -38,7 +38,7 @@
                     <row>
                       <cell id="{2903c966-af19-463b-80b0-99822e01467b}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="" languagecode="1033" />
+                          <label description="Related Importer Notification" languagecode="1033" />
                         </labels>
                         <control id="defraimp_relatedimporternotification" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="defraimp_relatedimporternotification" disabled="false" />
                       </cell>
