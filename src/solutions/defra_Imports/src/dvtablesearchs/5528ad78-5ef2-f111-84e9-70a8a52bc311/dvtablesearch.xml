@@ -1,0 +1,11 @@
+<dvtablesearch dvtablesearchid="5528ad78-5ef2-f111-84e9-70a8a52bc311">
+  <appmoduleuniquename>defraimp_EUImportsApp</appmoduleuniquename>
+  <iscustomizable>1</iscustomizable>
+  <m365appmoduleid>
+    <uniquename>defraimp_EUImportsApp</uniquename>
+  </m365appmoduleid>
+  <name>M365_Primary_model_defraimp_EUImportsApp</name>
+  <searchtype>0</searchtype>
+  <statecode>1</statecode>
+  <statuscode>2</statuscode>
+</dvtablesearch>

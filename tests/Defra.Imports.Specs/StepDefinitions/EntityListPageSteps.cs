@@ -102,6 +102,7 @@
         /// <param name="order">The expected order.</param>
         /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
         [Then("the view is sorted by the {string} column in {word} order")]
+        [Then("the view is sorted by the {string} column in {word}")]
         public async Task ThenISeeAnViewWithTheFollowingColumns(string columnName, ColumnSortOrder order)
         {
             var sortOrders = await this.EntityListPage.DataSet.GetControl<IReadOnlyGrid>().GetSortOrdersAsync();
@@ -120,6 +121,8 @@
         /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
         [Then("I see a {string} view with the following columns")]
         [Then("I see an {string} view with the following columns")]
+        [Then("I see a {string} view with the following")]
+        [Then("I see an {string} view with the following")]
         public async Task ThenISeeAnViewWithTheFollowingColumns(string viewName, DataTable expectedColumns)
         {
             var isVisible = await this.EntityListPage.DataSet.IsVisibleAsync();

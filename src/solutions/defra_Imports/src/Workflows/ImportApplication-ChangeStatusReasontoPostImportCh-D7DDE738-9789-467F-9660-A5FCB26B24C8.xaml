@@ -30,7 +30,7 @@
     <Sequence DisplayName="StopWorkflowStep2: Stop Workflow">
       <Sequence.Variables>
         <Variable x:TypeArguments="x:Object" Name="StopWorkflowStep2_1" />
-        <Variable x:TypeArguments="x:String" Default="363745a3-fb95-4315-ac83-a6f5bb77a2ce" Name="stepLabelLabelId" />
+        <Variable x:TypeArguments="x:String" Default="0b505dc1-fa9e-4c3f-9e95-fc6f0c58f2b3" Name="stepLabelLabelId" />
         <Variable x:TypeArguments="x:String" Name="stepLabelDescription">
           <Variable.Default>
             <Literal x:TypeArguments="x:String" Value="" />

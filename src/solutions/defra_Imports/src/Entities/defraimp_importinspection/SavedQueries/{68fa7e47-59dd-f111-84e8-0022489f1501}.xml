@@ -10,44 +10,46 @@
     <layoutxml>
       <grid name="resultset" jump="defraimp_name" select="1" icon="1" preview="1">
         <row name="result" id="defraimp_importinspectionid">
-          <cell name="defraimp_relatedimportapplication" width="169" />
-          <cell name="defraimp_relateditahc" width="128" />
-          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_importrisklevelid" width="284" />
-          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_countryoforiginid" width="283" />
-          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_placeoforigincountryid" width="325" />
-          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_commoditycode" width="282" />
+          <cell name="defraimp_relatedimportapplication" width="269" />
+          <cell name="defraimp_relatedimporternotification" width="297" />
+          <cell name="defraimp_relateditahc" width="183" />
+          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_importrisklevelid" width="266" />
+          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_countryoforiginid" width="269" />
+          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_placeoforigincountryid" width="300" />
+          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_commoditycode" width="268" />
           <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_commoditytypeid" width="280" />
           <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_quantity" width="231" />
-          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_devolvedofficeid" width="275" />
+          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_devolvedofficeid" width="259" />
           <cell name="defraimp_regionareaallocatedtoid" width="191" />
           <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_placeoforigintrustlevel" width="335" />
           <cell name="defraimp_samworkschedulenumber" width="209" />
           <cell name="defraimp_samplestestsrequired" width="182" />
           <cell name="defraimp_samplingrequired" width="155" />
           <cell name="defraimp_numberofanimalstested" width="192" />
-          <cell name="defraimp_customernumber" width="144" />
-          <cell name="defraimp_cphnumber" width="117" />
-          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_dateofimport" width="265" />
-          <cell name="defraimp_datevisitallocated" width="155" />
-          <cell name="defraimp_replyfromahodue" width="165" />
+          <cell name="defraimp_customernumber" width="181" />
+          <cell name="defraimp_cphnumber" width="149" />
+          <cell name="a_f4a9e0650cd141249f1c54d8246602ee.defraimp_arrivaldate" width="290" />
+          <cell name="a_f4a9e0650cd141249f1c54d8246602ee.defraimp_healthcertificateattached" width="374" />
+          <cell name="defraimp_datevisitallocated" width="187" />
+          <cell name="defraimp_replyfromahodue" width="189" />
           <cell name="defraimp_dateofvisit" width="112" />
           <cell name="defraimp_iv17receiveddate" width="155" />
           <cell name="defraimp_inspectionoutcome" width="200" />
-          <cell name="defraimp_reasonnotvisited" width="149" />
+          <cell name="defraimp_reasonnotvisited" width="178" />
           <cell name="defraimp_reasonfornotvisiting" width="177" />
           <cell name="createdon" width="105" />
           <cell name="createdby" width="104" />
           <cell name="ownerid" width="100" />
-          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_transportername" width="322" />
+          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_transportername" width="300" />
           <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_placeofdestinationorganisation" width="371" />
-          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_placeofdestinationaddressline1" width="401" />
+          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_placeofdestinationaddressline1" width="300" />
           <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_placeofdestinationaddresspostcode" width="357" />
-          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_pointofentry" width="300" />
-          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_importercontactname" width="315" />
-          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_importerorganisation" width="306" />
-          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_placeoforiginorganisation" width="343" />
-          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_placeoforigincontactname" width="351" />
-          <cell name="createdonbehalfby" width="166" />
+          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_pointofentry" width="286" />
+          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_importercontactname" width="300" />
+          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_importerorganisation" width="300" />
+          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_placeoforiginorganisation" width="300" />
+          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_placeoforigincontactname" width="300" />
+          <cell name="createdonbehalfby" width="187" />
         </row>
       </grid>
     </layoutxml>
@@ -67,7 +69,6 @@
             <attribute name="defraimp_quantity" />
             <attribute name="defraimp_devolvedofficeid" />
             <attribute name="defraimp_placeoforigintrustlevel" />
-            <attribute name="defraimp_dateofimport" />
             <attribute name="defraimp_transportername" />
             <attribute name="defraimp_placeofdestinationorganisation" />
             <attribute name="defraimp_placeofdestinationaddressline1" />
@@ -97,6 +98,11 @@
           <order attribute="createdon" descending="true" />
           <attribute name="defraimp_regionareaallocatedtoid" />
           <attribute name="createdonbehalfby" />
+          <attribute name="defraimp_relatedimporternotification" />
+          <link-entity alias="a_f4a9e0650cd141249f1c54d8246602ee" name="defraimp_importernotification" to="defraimp_relatedimporternotification" from="defraimp_importernotificationid" link-type="outer" visible="false">
+            <attribute name="defraimp_arrivaldate" />
+            <attribute name="defraimp_healthcertificateattached" />
+          </link-entity>
         </entity>
       </fetch>
     </fetchxml>
