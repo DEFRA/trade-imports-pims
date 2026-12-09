@@ -14,6 +14,7 @@ namespace Defra.Imports.Specs.Services
         private readonly ServiceClientFactory clientFactory;
         private readonly ILoggerProvider loggerProvider;
         private readonly ScenarioContext ctx;
+        private readonly PowerPlaywrightContext powerPlaywrightCtx;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ImportRecordScenarioService"/> class.
@@ -21,11 +22,13 @@ namespace Defra.Imports.Specs.Services
         /// <param name="clientFactory">The client factory.</param>
         /// <param name="loggerProvider">The logger provider.</param>
         /// <param name="ctx">The scenario context.</param>
-        public ImportRecordScenarioService(ServiceClientFactory clientFactory, ILoggerProvider loggerProvider, ScenarioContext ctx)
+        /// <param name="powerPlaywrightCtx">The PowerPlaywright context.</param>
+        public ImportRecordScenarioService(ServiceClientFactory clientFactory, ILoggerProvider loggerProvider, ScenarioContext ctx, PowerPlaywrightContext powerPlaywrightCtx)
         {
             this.clientFactory = clientFactory;
             this.loggerProvider = loggerProvider;
             this.ctx = ctx;
+            this.powerPlaywrightCtx = powerPlaywrightCtx;
         }
 
         /// <summary>
@@ -39,7 +42,10 @@ namespace Defra.Imports.Specs.Services
                 return scenario;
             }
 
-            scenario = await new ImportRecordScenario.Builder(this.clientFactory, this.loggerProvider)
+            scenario = await new ImportRecordScenario.Builder(
+                    this.clientFactory,
+                    this.loggerProvider,
+                    new ScenarioEnvironmentContext(this.powerPlaywrightCtx.UserContext))
                 .NotificationSubmittedByLogicApp()
                 .CreatedByCaseworker()
                 .BuildAsync();

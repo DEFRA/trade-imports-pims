@@ -17,11 +17,13 @@ namespace Defra.Imports.Scenarios.Events
     /// <param name="eventId">The event ID.</param>
     /// <param name="clientFactory">The service client factory.</param>
     /// <param name="logger">The logger.</param>
-    public class CaseworkerCreatesImportRecordFromNotificationEvent(string eventId, ServiceClientFactory clientFactory, ILogger<CaseworkerCreatesImportRecordFromNotificationEvent> logger)
+    /// <param name="environment">The scenario environment, used to act as the logged-in caseworker when there is one.</param>
+    public class CaseworkerCreatesImportRecordFromNotificationEvent(string eventId, ServiceClientFactory clientFactory, ILogger<CaseworkerCreatesImportRecordFromNotificationEvent> logger, ScenarioEnvironmentContext environment = null)
         : Event(eventId)
     {
         private readonly ServiceClientFactory clientFactory = clientFactory;
         private readonly ILogger<CaseworkerCreatesImportRecordFromNotificationEvent> logger = logger;
+        private readonly ScenarioEnvironmentContext environment = environment;
 
         /// <inheritdoc/>
         public override async Task ExecuteAsync(ScenarioContext context)
@@ -31,9 +33,10 @@ namespace Defra.Imports.Scenarios.Events
 
             this.logger.LogInformation("Creating an Import Record from Importer Notification {ImporterNotificationId}.", importerNotificationId);
 
-            // Not disposed here: GetClientAsync returns a client owned and cached by the factory for the
-            // scenario's lifetime, released when the factory itself is disposed at the end of the scenario.
-            var client = await this.clientFactory.GetClientAsync(Persona.Caseworker);
+            var user = this.environment?.UserContext;
+            var client = user != null && user.Personas.Contains(Persona.Caseworker)
+                ? this.clientFactory.GetClient(user.Id)
+                : await this.clientFactory.GetClientAsync(Persona.Caseworker);
 
             await client.ExecuteAsync(new defraimp_CreateImportRecordFromNotificationRequest
             {

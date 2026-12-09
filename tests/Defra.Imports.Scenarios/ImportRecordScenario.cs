@@ -53,10 +53,12 @@ namespace Defra.Imports.Scenarios
         /// An <see cref="ILoggerProvider"/> used to route the typed loggers injected into events (e.g. <see cref="ILogger{TCategoryName}"/>)
         /// to a test framework's output.
         /// </param>
-        public class Builder(ServiceClientFactory clientFactory, ILoggerProvider loggerProvider) : Builder<ImportRecordScenario>
+        /// <param name="environment">The scenario environment, so events can act as the logged-in user.</param>
+        public class Builder(ServiceClientFactory clientFactory, ILoggerProvider loggerProvider, ScenarioEnvironmentContext environment = null) : Builder<ImportRecordScenario>
         {
             private readonly ServiceClientFactory clientFactory = clientFactory;
             private readonly ILoggerProvider loggerProvider = loggerProvider;
+            private readonly ScenarioEnvironmentContext environment = environment;
 
             /// <summary>
             /// Configures the Logic App submitting the Importer Notification event.
@@ -87,6 +89,7 @@ namespace Defra.Imports.Scenarios
             {
                 return serviceCollection
                     .AddSingleton(this.clientFactory)
+                    .AddSingleton(this.environment ?? new ScenarioEnvironmentContext(new UserContext()))
                     .AddLogging(builder => builder.AddProvider(this.loggerProvider));
             }
         }

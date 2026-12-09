@@ -39,5 +39,10 @@
         /// A key for the active business process flow.
         /// </summary>
         public const string ActiveBusinessProcessFlow = nameof(ActiveBusinessProcessFlow);
+
+        /// <summary>
+        /// A key for the ID of the Import Record created from an Importer Notification and opened by a step.
+        /// </summary>
+        public const string ImportRecordId = nameof(ImportRecordId);
     }
 }

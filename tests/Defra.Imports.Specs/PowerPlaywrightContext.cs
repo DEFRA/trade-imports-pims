@@ -1,6 +1,7 @@
 ﻿namespace Defra.Imports.Specs
 {
     using System;
+    using Defra.Imports.Scenarios;
     using PowerPlaywright.Framework.Pages;
 
     /// <summary>
@@ -14,9 +15,18 @@
         public IModelDrivenAppPage ActivePage { get; set; }
 
         /// <summary>
+        /// Gets the logged in user's ID and personas.
+        /// </summary>
+        public UserContext UserContext { get; } = new UserContext();
+
+        /// <summary>
         /// Gets or sets the active logged in user.
         /// </summary>
-        public Guid ActiveUserId { get; set; }
+        public Guid ActiveUserId
+        {
+            get => this.UserContext.Id;
+            set => this.UserContext.Id = value;
+        }
 
         /// <summary>
         /// Validates that there is an active session.

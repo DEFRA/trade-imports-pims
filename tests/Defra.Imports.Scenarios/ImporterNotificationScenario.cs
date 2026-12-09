@@ -10,6 +10,7 @@ namespace Defra.Imports.Scenarios
     /// A scenario for an Importer Notification.
     /// </summary>
     [ComposeUsing(0, EventIds.ImporterNotificationSubmission, typeof(LogicAppSubmitsImporterNotificationEvent))]
+    [ComposeUsing(1, EventIds.ImportRecordCreation, typeof(CaseworkerCreatesImportRecordFromNotificationEvent))]
     public class ImporterNotificationScenario : Scenario
     {
         /// <summary>
@@ -21,6 +22,14 @@ namespace Defra.Imports.Scenarios
         public LogicAppSubmitsImporterNotificationEvent.Info LogicAppSubmitsImporterNotificationEvent { get; internal set; }
 
         /// <summary>
+        /// Gets the outputs of the caseworker creating an Import Record from the Importer Notification.
+        /// </summary>
+        /// <remarks>
+        /// Named to match <see cref="CaseworkerCreatesImportRecordFromNotificationEvent"/> so it is populated automatically from <see cref="ScenarioContext"/>.
+        /// </remarks>
+        public CaseworkerCreatesImportRecordFromNotificationEvent.Info CaseworkerCreatesImportRecordFromNotificationEvent { get; internal set; }
+
+        /// <summary>
         /// The event IDs for the events within the <see cref="ImporterNotificationScenario"/>.
         /// </summary>
         public static class EventIds
@@ -29,6 +38,11 @@ namespace Defra.Imports.Scenarios
             /// The event ID of the Importer Notification submission event.
             /// </summary>
             public const string ImporterNotificationSubmission = nameof(ImporterNotificationSubmission);
+
+            /// <summary>
+            /// The event ID of the Import Record creation event.
+            /// </summary>
+            public const string ImportRecordCreation = nameof(ImportRecordCreation);
         }
 
         /// <summary>
@@ -39,10 +53,12 @@ namespace Defra.Imports.Scenarios
         /// An <see cref="ILoggerProvider"/> used to route the typed loggers injected into events (e.g. <see cref="ILogger{TCategoryName}"/>)
         /// to a test framework's output.
         /// </param>
-        public class Builder(ServiceClientFactory clientFactory, ILoggerProvider loggerProvider) : Builder<ImporterNotificationScenario>
+        /// <param name="environment">The scenario environment, so events can act as the logged-in user.</param>
+        public class Builder(ServiceClientFactory clientFactory, ILoggerProvider loggerProvider, ScenarioEnvironmentContext environment = null) : Builder<ImporterNotificationScenario>
         {
             private readonly ServiceClientFactory clientFactory = clientFactory;
             private readonly ILoggerProvider loggerProvider = loggerProvider;
+            private readonly ScenarioEnvironmentContext environment = environment;
 
             /// <summary>
             /// Configures the Logic App submitting the Importer Notification event.
@@ -56,11 +72,24 @@ namespace Defra.Imports.Scenarios
                 return this;
             }
 
+            /// <summary>
+            /// Configures the caseworker creating the Import Record event.
+            /// </summary>
+            /// <param name="configurator">The configurator.</param>
+            /// <returns>The builder.</returns>
+            public Builder CreatedByCaseworker(Action<CaseworkerCreatesImportRecordFromNotificationEvent.Builder> configurator = null)
+            {
+                this.ConfigureEvent<CaseworkerCreatesImportRecordFromNotificationEvent, CaseworkerCreatesImportRecordFromNotificationEvent.Builder>(EventIds.ImportRecordCreation, configurator);
+
+                return this;
+            }
+
             /// <inheritdoc/>
             protected override IServiceCollection InitializeServices(ServiceCollection serviceCollection)
             {
                 return serviceCollection
                     .AddSingleton(this.clientFactory)
+                    .AddSingleton(this.environment ?? new ScenarioEnvironmentContext(new UserContext()))
                     .AddLogging(builder => builder.AddProvider(this.loggerProvider));
             }
         }
