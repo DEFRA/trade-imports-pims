@@ -5,6 +5,7 @@ const RELATED_IMPORT_RECORD_ATTRIBUTE = 'defraimp_relatedimportapplication';
 
 const IMPORT_RECORD_ENTITY = 'defraimp_importapplication';
 const IMPORTER_NOTIFICATION_ENTITY = 'defraimp_importernotification';
+const PRIMARY_IMPORTER_NOTIFICATION_ATTRIBUTE = 'defraimp_primaryimporternotificationid';
 const PRIMARY_IMPORTER_NOTIFICATION_VALUE_FIELD = '_defraimp_primaryimporternotificationid_value';
 const PRIMARY_IMPORTER_NOTIFICATION_NAME_ANNOTATION =
   '_defraimp_primaryimporternotificationid_value@OData.Community.Display.V1.FormattedValue';
@@ -19,6 +20,7 @@ export function onLoad(executionContext: Xrm.Events.EventContext): void {
   currentFormContext = executionContext.getFormContext();
   lockPopulatedRelatedRecordFields(currentFormContext);
   showHideSampleTestsBasedOnSamplingRequired(currentFormContext);
+  registerImportRecordFilter(currentFormContext);
 }
 
 // The Quick Create form does not carry the SamplesTestsRequired subgrid, so it gets its own
@@ -26,9 +28,35 @@ export function onLoad(executionContext: Xrm.Events.EventContext): void {
 export function onLoadQuickCreateForm(executionContext: Xrm.Events.EventContext): void {
   currentFormContext = executionContext.getFormContext();
   lockPopulatedRelatedRecordFields(currentFormContext);
+  registerImportRecordFilter(currentFormContext);
   if (!hasLookupValue(currentFormContext, RELATED_IMPORTER_NOTIFICATION_ATTRIBUTE)) {
     void populateImporterNotificationFromImportRecord(currentFormContext);
   }
+}
+
+// Restricts the Related Import Record lookup's search results to Import Records whose Primary
+// Importer Notification matches the currently selected Related Importer Notification.
+function registerImportRecordFilter(formContext: Xrm.FormContext): void {
+  requiredControl<Xrm.Controls.LookupControl>(formContext, RELATED_IMPORT_RECORD_ATTRIBUTE).addPreSearch(
+    () => filterImportRecordsByNotification(formContext)
+  );
+}
+
+function filterImportRecordsByNotification(formContext: Xrm.FormContext): void {
+  const notification = requiredAttribute<Xrm.Attributes.LookupAttribute>(
+    formContext,
+    RELATED_IMPORTER_NOTIFICATION_ATTRIBUTE
+  ).getValue();
+
+  if (notification === null || notification.length === 0) {
+    return;
+  }
+
+  const filter = `<filter type="and"><condition attribute="${PRIMARY_IMPORTER_NOTIFICATION_ATTRIBUTE}" operator="eq" value="${notification[0].id}" /></filter>`;
+
+  requiredControl<Xrm.Controls.LookupControl>(formContext, RELATED_IMPORT_RECORD_ATTRIBUTE).addCustomFilter(
+    filter
+  );
 }
 
 // On create, a related record passed in by the calling context (e.g. a subgrid) is fixed.
@@ -185,6 +213,18 @@ function requiredGridControl(formContext: Xrm.FormContext, name: string): Xrm.Co
   const control = formContext.getControl<Xrm.Controls.GridControl>(name);
   if (!control) {
     throw new Error(`Required grid control '${name}' was not found.`);
+  }
+
+  return control;
+}
+
+function requiredControl<T extends Xrm.Controls.StandardControl>(
+  formContext: Xrm.FormContext,
+  name: string
+): T {
+  const control = formContext.getControl<T>(name);
+  if (!control) {
+    throw new Error(`Required control '${name}' was not found.`);
   }
 
   return control;

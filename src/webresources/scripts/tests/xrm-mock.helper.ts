@@ -29,7 +29,13 @@ export function makeAttr<T>(initial: T) {
 }
 
 export function makeControl() {
-  return { setVisible: jest.fn(), setDisabled: jest.fn(), getGrid: jest.fn() };
+  return {
+    setVisible: jest.fn(),
+    setDisabled: jest.fn(),
+    getGrid: jest.fn(),
+    addPreSearch: jest.fn<void, [() => void]>(),
+    addCustomFilter: jest.fn<void, [string, string?]>(),
+  };
 }
 
 export function makeGridRow(ref: { id: string; name: string; entityType: string }) {
@@ -65,6 +71,12 @@ export function makeFormContext(
   tabs: Record<string, ReturnType<typeof makeTab>> = {},
   opts: FormContextOptions = {}
 ) {
+  // Any control not explicitly provided gets a lazily-created, memoised default stub, so
+  // code that looks up a control the test didn't register (e.g. for addPreSearch) still works.
+  const resolvedControls = new Map<string, ReturnType<typeof makeControl>>(
+    Object.entries(controls)
+  );
+
   return {
     ui: {
       getFormType: jest.fn().mockReturnValue(opts.formType ?? 2),
@@ -73,7 +85,12 @@ export function makeFormContext(
       setFormNotification: jest.fn(),
     },
     getAttribute: jest.fn((n: string) => attributes[n]),
-    getControl: jest.fn((n: string) => controls[n]),
+    getControl: jest.fn((n: string) => {
+      if (!resolvedControls.has(n)) {
+        resolvedControls.set(n, makeControl());
+      }
+      return resolvedControls.get(n);
+    }),
     data: {
       entity: {
         getId: jest.fn().mockReturnValue(opts.entityId ?? '{test-guid}'),

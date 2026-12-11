@@ -2081,6 +2081,55 @@
         }
 
         /// <summary>
+        /// Opens the results dropdown of a lookup field.
+        /// </summary>
+        /// <param name="controlDisplayName">The control display name.</param>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+        [When("I click to open the {string} lookup")]
+        public async Task WhenIClickToOpenTheLookup(string controlDisplayName)
+        {
+            await this.ExecuteControlActionAsync<ILookup>(
+                controlDisplayName,
+                async (_, fieldContext) =>
+                {
+                    var prefix = $"{fieldContext.LogicalName}.fieldControl-LookupResultsDropdown_{fieldContext.LogicalName}";
+
+                    await this.RecordPage.Page.Locator($"[data-id='{prefix}_textInputBox_with_filter_new']").ClickAsync();
+                },
+                tab: await this.GetActiveTabOfCurrentFormAsync());
+        }
+
+        /// <summary>
+        /// Asserts that a lookup's results only contain the Import Records related to the scenario's Importer Notification.
+        /// </summary>
+        /// <param name="controlDisplayName">The control display name.</param>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+        [Then("I see only the Importer Notification's related Import Records within the {string} lookup results view")]
+        public async Task ThenISeeOnlyTheRelatedImportRecordsWithinTheLookupResultsView(string controlDisplayName)
+        {
+            var scenario = await this.importRecordScenarioService.GetOrCreateAsync();
+            var importerNotificationId = scenario.CaseworkerCreatesImportRecordFromNotificationEvent.ImporterNotificationId;
+
+            var query = new QueryExpression("defraimp_importapplication")
+            {
+                ColumnSet = new ColumnSet(false),
+            };
+            query.Criteria.AddCondition("defraimp_primaryimporternotificationid", ConditionOperator.Equal, importerNotificationId);
+            var expectedCount = (await this.serviceClient.RetrieveMultipleAsync(query)).Entities.Count;
+
+            await this.ExecuteControlActionAsync<ILookup>(
+                controlDisplayName,
+                async (field, _) =>
+                {
+                    var actual = (await field.GetSearchResultsAsync()).ToList();
+
+                    // The lookup view does not show the Import Record name, so the results are compared by count.
+                    actual.Should().HaveCount(expectedCount, "the lookup should only list the Importer Notification's related Import Records");
+                },
+                tab: await this.GetActiveTabOfCurrentFormAsync());
+        }
+
+        /// <summary>
         /// Asserts the values within a lookup view.
         /// </summary>
         /// <param name="should">Whether the values should be visible.</param>
