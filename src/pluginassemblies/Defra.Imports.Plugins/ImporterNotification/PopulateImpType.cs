@@ -1,39 +1,20 @@
-﻿using Defra.Imports.BusinessLogic;
-using Defra.Imports.BusinessLogic.ImporterNotification;
-using Defra.Imports.BusinessLogic.Logging;
-using Defra.Imports.Model;
-using Microsoft.Xrm.Sdk;
-
-namespace Defra.Imports.Plugins.ImporterNotification
+﻿namespace Defra.Imports.Plugins.ImporterNotification
 {
-    [CrmPluginRegistration(
-        MessageNameEnum.Create,
-        defraimp_ImporterNotification.EntityLogicalName,
-        StageEnum.PreOperation,
-        ExecutionModeEnum.Synchronous,
-        "defraimp_importernotificationid",
-        "Create Step - Importer Notification Populate Imp Type",
-        0,
-        IsolationModeEnum.Sandbox)]
+    using Defra.Imports.Infrastructure.Plugins;
 
-    [CrmPluginRegistration(
-          MessageNameEnum.Update,
-          "defraimp_importernotification",
-          StageEnum.PreOperation,
-          ExecutionModeEnum.Synchronous,
-          "defraimp_imptype",
-          "Update Step - Importer Notification Populate Imp Type",
-          0,
-          IsolationModeEnum.Sandbox)]
-    public class PopulateImpType : Plugin
+    /// <summary>
+    /// Sets the imp type lookup of an importer notification from the imp type code that it holds. The class name is
+    /// retained for the registered steps; <see cref="PopulateImpTypeHandler"/> adapts the step and the shared
+    /// application service does the work. Registered as pre-operation, synchronous steps on Create (filtering on
+    /// defraimp_importernotificationid) and Update (filtering on defraimp_imptype) of defraimp_importernotification,
+    /// with no images.
+    /// </summary>
+    public sealed class PopulateImpType : PluginBase<PopulateImpTypeHandler>
     {
-        protected override void Execute(IPluginExecutionContext context, IOrganizationService orgSvc, TracingServiceLogWriter logWriter, RepositoryFactory repositoryFactory)
+        /// <summary>Initializes a new instance of the <see cref="PopulateImpType"/> class.</summary>
+        public PopulateImpType()
+            : base(PluginCompositionRoot.Root)
         {
-            var target = ((Entity)context.InputParameters["Target"]).ToEntity<defraimp_ImporterNotification>();
-            var impTypeRepo = repositoryFactory.GetRepository<ImportsContext, defraimp_imptype>();
-
-            PopulateImpTypeBusinessLogic logic = new PopulateImpTypeBusinessLogic(target, impTypeRepo);
-            logic.RunLogic();
         }
     }
 }

@@ -1,54 +1,21 @@
-﻿using Defra.Imports.BusinessLogic;
-using Defra.Imports.BusinessLogic.Itahc;
-using Defra.Imports.BusinessLogic.Logging;
-using Defra.Imports.Model;
-using Microsoft.Xrm.Sdk;
-using System;
-
-namespace Defra.Imports.Plugins.Itahc
+﻿namespace Defra.Imports.Plugins.Itahc
 {
-    [CrmPluginRegistration(
-     MessageNameEnum.Create,
-     nameof(defraimp_itahc),
-     StageEnum.PreOperation,
-     ExecutionModeEnum.Synchronous,
-     "defraimp_itahcid",
-     "Create Step - ITAHC Format JSON",
-     0,
-     IsolationModeEnum.Sandbox)]
+    using Defra.Imports.Infrastructure.Plugins;
 
-    [CrmPluginRegistration(
-      MessageNameEnum.Update,
-      nameof(defraimp_itahc),
-      StageEnum.PreOperation,
-      ExecutionModeEnum.Synchronous,
-      "defraimp_commoditycomplementstext,defraimp_identificationofanimalstext",
-      "Update Step - ITAHC Format JSON",
-      0,
-      IsolationModeEnum.Sandbox,
-      Image1Attributes = "defraimp_commoditycomplementstext,defraimp_identificationofanimalstext,defraimp_speciesnomination",
-      Image1Name = "PreImage",
-      Image1Type = ImageTypeEnum.PreImage)]
-
-    public class PopulateIntegrationFormattedValues : Plugin
+    /// <summary>
+    /// Formats the commodity id types of an ITAHC from the commodity complements and identification of animals JSON that
+    /// it holds. The class name is retained for the registered steps; <see cref="PopulateIntegrationFormattedValuesHandler"/>
+    /// adapts the step and the application service does the work. Registered as pre-operation, synchronous steps on
+    /// Create (filtering on defraimp_itahcid) and Update (filtering on defraimp_commoditycomplementstext and
+    /// defraimp_identificationofanimalstext) of defraimp_itahc. The Update step has the image PreImage, with the same two
+    /// attributes and defraimp_speciesnomination.
+    /// </summary>
+    public sealed class PopulateIntegrationFormattedValues : PluginBase<PopulateIntegrationFormattedValuesHandler>
     {
-        protected override void Execute(IPluginExecutionContext context, IOrganizationService orgSvc, TracingServiceLogWriter logWriter, RepositoryFactory repositoryFactory)
+        /// <summary>Initializes a new instance of the <see cref="PopulateIntegrationFormattedValues"/> class.</summary>
+        public PopulateIntegrationFormattedValues()
+            : base(PluginCompositionRoot.Root)
         {
-
-            var itahcFromContext = ((Entity)context.InputParameters["Target"]).ToEntity<defraimp_itahc>();
-            var itachPreImage = (context.MessageName.ToLower() == "update") ? context.PreEntityImages["PreImage"].ToEntity<defraimp_itahc>() : null;
-
-            try
-            {
-                var populateFormattedJSONTextFields = new PopulateFormattedJSONTextFields(itahcFromContext, itachPreImage);
-                populateFormattedJSONTextFields.FormatIntegrationData();
-            }
-            catch(Exception e)
-            {
-                itahcFromContext.defraimp_CommodityIdTypes = "Error extracting and formatting id types. View the tracing service for more details";
-                logWriter.Log(Severity.Error, nameof(PopulateIntegrationFormattedValues), $"{e.Message}{Environment.NewLine}{e.StackTrace}");
-            }
-
         }
     }
 }
