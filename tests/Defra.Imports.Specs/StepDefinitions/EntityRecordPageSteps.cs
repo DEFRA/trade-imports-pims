@@ -2112,10 +2112,12 @@
 
             var query = new QueryExpression("defraimp_importapplication")
             {
-                ColumnSet = new ColumnSet(false),
+                ColumnSet = new ColumnSet("defraimp_placeoforiginorganisation"),
             };
             query.Criteria.AddCondition("defraimp_primaryimporternotificationid", ConditionOperator.Equal, importerNotificationId);
-            var expectedCount = (await this.serviceClient.RetrieveMultipleAsync(query)).Entities.Count;
+            var expectedValues = (await this.serviceClient.RetrieveMultipleAsync(query)).Entities
+                .Select(e => e.GetAttributeValue<string>("defraimp_placeoforiginorganisation"))
+                .ToList();
 
             await this.ExecuteControlActionAsync<ILookup>(
                 controlDisplayName,
@@ -2123,8 +2125,20 @@
                 {
                     var actual = (await field.GetSearchResultsAsync()).ToList();
 
-                    // The lookup view does not show the Import Record name, so the results are compared by count.
-                    actual.Should().HaveCount(expectedCount, "the lookup should only list the Importer Notification's related Import Records");
+                    // The lookup view does not show the Import Record name, so the results are compared by count
+                    // and by the Place of Origin Organisation column, which is shown in the view.
+                    actual.Should().HaveCount(expectedValues.Count, "the lookup should only list the Importer Notification's related Import Records");
+
+                    var populatedValues = expectedValues.Where(v => !string.IsNullOrEmpty(v)).ToList();
+                    foreach (var expectedValue in populatedValues)
+                    {
+                        actual.Should().Contain(r => r.Contains(expectedValue), "the lookup should list the related Import Record with Place of Origin Organisation '{0}'", expectedValue);
+                    }
+
+                    if (populatedValues.Count == expectedValues.Count)
+                    {
+                        actual.Should().OnlyContain(r => populatedValues.Any(v => r.Contains(v)), "every listed Import Record should belong to the Importer Notification");
+                    }
                 },
                 tab: await this.GetActiveTabOfCurrentFormAsync());
         }
