@@ -13,6 +13,7 @@ namespace Defra.Imports.Specs.StepDefinitions
     using Microsoft.Extensions.Logging;
     using Microsoft.Xrm.Sdk;
     using Microsoft.Xrm.Sdk.Query;
+    using PowerPlaywright.Framework.Pages;
     using Reqnroll;
 
     /// <summary>
@@ -74,19 +75,44 @@ namespace Defra.Imports.Specs.StepDefinitions
             await this.NavigateToImportRecordAsync(scenario.CaseworkerCreatesImportRecordFromNotificationEvent.ImportRecordId);
         }
 
+        /// <summary>
+        /// Finds and opens the Import Record created from the open Importer Notification.
+        /// </summary>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+        [When("I create an Import Record from the Importer Notification")]
+        public async Task WhenICreateAnImportRecordFromTheImporterNotification()
+        {
+            this.powerPlaywrightCtx.ValidatePage<IEntityRecordPage>();
+
+            var recordPage = (IEntityRecordPage)this.powerPlaywrightCtx.ActivePage;
+            await recordPage.Form.CommandBar.ClickCommandAsync("Create Import Record From Notification");
+
+            await this.WhenIOpenTheImportRecordCreatedFromTheImporterNotification();
+        }
+
+        /// <summary>
+        /// Finds and opens the Import Record created from the open Importer Notification.
+        /// </summary>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
         [When("I open the Import Record created from the Importer Notification")]
         public async Task WhenIOpenTheImportRecordCreatedFromTheImporterNotification()
         {
-            var scenario = await this.importRecordScenarioService.GetOrCreateAsync();
-            var importRecordId = scenario.CaseworkerCreatesImportRecordFromNotificationEvent.ImportRecordId;
+            var scenario = this.ctx.Get<ImporterNotificationScenario>();
+            var notificationId = scenario.LogicAppSubmitsImporterNotificationEvent.ImporterNotificationId;
+            var importRecordId = await this.FindImportRecordCreatedForNotificationAsync(notificationId);
 
+            this.ctx.Set(importRecordId, ScenarioContextKeys.ImportRecordId);
             await this.NavigateToImportRecordAsync(importRecordId);
         }
 
+        /// <summary>
+        /// Asserts that the Date Importer Notification Received matches the source submission date.
+        /// </summary>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
         [Then("the Date Importer Notification Received is the Importer Notification's Submission Date")]
         public async Task ThenTheDateImporterNotificationReceivedIsTheImporterNotificationsSubmissionDate()
         {
-            var scenario = this.ctx.Get<ImportRecordScenario>();
+            var scenario = this.ctx.Get<ImporterNotificationScenario>();
             var expectedDate = scenario.LogicAppSubmitsImporterNotificationEvent.ImporterNotification.defraimp_submissiondate.Value.Date;
 
             await this.AssertCreatedImportRecordAsync(
@@ -98,11 +124,15 @@ namespace Defra.Imports.Specs.StepDefinitions
                 });
         }
 
+        /// <summary>
+        /// Asserts that the created Import Record links to the source Importer Notification.
+        /// </summary>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
         [Then("the Primary Importer Notification is the Importer Notification")]
         public async Task ThenThePrimaryImporterNotificationIsTheImporterNotification()
         {
-            var scenario = this.ctx.Get<ImportRecordScenario>();
-            var expectedId = scenario.CaseworkerCreatesImportRecordFromNotificationEvent.ImporterNotificationId;
+            var scenario = this.ctx.Get<ImporterNotificationScenario>();
+            var expectedId = scenario.LogicAppSubmitsImporterNotificationEvent.ImporterNotificationId;
 
             await this.AssertCreatedImportRecordAsync(
                 defraimp_importapplication.Fields.defraimp_PrimaryImporterNotificationId,
@@ -113,10 +143,15 @@ namespace Defra.Imports.Specs.StepDefinitions
                 });
         }
 
+        /// <summary>
+        /// Asserts that the selected fields were copied from the source Importer Notification.
+        /// </summary>
+        /// <param name="table">The fields to compare.</param>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
         [Then("the following fields are the same as the Importer Notification")]
         public async Task ThenTheFollowingFieldsAreTheSameAsTheImporterNotification(DataTable table)
         {
-            var scenario = this.ctx.Get<ImportRecordScenario>();
+            var scenario = this.ctx.Get<ImporterNotificationScenario>();
             var fields = table.Rows.Select(r => r["Field"]).ToList();
             var mappings = fields.ToDictionary(f => f, f => CopiedFields[f]);
             using var client = this.clientFactory.GetAppUserClient();
@@ -142,12 +177,21 @@ namespace Defra.Imports.Specs.StepDefinitions
                 });
         }
 
+        /// <summary>
+        /// Asserts that the selected related records match the source Importer Notification.
+        /// </summary>
+        /// <param name="table">The grids to compare.</param>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
         [Then("the following related records are the same as the Importer Notification")]
         public async Task ThenTheFollowingRelatedRecordsAreTheSameAsTheImporterNotification(DataTable table)
         {
-            var scenario = this.ctx.Get<ImportRecordScenario>();
+            var scenario = this.ctx.Get<ImporterNotificationScenario>();
             var notificationId = scenario.LogicAppSubmitsImporterNotificationEvent.ImporterNotificationId;
-            var importRecordId = scenario.CaseworkerCreatesImportRecordFromNotificationEvent.ImportRecordId;
+            if (!this.ctx.TryGetValue<Guid>(ScenarioContextKeys.ImportRecordId, out var importRecordId))
+            {
+                throw new InvalidOperationException("The Import Record created from the Importer Notification has not been opened.");
+            }
+
             using var client = this.clientFactory.GetAppUserClient();
 
             using (new AssertionScope())
@@ -186,6 +230,41 @@ namespace Defra.Imports.Specs.StepDefinitions
             return client.RetrieveMultiple(query).Entities.Select(e => GetComparableValue(e, column)?.ToString()).ToList();
         }
 
+        private async Task<Guid> FindImportRecordCreatedForNotificationAsync(Guid notificationId)
+        {
+            Guid? importRecordId = null;
+            using var client = this.clientFactory.GetAppUserClient();
+
+            await RetryExtensions.RetryUntilSucceedsAsync(
+                async () =>
+                {
+                    var query = new QueryExpression(defraimp_importapplication.EntityLogicalName)
+                    {
+                        ColumnSet = new ColumnSet(false),
+                        TopCount = 1,
+                    };
+                    query.Criteria.AddCondition(
+                        defraimp_importapplication.Fields.defraimp_PrimaryImporterNotificationId,
+                        ConditionOperator.Equal,
+                        notificationId);
+
+                    var result = await client.RetrieveMultipleAsync(query).ConfigureAwait(false);
+                    var importRecord = result.Entities.FirstOrDefault();
+
+                    if (importRecord == null)
+                    {
+                        throw new InvalidOperationException($"No Import Record has been created for Importer Notification {notificationId} yet.");
+                    }
+
+                    importRecordId = importRecord.Id;
+                },
+                this.loggerProvider.CreateLogger(nameof(ImportRecordSteps)),
+                retryCount: 5,
+                delay: TimeSpan.FromSeconds(3));
+
+            return importRecordId.Value;
+        }
+
         private async Task AssertCreatedImportRecordAsync(string column, Action<defraimp_importapplication> assertion)
         {
             await this.AssertCreatedImportRecordAsync(new[] { column }, assertion);
@@ -193,8 +272,11 @@ namespace Defra.Imports.Specs.StepDefinitions
 
         private async Task AssertCreatedImportRecordAsync(string[] columns, Action<defraimp_importapplication> assertion)
         {
-            var scenario = this.ctx.Get<ImportRecordScenario>();
-            var importRecordId = scenario.CaseworkerCreatesImportRecordFromNotificationEvent.ImportRecordId;
+            if (!this.ctx.TryGetValue<Guid>(ScenarioContextKeys.ImportRecordId, out var importRecordId))
+            {
+                throw new InvalidOperationException("The Import Record created from the Importer Notification has not been opened.");
+            }
+
             using var client = this.clientFactory.GetAppUserClient();
 
             await RetryExtensions.RetryUntilSucceedsAsync(

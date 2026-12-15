@@ -7,11 +7,10 @@ Feature: Create an Import Record from an Importer Notification
 Background:
 	Given I am logged in to the 'EU Imports' app as 'a caseworker'
 	And I have opened an Importer Notification with a Watch Flag and Countries of Transit
-	When I click the 'Create Import Record From Notification' command
-	And I open the Import Record created from the Importer Notification
 
 @acceptance-criteria:us-001-7 @acceptance-criteria:us-001-9 @acceptance-criteria:us-001-13 @acceptance-criteria:us-001-14 @acceptance-criteria:us-001-17
 Scenario: A caseworker creates an Import Record
+	When I create an Import Record from the Importer Notification
 	Then the Primary Importer Notification is the Importer Notification
 	And I see a value of 'Import Notification' in the 'Import Record Type' field
 	And the following fields are the same as the Importer Notification
