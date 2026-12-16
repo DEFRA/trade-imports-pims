@@ -24,11 +24,12 @@ export function makeAttr<T>(initial: T) {
     setValue: jest.fn(),
     addOnChange: jest.fn(),
     removeOnChange: jest.fn(),
+    controls: [] as Array<ReturnType<typeof makeControl>>,
   };
 }
 
 export function makeControl() {
-  return { setVisible: jest.fn(), getGrid: jest.fn() };
+  return { setVisible: jest.fn(), setDisabled: jest.fn(), getGrid: jest.fn() };
 }
 
 export function makeGridRow(ref: { id: string; name: string; entityType: string }) {

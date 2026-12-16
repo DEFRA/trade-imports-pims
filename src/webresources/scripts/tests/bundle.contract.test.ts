@@ -43,7 +43,17 @@ const bundles = [
     'MatchRecord',
     ['onAppendItahc', 'onAppendImporterNotification', 'onCreateImportRecordFromITAHC'],
   ],
-  ['postimportcheck.form.js', 'PostImportCheck', ['onLoad', 'onChangeSamplingRequired']],
+  [
+    'postimportcheck.form.js',
+    'PostImportCheck',
+    [
+      'onLoad',
+      'onLoadQuickCreateForm',
+      'onSave',
+      'onChangeSamplingRequired',
+      'onChangeRelatedImportRecord',
+    ],
+  ],
 ] as const;
 
 test('bundles expose every Dynamics handler on DefraImports', () => {

@@ -10,13 +10,17 @@
     <layoutxml>
       <grid name="resultset" preview="1" icon="1" select="1" jump="defraimp_name">
         <row id="defraimp_importinspectionid" name="result">
-          <cell name="defraimp_relatedimportapplication" width="125" imageproviderfunctionname="" imageproviderwebresource="$webresource:" />
-          <cell name="defraimp_relateditahc" imageproviderwebresource="$webresource:" imageproviderfunctionname="" width="200" />
-          <cell name="defraimp_samworkschedulenumber" imageproviderwebresource="$webresource:" imageproviderfunctionname="" width="150" />
-          <cell name="defraimp_customernumber" width="125" imageproviderfunctionname="" imageproviderwebresource="$webresource:" />
-          <cell name="defraimp_cphnumber" width="125" imageproviderfunctionname="" imageproviderwebresource="$webresource:" />
-          <cell name="defraimp_dateofvisit" width="125" imageproviderfunctionname="" imageproviderwebresource="$webresource:" />
-          <cell name="defraimp_replyfromahodue" width="125" imageproviderfunctionname="" imageproviderwebresource="$webresource:" />
+          <cell name="defraimp_relatedimportapplication" width="175" imageproviderfunctionname="" imageproviderwebresource="$webresource:" />
+          <cell name="defraimp_relatedimporternotification" width="207" />
+          <cell name="defraimp_relateditahc" imageproviderwebresource="$webresource:" imageproviderfunctionname="" width="123" />
+          <cell name="defraimp_samworkschedulenumber" imageproviderwebresource="$webresource:" imageproviderfunctionname="" width="222" />
+          <cell name="defraimp_customernumber" width="141" imageproviderfunctionname="" imageproviderwebresource="$webresource:" />
+          <cell name="defraimp_cphnumber" width="114" imageproviderfunctionname="" imageproviderwebresource="$webresource:" />
+          <cell name="a_6e57b6e654ed4887b622570e67395fb3.defraimp_arrivaldate" width="290" />
+          <cell name="a_6e57b6e654ed4887b622570e67395fb3.defraimp_healthcertificateattached" width="300" />
+          <cell name="defraimp_dateofvisit" width="105" imageproviderfunctionname="" imageproviderwebresource="$webresource:" />
+          <cell name="defraimp_samplingrequired" width="155" />
+          <cell name="defraimp_replyfromahodue" width="157" imageproviderfunctionname="" imageproviderwebresource="$webresource:" />
           <cell name="defraimp_inspectionoutcome" width="150" imageproviderfunctionname="" imageproviderwebresource="$webresource:" />
           <cell name="createdon" width="125" imageproviderfunctionname="" imageproviderwebresource="$webresource:" />
         </row>
@@ -37,12 +41,18 @@
           <attribute name="defraimp_replyfromahodue" />
           <attribute name="defraimp_dateofvisit" />
           <attribute name="defraimp_importinspectionid" />
+          <attribute name="defraimp_relatedimporternotification" />
+          <link-entity alias="a_6e57b6e654ed4887b622570e67395fb3" name="defraimp_importernotification" to="defraimp_relatedimporternotification" from="defraimp_importernotificationid" link-type="outer" visible="false">
+            <attribute name="defraimp_arrivaldate" />
+            <attribute name="defraimp_healthcertificateattached" />
+          </link-entity>
+          <attribute name="defraimp_samplingrequired" />
         </entity>
       </fetch>
     </fetchxml>
     <IntroducedVersion>0.0.0.2</IntroducedVersion>
     <LocalizedNames>
-      <LocalizedName description="2. All Post Import Checks" languagecode="1033" />
+      <LocalizedName description="All Post Import Checks" languagecode="1033" />
     </LocalizedNames>
   </savedquery>
 </savedqueries>

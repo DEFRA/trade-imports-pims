@@ -130,6 +130,34 @@
         }
 
         /// <summary>
+        /// Gets the logical name of a subgrid using its display name. Falls back to the only subgrid on the tab whose label starts with the display name.
+        /// </summary>
+        /// <param name="formId">The form ID.</param>
+        /// <param name="displayName">The subgrid display name, or the start of it.</param>
+        /// <param name="tab">An optional tab to scope the search by.</param>
+        /// <returns>The subgrid logical name.</returns>
+        /// <exception cref="InvalidOperationException">Thrown if a single subgrid can't be identified.</exception>
+        public string GetSubgridLogicalName(Guid formId, string displayName, string tab = null)
+        {
+            try
+            {
+                return this.GetControlLogicalName(formId, displayName, out _, tab);
+            }
+            catch (InvalidOperationException)
+            {
+                // Swallow
+            }
+
+            var tabSegment = !string.IsNullOrEmpty(tab) ? $"//tab[./labels/label[normalize-space(@description)='{tab}']]" : string.Empty;
+            var subgrids = this.GetFormXml(formId)
+                .SelectNodes($"{tabSegment}//control[@indicationOfSubgrid='true' and ../labels/label[starts-with(normalize-space(@description),'{displayName}')]]");
+
+            return subgrids != null && subgrids.Count == 1
+                ? subgrids[0].Attributes["id"].Value
+                : throw new InvalidOperationException($"Unable to find a single subgrid on the form with a display name starting with: {displayName}.");
+        }
+
+        /// <summary>
         /// Gets whether the control is a header or standard field based on its position within the form XML.
         /// </summary>
         /// <param name="formId">The form ID.</param>
