@@ -4,7 +4,6 @@
     using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
-    using System.Runtime.CompilerServices;
     using Defra.Imports.BusinessLogic.Extensions;
     using Defra.Imports.BusinessLogic.ImporterNotification.JsonFormatterClassObjects.INSObject;
     using Defra.Imports.BusinessLogic.Logging;
@@ -71,17 +70,19 @@
 
             try
             {
+                var countries = this.GetCountriesFromInsObject(insObject);
+
                 var existingNotification = this.FindExistingNotification(insObject.Data.ExchangedDocument.Identifier);
 
                 return existingNotification != null
-                    ? this.TryUpdateExisting(existingNotification, insObject)
-                    : this.TryCreateNew(insObject);
+                    ? this.TryUpdateExisting(existingNotification, insObject, countries)
+                    : this.TryCreateNew(insObject, countries);
             }
             catch (Exception ex)
             {
-                var errorMessage = $"Error processing Importer Notification: {ex.Message}";
+                var errorMessage = $"Error processing Importer Notification: {ex}";
                 this.logger.Log(Severity.Error, nameof(ProcessINSASBMessage), errorMessage);
-                return Tuple.Create(false, "error", errorMessage);
+                throw new InvalidPluginExecutionException($"Error processing Importer Notification: {ex.Message}", ex);
             }
         }
 
@@ -92,10 +93,8 @@
         /// <param name="insObject">Data object to populate from.</param>
         /// <param name="isUpdate">Indicates whether the operation is an update.</param>
         /// <returns>The populated importer notification entity.</returns>
-        public defraimp_ImporterNotification PopulateImporterNotificationFields(defraimp_ImporterNotification importerNotification, INSObject insObject, bool isUpdate)
+        public defraimp_ImporterNotification PopulateImporterNotificationFields(defraimp_ImporterNotification importerNotification, INSObject insObject, bool isUpdate, Dictionary<string, defra_country> countries)
         {
-            var countries = this.GetCountriesFromInsObject(insObject);
-
             importerNotification.defraimp_AggregateVersion = insObject.AggregateVersion;
             importerNotification.defraimp_type = this.ResolveNotificationType(insObject.Data?.Type);
 
@@ -347,9 +346,9 @@
             return description;
         }
 
-        private defraimp_commoditycomplement BuildCommodityComplement(EntityReference importerNotification, IncludedTradeLineItem lineItem, bool isUpdate)
+        private defraimp_commoditycomplement BuildCommodityComplement(EntityReference importerNotification, IncludedTradeLineItem lineItem, bool isUpdate, Dictionary<string, defra_country> countries)
         {
-            return new defraimp_commoditycomplement
+            var commodityComplement = new defraimp_commoditycomplement
             {
                 defraimp_ImporterNotificationId = isUpdate ? importerNotification : null,
                 defraimp_NumberofAnimals = this.FormatNumberOfAnimals(this.GetNumberOfAnimals(lineItem)),
@@ -360,18 +359,126 @@
                 defraimp_speciesname = lineItem.ScientificName,
                 defraimp_speciescommonname = lineItem.CommonName,
             };
+
+            if (lineItem.IndividualTradeProductInstance != null)
+            {
+                var relatedAnimals = new EntityCollection();
+
+                foreach (var instance in lineItem.IndividualTradeProductInstance)
+                {
+                    if (instance == null || (instance.PermanentLocation == null && (instance.Identifier == null || instance.Identifier.Length == 0)))
+                    {
+                        continue;
+                    }
+
+                    relatedAnimals.Entities.Add(this.BuildAnimal(instance, lineItem.ScientificName, importerNotification, countries));
+                }
+
+                if (relatedAnimals.Entities.Count > 0)
+                {
+                    var relationship = new Relationship(defraimp_animal.Fields.defraimp_animal_species_defraimp_commoditycomplement);
+                    commodityComplement.RelatedEntities.Add(relationship, relatedAnimals);
+                }
+            }
+
+            return commodityComplement;
         }
 
-        private Tuple<bool, string, string> TryUpdateExisting(defraimp_ImporterNotification existing, INSObject insObject)
+        private defraimp_animal BuildAnimal(IndividualTradeProductInstance instance, string commodityComplementName, EntityReference importerNotification, Dictionary<string, defra_country> countries)
+        {
+            try
+            {
+                var address = instance.PermanentLocation?.PostalAddress;
+                var contact = instance.PermanentLocation?.DefinedContact?.FirstOrDefault();
+
+                var animal = new defraimp_animal
+                {
+                    defraimp_Name = commodityComplementName,
+                    defraimp_importernotification = importerNotification,
+                    defraimp_addressline1 = address?.LineOne,
+                    defraimp_addressline2 = address?.LineTwo,
+                    defraimp_city = address?.CityName,
+                    defraimp_county = address?.CountrySubDivisionName,
+                    defraimp_postcode = address?.PostcodeCode,
+                    defraimp_telephone = contact?.TelephoneUniversalCommunication,
+                    defraimp_email = contact?.EmailURIUniversalCommunication,
+                };
+
+                if (!string.IsNullOrWhiteSpace(address?.CountryId) && countries != null && countries.TryGetValue(address.CountryId, out var country))
+                {
+                    animal.defraimp_country = country.ToEntityReference();
+                }
+
+                if (instance.Identifier != null)
+                {
+                    var relatedIdentifiers = new EntityCollection();
+
+                    foreach (var productIdentifier in instance.Identifier)
+                    {
+                        if (productIdentifier == null)
+                        {
+                            continue;
+                        }
+
+                        relatedIdentifiers.Entities.Add(this.BuildIdentifier(animal, productIdentifier));
+                    }
+
+                    if (relatedIdentifiers.Entities.Count > 0)
+                    {
+                        var relationship = new Relationship(defraimp_animal.Fields.defraimp_identifier_animal_defraimp_animal);
+                        animal.RelatedEntities.Add(relationship, relatedIdentifiers);
+                    }
+                }
+
+                return animal;
+            }
+            catch (Exception ex)
+            {
+                var errorMessage = $"Error building animal for commodity '{commodityComplementName}': {ex.Message}";
+                this.logger.Log(Severity.Error, nameof(ProcessINSASBMessage), errorMessage);
+                throw new InvalidPluginExecutionException(errorMessage, ex);
+            }
+        }
+
+        private defraimp_identifier BuildIdentifier(defraimp_animal animal, ProductIdentifier productIdentifier)
+        {
+            try
+            {
+                return new defraimp_identifier
+                {
+                    defraimp_Name = productIdentifier.TypeCode,
+                    defraimp_value = productIdentifier.Content,
+                };
+            }
+            catch (Exception ex)
+            {
+                var errorMessage = $"Error building identifier of type '{productIdentifier?.TypeCode}': {ex.Message}";
+                this.logger.Log(Severity.Error, nameof(ProcessINSASBMessage), errorMessage);
+                throw new InvalidPluginExecutionException(errorMessage, ex);
+            }
+        }
+
+        private Tuple<bool, string, string> TryUpdateExisting(defraimp_ImporterNotification existing, INSObject insObject, Dictionary<string, defra_country> countries)
         {
             var identifier = insObject.Data.ExchangedDocument.Identifier;
 
             if (existing.defraimp_AggregateVersion < insObject.AggregateVersion)
             {
-                this.PopulateImporterNotificationFields(existing, insObject, true);
-                this.orgSvc.Update(existing);
+                this.PopulateImporterNotificationFields(existing, insObject, true, countries);
+
+                try
+                {
+                    this.orgSvc.Update(existing);
+                }
+                catch (Exception ex)
+                {
+                    var errorMessage = $"Error updating Importer Notification with Name: {identifier}. Exception: {ex.Message}";
+                    this.logger.Log(Severity.Error, nameof(ProcessINSASBMessage), errorMessage);
+                    throw new InvalidPluginExecutionException(errorMessage, ex);
+                }
+
                 this.DeleteExistingConsignmentItems(existing);
-                this.ApplyConsignmentItemDetails(existing.ToEntityReference(), insObject.Data?.SpecifiedConsignment?.IncludedConsignmentItem);
+                this.ApplyConsignmentItemDetails(existing.ToEntityReference(), insObject.Data?.SpecifiedConsignment?.IncludedConsignmentItem, countries);
 
                 var successMessage = $"Importer Notification with Name: {identifier} updated successfully.";
                 this.logger.Log(Severity.Info, nameof(ProcessINSASBMessage), successMessage);
@@ -380,7 +487,7 @@
 
             if (!existing.defraimp_AggregateVersion.HasValue)
             {
-                return this.TryUpdateByLastUpdatedDate(existing, insObject);
+                return this.TryUpdateByLastUpdatedDate(existing, insObject, countries);
             }
 
             var infoMessage = $"No update needed for Importer Notification with Name: {identifier}. Existing version: {existing.defraimp_AggregateVersion}, Incoming version: {insObject.AggregateVersion}";
@@ -388,7 +495,7 @@
             return Tuple.Create(false, "noUpdate", infoMessage);
         }
 
-        private Tuple<bool, string, string> TryUpdateByLastUpdatedDate(defraimp_ImporterNotification existing, INSObject insObject)
+        private Tuple<bool, string, string> TryUpdateByLastUpdatedDate(defraimp_ImporterNotification existing, INSObject insObject, Dictionary<string, defra_country> countries)
         {
             var identifier = insObject.Data.ExchangedDocument.Identifier;
             var lastStatusChange = insObject.StatusChanges != null && insObject.StatusChanges.Length > 0
@@ -407,10 +514,21 @@
 
             if (updatedDate > existing.defraimp_lastupdated)
             {
-                this.PopulateImporterNotificationFields(existing, insObject, true);
-                this.orgSvc.Update(existing);
+                this.PopulateImporterNotificationFields(existing, insObject, true, countries);
+
+                try
+                {
+                    this.orgSvc.Update(existing);
+                }
+                catch (Exception ex)
+                {
+                    var errorMessage = $"Error updating Importer Notification with Name: {identifier}. Exception: {ex.Message}";
+                    this.logger.Log(Severity.Error, nameof(ProcessINSASBMessage), errorMessage);
+                    throw new InvalidPluginExecutionException(errorMessage, ex);
+                }
+
                 this.DeleteExistingConsignmentItems(existing);
-                this.ApplyConsignmentItemDetails(existing.ToEntityReference(), insObject.Data?.SpecifiedConsignment?.IncludedConsignmentItem);
+                this.ApplyConsignmentItemDetails(existing.ToEntityReference(), insObject.Data?.SpecifiedConsignment?.IncludedConsignmentItem, countries);
 
                 var successMessage = $"Importer Notification with Name: {identifier} updated successfully based on last updated date.";
                 this.logger.Log(Severity.Info, nameof(ProcessINSASBMessage), successMessage);
@@ -441,17 +559,26 @@
             }
         }
 
-        private Tuple<bool, string, string> TryCreateNew(INSObject insObject)
+        private Tuple<bool, string, string> TryCreateNew(INSObject insObject, Dictionary<string, defra_country> countries)
         {
             var identifier = insObject.Data.ExchangedDocument.Identifier;
-            var newNotification = new defraimp_ImporterNotification();
-            this.PopulateImporterNotificationFields(newNotification, insObject, false);
+            var newNotification = new defraimp_ImporterNotification { Id = Guid.NewGuid() };
+            this.PopulateImporterNotificationFields(newNotification, insObject, false, countries);
 
             if (newNotification.defraimp_status != defraimp_importernotificationstatus.Draft)
             {
                 this.AssignEuImportsTeamOwner(newNotification);
-                this.AttachConsignmentItemDetails(newNotification, insObject.Data?.SpecifiedConsignment?.IncludedConsignmentItem);
-                this.orgSvc.Create(newNotification);
+                this.AttachConsignmentItemDetails(newNotification, insObject.Data?.SpecifiedConsignment?.IncludedConsignmentItem, countries);
+                try
+                {
+                    this.orgSvc.Create(newNotification);
+                }
+                catch (Exception ex)
+                {
+                    var errorMessage = $"Error creating Importer Notification with Name: {identifier}. Exception: {ex.Message}";
+                    this.logger.Log(Severity.Error, nameof(ProcessINSASBMessage), errorMessage);
+                    throw new InvalidPluginExecutionException(errorMessage, ex);
+                }
 
                 var successMessage = $"Importer Notification with Name: {identifier} created successfully.";
                 this.logger.Log(Severity.Info, nameof(ProcessINSASBMessage), successMessage);
@@ -479,6 +606,17 @@
                 this.AddIfNotNull(codes, consignment.DespatchParty?.PostalAddress?.CountryId);
                 this.AddIfNotNull(codes, consignment.DeliveryParty?.PostalAddress?.CountryId);
                 this.AddIfNotNull(codes, consignment.Carrier?.PostalAddress?.CountryId);
+
+                var instances = (consignment.IncludedConsignmentItem ?? new IncludedConsignmentItem[0])
+                    .Where(item => item?.IncludedTradeLineItem != null)
+                    .SelectMany(item => item.IncludedTradeLineItem)
+                    .Where(lineItem => lineItem?.IndividualTradeProductInstance != null)
+                    .SelectMany(lineItem => lineItem.IndividualTradeProductInstance);
+
+                foreach (var instance in instances)
+                {
+                    this.AddIfNotNull(codes, instance?.PermanentLocation?.PostalAddress?.CountryId);
+                }
             }
 
             return codes;
@@ -820,7 +958,7 @@
             }
         }
 
-        private void ApplyIssuerDetails(defraimp_ImporterNotification importerNotification, Issuer issuer, Dictionary<string, defra_country> countries)
+        private void ApplyIssuerDetails(defraimp_ImporterNotification importerNotification, Party issuer, Dictionary<string, defra_country> countries)
         {
             if (issuer == null)
             {
@@ -850,7 +988,7 @@
             }
         }
 
-        private void ApplyConsignmentItemDetails(EntityReference importerNotification, IncludedConsignmentItem[] includedConsignmentItem)
+        private void ApplyConsignmentItemDetails(EntityReference importerNotification, IncludedConsignmentItem[] includedConsignmentItem, Dictionary<string, defra_country> countries)
         {
             if (includedConsignmentItem == null || includedConsignmentItem.Length == 0)
             {
@@ -873,6 +1011,8 @@
 
                 var createRequests = new OrganizationRequestCollection();
 
+                //var animalCreateRequests = new OrganizationRequestCollection();
+
                 foreach (var lineItem in includedTradeLineItems)
                 {
                     if (lineItem == null)
@@ -880,18 +1020,47 @@
                         continue;
                     }
 
-                    var commodityComplement = this.BuildCommodityComplement(importerNotification, lineItem, true);
-                    createRequests.Add(new CreateRequest { Target = commodityComplement });
+                    var commodityComplement = this.BuildCommodityComplement(importerNotification, lineItem, true, countries);
+                    try
+                    {
+                        this.orgSvc.Create(commodityComplement);
+                    }
+                    catch (Exception ex)
+                    {
+                        var errorMessage = $"Error creating Commodity Complement for Importer Notification with ID: {importerNotification.Id}. Exception: {ex.Message}";
+                        this.logger.Log(Severity.Error, nameof(ProcessINSASBMessage), errorMessage);
+                        throw new InvalidPluginExecutionException(errorMessage, ex);
+                    }
+                    //createRequests.Add(new CreateRequest { Target = commodityComplement });
+
+                    //if (lineItem.IndividualTradeProductInstance != null)
+                    //{
+                    //    foreach (var instance in lineItem.IndividualTradeProductInstance)
+                    //    {
+                    //        if (instance == null || (instance.PermanentLocation == null && (instance.Identifier == null || instance.Identifier.Length == 0)))
+                    //        {
+                    //            continue;
+                    //        }
+
+                    //        var animal = this.BuildAnimal(instance, lineItem.ScientificName, importerNotification, countries);
+                    //        animalCreateRequests.Add(new CreateRequest { Target = animal });
+                    //    }
+                    //}
                 }
 
-                if (createRequests.Count > 0)
-                {
-                    this.ExecuteMultiple(createRequests);
-                }
+                //if (createRequests.Count > 0)
+                //{
+                //    this.ExecuteMultiple(createRequests);
+                //}
+
+                //if (animalCreateRequests.Count > 0)
+                //{
+                //    this.ExecuteMultiple(animalCreateRequests);
+                //}
             }
         }
 
-        private void AttachConsignmentItemDetails(defraimp_ImporterNotification importerNotification, IncludedConsignmentItem[] includedConsignmentItem)
+        private void AttachConsignmentItemDetails(defraimp_ImporterNotification importerNotification, IncludedConsignmentItem[] includedConsignmentItem, Dictionary<string, defra_country> countries)
         {
             if (includedConsignmentItem == null || includedConsignmentItem.Length == 0)
             {
@@ -921,7 +1090,7 @@
                         continue;
                     }
 
-                    var commodityComplement = this.BuildCommodityComplement(importerNotification.ToEntityReference(), lineItem, false);
+                    var commodityComplement = this.BuildCommodityComplement(importerNotification.ToEntityReference(), lineItem, false, countries);
                     relatedCommodityComplements.Entities.Add(commodityComplement);
                 }
             }
@@ -945,38 +1114,17 @@
 
             foreach (var commodity in results.Entities)
             {
-                deleteRequests.Add(new DeleteRequest
+                try
                 {
-                    Target = new EntityReference(defraimp_commoditycomplement.EntityLogicalName, commodity.Id),
-                });
-            }
+                    this.orgSvc.Delete(defraimp_commoditycomplement.EntityLogicalName, commodity.Id);
 
-            if (deleteRequests.Count > 0)
-            {
-                this.ExecuteMultiple(deleteRequests);
-            }
-        }
-
-        private void ExecuteMultiple(OrganizationRequestCollection requests)
-        {
-            var request = new ExecuteMultipleRequest
-            {
-                Settings = new ExecuteMultipleSettings
+                }
+                catch (Exception ex)
                 {
-                    ContinueOnError = true,
-                    ReturnResponses = true,
-                },
-                Requests = requests,
-            };
-
-            var response = (ExecuteMultipleResponse)this.orgSvc.Execute(request);
-            if (response.IsFaulted)
-            {
-                var faultMessages = response.Responses
-                    .Where(r => r.Fault != null)
-                    .Select(r => r.Fault.Message)
-                    .ToList();
-                this.logger.Log(Severity.Error, nameof(ProcessINSASBMessage), $"ExecuteMultiple completed with fault {string.Join(", ", faultMessages)}");
+                    var errorMessage = $"Error deleting Commodity Complement with ID: {commodity.Id}. Exception: {ex.Message}";
+                    this.logger.Log(Severity.Error, nameof(ProcessINSASBMessage), errorMessage);
+                    throw new InvalidPluginExecutionException(errorMessage, ex);
+                }
             }
         }
 
@@ -992,8 +1140,7 @@
             {
                 errorMessage = $"Error deserializing message: {ex.Message}";
                 this.logger.Log(Severity.Error, nameof(ProcessINSASBMessage), errorMessage);
-                insObject = null;
-                return false;
+                throw new InvalidPluginExecutionException(errorMessage, ex);
             }
         }
 

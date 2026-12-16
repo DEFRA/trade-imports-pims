@@ -49,7 +49,9 @@
     "environmentvariablevalue",
     "systemuser",
     "defraimp_notificationpermanentaddress",
-    "team"
+    "team",
+    "defraimp_animal",
+    "defraimp_identifier"
   ],
   "messageNamesFilter": [
     "defraimp_CreateImportRecordFromNotification"

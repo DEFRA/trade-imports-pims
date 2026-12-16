@@ -42,7 +42,7 @@ namespace Defra.Imports.BusinessLogic.ImporterNotification.JsonFormatterClassObj
         /// Gets issuer.
         /// </summary>
         [DataMember(Name = "issuer")]
-        public Issuer Issuer { get; internal set; }
+        public Party Issuer { get; internal set; }
 
         /// <summary>
         /// Gets first signatory authentication.

@@ -388,6 +388,117 @@ namespace Defra.Imports.UnitTests.BusinessLogic.ImporterNotification
             Assert.Null(result.ReferenceDocument);
         }
 
+        /// <summary>
+        /// Tests that ExchangedDocument deserializes the issuer as a Party.
+        /// </summary>
+        [Fact]
+        public void ExchangedDocument_WithIssuer_DeserializesIssuerAsParty()
+        {
+            // Arrange
+            var json = @"{
+                ""identifier"": ""INS-1"",
+                ""issuer"": {
+                    ""name"": ""Issuer Ltd"",
+                    ""urlId"": ""url-issuer"",
+                    ""postalAddress"": { ""lineOne"": ""1 High Street"", ""countryId"": ""GB"" },
+                    ""definedContact"": [ { ""personName"": ""Jane Doe"" } ]
+                }
+            }";
+
+            // Act
+            var result = json.FromJSON<ExchangedDocument>();
+
+            // Assert
+            Assert.IsType<Party>(result.Issuer);
+            Assert.Equal("Issuer Ltd", result.Issuer.Name);
+            Assert.Equal("url-issuer", result.Issuer.UrlId);
+            Assert.Equal("1 High Street", result.Issuer.PostalAddress.LineOne);
+            Assert.Equal("GB", result.Issuer.PostalAddress.CountryId);
+            Assert.Equal("Jane Doe", result.Issuer.DefinedContact[0].PersonName);
+        }
+
+        /// <summary>
+        /// Tests that ExchangedDocument reference documents deserialize all properties, including the URL.
+        /// </summary>
+        [Fact]
+        public void ExchangedDocument_WithReferenceDocuments_DeserializesCorrectly()
+        {
+            // Arrange
+            var json = @"{
+                ""identifier"": ""INS-1"",
+                ""referenceDocument"": [
+                    { ""typeCode"": ""852"", ""identifier"": ""REF-1"", ""issueDateTime"": ""2024-06-01T12:00:00Z"", ""urlId"": ""https://example.com/doc1"" },
+                    { ""typeCode"": ""746"" }
+                ]
+            }";
+
+            // Act
+            var result = json.FromJSON<ExchangedDocument>();
+
+            // Assert
+            Assert.Equal(2, result.ReferenceDocument.Length);
+            Assert.Equal("852", result.ReferenceDocument[0].TypeCode);
+            Assert.Equal("REF-1", result.ReferenceDocument[0].Identifier);
+            Assert.Equal("2024-06-01T12:00:00Z", result.ReferenceDocument[0].IssueDateTime);
+            Assert.Equal("https://example.com/doc1", result.ReferenceDocument[0].UrlId);
+            Assert.Equal("746", result.ReferenceDocument[1].TypeCode);
+            Assert.Null(result.ReferenceDocument[1].UrlId);
+        }
+
+        /// <summary>
+        /// Tests that ReferenceDocument properties are null when absent.
+        /// </summary>
+        [Fact]
+        public void ReferenceDocument_WithEmptyJson_AllPropertiesAreNull()
+        {
+            var result = "{}".FromJSON<ReferenceDocument>();
+
+            Assert.Null(result.TypeCode);
+            Assert.Null(result.Identifier);
+            Assert.Null(result.IssueDateTime);
+            Assert.Null(result.UrlId);
+        }
+
+        /// <summary>
+        /// Tests that TradeCountry deserializes the region of origin code.
+        /// </summary>
+        [Fact]
+        public void TradeCountry_WithRegionOfOriginCode_DeserializesCorrectly()
+        {
+            var withRegion = @"{ ""code"": { ""value"": ""GB"" }, ""regionOfOriginCode"": ""GB-ENG"" }".FromJSON<TradeCountry>();
+            var withoutRegion = @"{ ""code"": { ""value"": ""GB"" } }".FromJSON<TradeCountry>();
+
+            Assert.Equal("GB-ENG", withRegion.RegionOfOriginCode);
+            Assert.Null(withoutRegion.RegionOfOriginCode);
+        }
+
+        /// <summary>
+        /// Tests that a trade line item instance deserializes its permanent location as a Party.
+        /// </summary>
+        [Fact]
+        public void IncludedTradeLineItem_WithInstancePermanentLocation_DeserializesPartyAndIdentifiers()
+        {
+            var json = @"{
+                ""scientificName"": ""Canis lupus"",
+                ""individualTradeProductInstance"": [ {
+                    ""identifier"": [ { ""typeCode"": ""microchip"", ""content"": ""123"" } ],
+                    ""permanentLocation"": {
+                        ""name"": ""Kennel"",
+                        ""postalAddress"": { ""lineOne"": ""1 Road"", ""countryId"": ""FR"" },
+                        ""definedContact"": [ { ""emailURIUniversalCommunication"": ""a@b.com"" } ]
+                    }
+                } ]
+            }";
+
+            var result = json.FromJSON<IncludedTradeLineItem>();
+
+            var instance = Assert.Single(result.IndividualTradeProductInstance);
+            Assert.Equal("123", instance.Identifier[0].Content);
+            Assert.Equal("Kennel", instance.PermanentLocation.Name);
+            Assert.Equal("FR", instance.PermanentLocation.PostalAddress.CountryId);
+            Assert.Equal("a@b.com", instance.PermanentLocation.DefinedContact[0].EmailURIUniversalCommunication);
+        }
+
         // ?? PostalAddress ?????????????????????????????????????????????????????
 
         /// <summary>
@@ -1078,7 +1189,8 @@ namespace Defra.Imports.UnitTests.BusinessLogic.ImporterNotification
             var json = @"{
                 ""typeCode"": ""C640"",
                 ""identifier"": ""REF-001"",
-                ""issueDateTime"": ""2024-05-01T00:00:00Z""
+                ""issueDateTime"": ""2024-05-01T00:00:00Z"",
+                ""urlId"": ""http://url-ref-001.html""
             }";
 
             var result = json.FromJSON<ReferenceDocument>();
@@ -1086,39 +1198,7 @@ namespace Defra.Imports.UnitTests.BusinessLogic.ImporterNotification
             Assert.Equal("C640", result.TypeCode);
             Assert.Equal("REF-001", result.Identifier);
             Assert.Equal("2024-05-01T00:00:00Z", result.IssueDateTime);
-        }
-
-        /// <summary>
-        /// Tests that ReferenceDocument deserializes an AttachmentBinaryObject array correctly.
-        /// </summary>
-        [Fact]
-        public void ReferenceDocument_WithAttachmentBinaryObjects_DeserializesCorrectly()
-        {
-            var json = @"{
-                ""typeCode"": ""C640"",
-                ""identifier"": ""REF-002"",
-                ""attachmentBinaryObject"": [
-                    {
-                        ""uri"": ""https://files.example.com/doc.pdf"",
-                        ""filename"": ""doc.pdf"",
-                        ""mimeCode"": ""application/pdf""
-                    },
-                    {
-                        ""uri"": ""https://files.example.com/image.png"",
-                        ""filename"": ""image.png"",
-                        ""mimeCode"": ""image/png""
-                    }
-                ]
-            }";
-
-            var result = json.FromJSON<ReferenceDocument>();
-
-            Assert.NotNull(result.AttachmentBinaryObject);
-            Assert.Equal(2, result.AttachmentBinaryObject.Length);
-            Assert.Equal("https://files.example.com/doc.pdf", result.AttachmentBinaryObject[0].Uri);
-            Assert.Equal("doc.pdf", result.AttachmentBinaryObject[0].Filename);
-            Assert.Equal("application/pdf", result.AttachmentBinaryObject[0].MimeCode);
-            Assert.Equal("image/png", result.AttachmentBinaryObject[1].MimeCode);
+            Assert.Equal("http://url-ref-001.html", result.UrlId);
         }
 
         /// <summary>
@@ -1132,41 +1212,7 @@ namespace Defra.Imports.UnitTests.BusinessLogic.ImporterNotification
             Assert.Null(result.TypeCode);
             Assert.Null(result.Identifier);
             Assert.Null(result.IssueDateTime);
-            Assert.Null(result.AttachmentBinaryObject);
-        }
-
-        // ?? AttachmentBinaryObject ????????????????????????????????????????????
-
-        /// <summary>
-        /// Tests that AttachmentBinaryObject deserializes all properties correctly.
-        /// </summary>
-        [Fact]
-        public void AttachmentBinaryObject_WithAllProperties_DeserializesCorrectly()
-        {
-            var json = @"{
-                ""uri"": ""https://files.example.com/cert.pdf"",
-                ""filename"": ""cert.pdf"",
-                ""mimeCode"": ""application/pdf""
-            }";
-
-            var result = json.FromJSON<AttachmentBinaryObject>();
-
-            Assert.Equal("https://files.example.com/cert.pdf", result.Uri);
-            Assert.Equal("cert.pdf", result.Filename);
-            Assert.Equal("application/pdf", result.MimeCode);
-        }
-
-        /// <summary>
-        /// Tests that AttachmentBinaryObject properties are null when absent.
-        /// </summary>
-        [Fact]
-        public void AttachmentBinaryObject_WithEmptyJson_AllPropertiesAreNull()
-        {
-            var result = "{}".FromJSON<AttachmentBinaryObject>();
-
-            Assert.Null(result.Uri);
-            Assert.Null(result.Filename);
-            Assert.Null(result.MimeCode);
+            Assert.Null(result.UrlId);
         }
 
         // ?? ApplicableClassification ??????????????????????????????????????????

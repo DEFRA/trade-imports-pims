@@ -15,6 +15,12 @@ namespace Defra.Imports.BusinessLogic.ImporterNotification.JsonFormatterClassObj
         public CodedValue Code { get; internal set; }
 
         /// <summary>
+        /// Gets region of origin code.
+        /// </summary>
+        [DataMember(Name = "regionOfOriginCode")]
+        public string RegionOfOriginCode { get; internal set; }
+
+        /// <summary>
         /// Gets subordinate trade country sub divisions.
         /// </summary>
         [DataMember(Name = "subordinateTradeCountrySubDivision")]

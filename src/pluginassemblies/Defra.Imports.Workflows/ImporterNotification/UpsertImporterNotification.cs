@@ -63,9 +63,7 @@
             {
                 var error = $"Error processing ASB message: {ex.Message}";
                 logWriter.Log(Severity.Error, "UpsertImporterNotification", error);
-                this.Response.Set(context, false);
-                this.Category.Set(context, "error");
-                this.Message.Set(context, error);
+                throw new InvalidPluginExecutionException(error, ex);
             }
         }
     }
