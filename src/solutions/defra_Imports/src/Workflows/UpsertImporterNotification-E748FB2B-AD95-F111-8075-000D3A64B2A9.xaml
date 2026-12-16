@@ -54,6 +54,18 @@
   <this:XrmWorkflowe748fb2bad95f1118075000d3a64b2a9.CreatedEntities>
     <InArgument x:TypeArguments="scg:IDictionary(x:String, mxs:Entity)" />
   </this:XrmWorkflowe748fb2bad95f1118075000d3a64b2a9.CreatedEntities>
+  <this:XrmWorkflowe748fb2bad95f1118075000d3a64b2a9.Category>
+    <OutArgument x:TypeArguments="x:String" />
+  </this:XrmWorkflowe748fb2bad95f1118075000d3a64b2a9.Category>
+  <this:XrmWorkflowe748fb2bad95f1118075000d3a64b2a9.ResponseDetail>
+    <OutArgument x:TypeArguments="x:String" />
+  </this:XrmWorkflowe748fb2bad95f1118075000d3a64b2a9.ResponseDetail>
+  <this:XrmWorkflowe748fb2bad95f1118075000d3a64b2a9.ASBMessage>
+    <InArgument x:TypeArguments="x:String" />
+  </this:XrmWorkflowe748fb2bad95f1118075000d3a64b2a9.ASBMessage>
+  <this:XrmWorkflowe748fb2bad95f1118075000d3a64b2a9.Response>
+    <OutArgument x:TypeArguments="x:Boolean" />
+  </this:XrmWorkflowe748fb2bad95f1118075000d3a64b2a9.Response>
   <this:XrmWorkflowe748fb2bad95f1118075000d3a64b2a9.Target>
     <InArgument x:TypeArguments="mxs:EntityReference" />
   </this:XrmWorkflowe748fb2bad95f1118075000d3a64b2a9.Target>

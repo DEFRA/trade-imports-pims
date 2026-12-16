@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<ImportExportXml version="9.2.26111.159" SolutionPackageVersion="9.2" languagecode="1033" generatedBy="CrmLive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26111.159" OrganizationSchemaType="Full" CRMServerServiceabilityVersion="9.2.26111.00159">
+<ImportExportXml version="9.2.26112.164" SolutionPackageVersion="9.2" languagecode="1033" generatedBy="CrmLive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26112.164" OrganizationSchemaType="Full" CRMServerServiceabilityVersion="9.2.26112.00164">
   <SolutionManifest>
     <UniqueName>defra_Imports</UniqueName>
     <LocalizedNames>
@@ -128,6 +128,7 @@
     <RootComponents>
       <RootComponent type="1" schemaName="defra_country" behavior="2" />
       <RootComponent type="1" schemaName="defraexp_commoditytype" behavior="2" />
+      <RootComponent type="1" schemaName="defraimp_animal" behavior="0" />
       <RootComponent type="1" schemaName="defraimp_apharegion" behavior="0" />
       <RootComponent type="1" schemaName="defraimp_autonumber" behavior="0" />
       <RootComponent type="1" schemaName="defraimp_commoditycomplement" behavior="0" />
@@ -138,6 +139,7 @@
       <RootComponent type="1" schemaName="defraimp_cved" behavior="0" />
       <RootComponent type="1" schemaName="defraimp_docom" behavior="0" />
       <RootComponent type="1" schemaName="defraimp_goldbronzecommodity" behavior="0" />
+      <RootComponent type="1" schemaName="defraimp_identifier" behavior="0" />
       <RootComponent type="1" schemaName="defraimp_importapplication" behavior="0" />
       <RootComponent type="1" schemaName="defraimp_importapplicationbusinessprocessflow" behavior="0" />
       <RootComponent type="1" schemaName="defraimp_importcountrycommodityrisklevel" behavior="0" />

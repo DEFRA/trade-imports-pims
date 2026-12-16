@@ -544,6 +544,38 @@
                     <row />
                   </rows>
                 </section>
+                <section name="animal_details_commodity_tab_section" id="bfd940d5-4022-45f9-90df-e457be7d708d" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
+                  <labels>
+                    <label description="Animal Details" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row />
+                    <row>
+                      <cell locklevel="0" id="{2d04a96a-bc40-4049-a135-f7f661b3e9e1}" rowspan="4" colspan="1" auto="false" showlabel="false">
+                        <labels>
+                          <label description="Animal Details" languagecode="1033" />
+                        </labels>
+                        <control indicationOfSubgrid="true" id="animal_details_subgrid" classid="{E7A81278-8635-4D9E-8D4D-59480B391C5B}">
+                          <parameters>
+                            <RecordsPerPage>4</RecordsPerPage>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableChartPicker>true</EnableChartPicker>
+                            <ChartGridMode>All</ChartGridMode>
+                            <RelationshipName>defraimp_animal_importernotification_defraimp_importernotification</RelationshipName>
+                            <TargetEntityType>defraimp_animal</TargetEntityType>
+                            <ViewId>{490F239C-8AF8-F111-A2D0-7CED8D4242E7}</ViewId>
+                            <ViewIds>{F81207E1-C91E-46C9-86F8-EC733A1016BE},{490F239C-8AF8-F111-A2D0-7CED8D4242E7}</ViewIds>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
               </sections>
             </column>
           </columns>
@@ -1980,50 +2012,6 @@
             </column>
           </columns>
         </tab>
-        <tab name="tab_17" id="537ff092-a999-457a-a6f1-901da2c17efe" IsUserDefined="0" locklevel="0" showlabel="true">
-          <labels>
-            <label description="Post Import Checks" languagecode="1033" />
-          </labels>
-          <columns>
-            <column width="100%">
-              <sections>
-                <section name="tab_17_section_1" id="8dc0ecd5-162b-4c5c-b174-801006f93821" IsUserDefined="0" locklevel="0" showlabel="false" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
-                  <labels>
-                    <label description="Related Post Import Checks" languagecode="1033" />
-                  </labels>
-                  <rows>
-                    <row />
-                    <row>
-                      <cell locklevel="0" id="{04076327-a0fd-4330-a924-7a6b6b1d354e}" rowspan="4" colspan="1" auto="false">
-                        <labels>
-                          <label description="Post Import Checks for This Importer Notification" languagecode="1033" />
-                        </labels>
-                        <control indicationOfSubgrid="true" id="RelatedNotification" classid="{E7A81278-8635-4D9E-8D4D-59480B391C5B}">
-                          <parameters>
-                            <RecordsPerPage>4</RecordsPerPage>
-                            <AutoExpand>Fixed</AutoExpand>
-                            <EnableQuickFind>false</EnableQuickFind>
-                            <EnableViewPicker>false</EnableViewPicker>
-                            <EnableChartPicker>true</EnableChartPicker>
-                            <ChartGridMode>All</ChartGridMode>
-                            <RelationshipName>defraimp_importinspection_RelatedImporterNotification_defraimp_importernotification</RelationshipName>
-                            <TargetEntityType>defraimp_importinspection</TargetEntityType>
-                            <ViewId>{78BB5E9F-A5F1-E911-A812-000D3AB5D511}</ViewId>
-                            <ViewIds>{68FA7E47-59DD-F111-84E8-0022489F1501},{78BB5E9F-A5F1-E911-A812-000D3AB5D511}</ViewIds>
-                            <VisualizationId>{D26A167F-6310-EA11-A811-000D3AB55801}</VisualizationId>
-                          </parameters>
-                        </control>
-                      </cell>
-                    </row>
-                    <row />
-                    <row />
-                    <row />
-                  </rows>
-                </section>
-              </sections>
-            </column>
-          </columns>
-        </tab>
         <tab name="meansoftransport_tab" id="4c335509-24c5-4716-a52d-40e19e419942" IsUserDefined="0" locklevel="0" showlabel="true" visible="false" expanded="false">
           <labels>
             <label description="Means of Transport" languagecode="1033" />
@@ -2460,6 +2448,7 @@
             <Handler functionName="DefraImports.ImporterNotification.showHideCharity" libraryName="defraimp_/js/importernotification.form.js" handlerUniqueId="{ceb5e324-b0b7-0853-6b93-606168a75126}" enabled="true" parameters="" passExecutionContext="true" />
             <Handler functionName="DefraImports.ImporterNotification.checkForMultipleCommodities" libraryName="defraimp_/js/importernotification.form.js" handlerUniqueId="{34bbe893-3980-b5dd-eea6-61267c282ce8}" enabled="true" parameters="" passExecutionContext="true" />
             <Handler functionName="DefraImports.ImporterNotification.showHidePlaceOfOrigin" libraryName="defraimp_/js/importernotification.form.js" handlerUniqueId="{99b16593-a223-44f7-8d60-62090f62ba25}" enabled="true" parameters="" passExecutionContext="true" />
+            <Handler functionName="DefraImports.ImporterNotification.showHideCommoditySections" libraryName="defraimp_/js/importernotification.form.js" handlerUniqueId="{8bf3ec1f-3423-4a8b-95f8-a2f0324723a2}" enabled="true" parameters="" passExecutionContext="true" />
           </Handlers>
         </event>
         <event name="onchange" application="false" active="false" attribute="defraimp_importingfromcharity">
@@ -2480,6 +2469,7 @@
         <event name="onchange" application="false" active="false" attribute="defraimp_type">
           <Handlers>
             <Handler functionName="DefraImports.ImporterNotification.showHidePlaceOfOrigin" libraryName="defraimp_/js/importernotification.form.js" handlerUniqueId="{d4905d74-a5ca-48aa-9206-19372dcb3d8f}" enabled="true" parameters="" passExecutionContext="true" />
+            <Handler functionName="DefraImports.ImporterNotification.showHideCommoditySections" libraryName="defraimp_/js/importernotification.form.js" handlerUniqueId="{5f473efa-2332-480f-bce6-f595c5306ffe}" enabled="true" parameters="" passExecutionContext="true" />
           </Handlers>
         </event>
       </events>

@@ -6,6 +6,7 @@
     <RolePrivilege name="prvActivateSynchronousWorkflow" level="Basic" />
     <RolePrivilege name="prvAppendActivity" level="Global" />
     <RolePrivilege name="prvAppenddefra_country" level="Global" />
+    <RolePrivilege name="prvAppenddefraimp_animal" level="Global" />
     <RolePrivilege name="prvAppenddefraimp_autonumber" level="Global" />
     <RolePrivilege name="prvAppenddefraimp_commoditycomplement" level="Global" />
     <RolePrivilege name="prvAppenddefraimp_commoditycomplementparameterset" level="Global" />
@@ -13,6 +14,7 @@
     <RolePrivilege name="prvAppenddefraimp_counterhistory" level="Global" />
     <RolePrivilege name="prvAppenddefraimp_cved" level="Global" />
     <RolePrivilege name="prvAppenddefraimp_docom" level="Global" />
+    <RolePrivilege name="prvAppenddefraimp_identifier" level="Global" />
     <RolePrivilege name="prvAppenddefraimp_importapplication" level="Global" />
     <RolePrivilege name="prvAppenddefraimp_importapplicationbusinessprocessflow" level="Global" />
     <RolePrivilege name="prvAppenddefraimp_ImporterNotification" level="Global" />
@@ -47,6 +49,7 @@
     <RolePrivilege name="prvAppendTodefraexp_commoditygroup" level="Global" />
     <RolePrivilege name="prvAppendTodefraexp_commodityname" level="Global" />
     <RolePrivilege name="prvAppendTodefraexp_commoditytype" level="Global" />
+    <RolePrivilege name="prvAppendTodefraimp_animal" level="Global" />
     <RolePrivilege name="prvAppendTodefraimp_apharegion" level="Global" />
     <RolePrivilege name="prvAppendTodefraimp_autonumber" level="Global" />
     <RolePrivilege name="prvAppendTodefraimp_commoditycomplement" level="Global" />
@@ -57,6 +60,7 @@
     <RolePrivilege name="prvAppendTodefraimp_cved" level="Global" />
     <RolePrivilege name="prvAppendTodefraimp_docom" level="Global" />
     <RolePrivilege name="prvAppendTodefraimp_goldbronzecommodity" level="Global" />
+    <RolePrivilege name="prvAppendTodefraimp_identifier" level="Global" />
     <RolePrivilege name="prvAppendTodefraimp_importapplication" level="Global" />
     <RolePrivilege name="prvAppendTodefraimp_importapplicationbusinessprocessflow" level="Global" />
     <RolePrivilege name="prvAppendTodefraimp_ImporterNotification" level="Global" />
@@ -97,11 +101,13 @@
     <RolePrivilege name="prvAppendWorkflow" level="Local" />
     <RolePrivilege name="prvAppendWorkflowSession" level="Basic" />
     <RolePrivilege name="prvAssignActivity" level="Global" />
+    <RolePrivilege name="prvAssigndefraimp_animal" level="Global" />
     <RolePrivilege name="prvAssigndefraimp_commoditycomplement" level="Global" />
     <RolePrivilege name="prvAssigndefraimp_commoditycomplementparameterset" level="Global" />
     <RolePrivilege name="prvAssigndefraimp_Consignee" level="Global" />
     <RolePrivilege name="prvAssigndefraimp_cved" level="Global" />
     <RolePrivilege name="prvAssigndefraimp_docom" level="Global" />
+    <RolePrivilege name="prvAssigndefraimp_identifier" level="Global" />
     <RolePrivilege name="prvAssigndefraimp_importapplication" level="Global" />
     <RolePrivilege name="prvAssigndefraimp_ImporterNotification" level="Global" />
     <RolePrivilege name="prvAssigndefraimp_importinspection" level="Global" />
@@ -194,6 +200,7 @@
     <RolePrivilege name="prvReaddefraexp_commodityname" level="Global" />
     <RolePrivilege name="prvReaddefraexp_commoditytype" level="Global" />
     <RolePrivilege name="prvReaddefraexp_configurationparameter" level="Global" />
+    <RolePrivilege name="prvReaddefraimp_animal" level="Global" />
     <RolePrivilege name="prvReaddefraimp_apharegion" level="Global" />
     <RolePrivilege name="prvReaddefraimp_autonumber" level="Global" />
     <RolePrivilege name="prvReaddefraimp_commoditycomplement" level="Global" />
@@ -204,6 +211,7 @@
     <RolePrivilege name="prvReaddefraimp_cved" level="Global" />
     <RolePrivilege name="prvReaddefraimp_docom" level="Global" />
     <RolePrivilege name="prvReaddefraimp_goldbronzecommodity" level="Global" />
+    <RolePrivilege name="prvReaddefraimp_identifier" level="Global" />
     <RolePrivilege name="prvReaddefraimp_importapplication" level="Global" />
     <RolePrivilege name="prvReaddefraimp_importapplicationbusinessprocessflow" level="Global" />
     <RolePrivilege name="prvReaddefraimp_importcountrycommodityrisklevel" level="Global" />
@@ -273,11 +281,13 @@
     <RolePrivilege name="prvReadWorkflow" level="Local" />
     <RolePrivilege name="prvReadWorkflowSession" level="Global" />
     <RolePrivilege name="prvShareActivity" level="Global" />
+    <RolePrivilege name="prvSharedefraimp_animal" level="Global" />
     <RolePrivilege name="prvSharedefraimp_commoditycomplement" level="Global" />
     <RolePrivilege name="prvSharedefraimp_commoditycomplementparameterset" level="Global" />
     <RolePrivilege name="prvSharedefraimp_Consignee" level="Global" />
     <RolePrivilege name="prvSharedefraimp_cved" level="Global" />
     <RolePrivilege name="prvSharedefraimp_docom" level="Global" />
+    <RolePrivilege name="prvSharedefraimp_identifier" level="Global" />
     <RolePrivilege name="prvSharedefraimp_importapplication" level="Global" />
     <RolePrivilege name="prvSharedefraimp_ImporterNotification" level="Global" />
     <RolePrivilege name="prvSharedefraimp_itahc" level="Global" />
