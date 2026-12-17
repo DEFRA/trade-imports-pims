@@ -78,6 +78,31 @@ namespace Defra.Imports.Specs.StepDefinitions
                 .SubmittedByLogicApp()
                 .BuildAsync();
 
+            this.ctx.Set(scenario);
+
+            var importerNotificationId = scenario.LogicAppSubmitsImporterNotificationEvent.ImporterNotificationId;
+
+            this.powerPlaywrightCtx.ActivePage = await this.recordNavigator.NavigateToRecordAsync(
+                new EntityReference(defraimp_ImporterNotification.EntityLogicalName, importerNotificationId));
+        }
+
+        /// <summary>
+        /// Submits an Importer Notification with a Watch Flag and Countries of Transit, and navigates to it.
+        /// </summary>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+        [Given("I have opened an Importer Notification with a Watch Flag and Countries of Transit")]
+        public async Task GivenIHaveOpenedAnImporterNotificationWithAWatchFlagAndCountriesOfTransit()
+        {
+            this.powerPlaywrightCtx.Validate();
+
+            var scenario = await new ImporterNotificationScenario.Builder(this.clientFactory, this.loggerProvider)
+                .SubmittedByLogicApp(a => a
+                    .WithWatchFlag()
+                    .WithCountriesOfTransit())
+                .BuildAsync();
+
+            this.ctx.Set(scenario);
+
             var importerNotificationId = scenario.LogicAppSubmitsImporterNotificationEvent.ImporterNotificationId;
 
             this.powerPlaywrightCtx.ActivePage = await this.recordNavigator.NavigateToRecordAsync(

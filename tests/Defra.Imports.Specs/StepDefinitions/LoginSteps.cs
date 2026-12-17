@@ -23,6 +23,7 @@
     public class LoginSteps
     {
         private const string AppLogicalName = "defraimp_EUImportsApp";
+        private static readonly TimeSpan MaxStorageStateAge = TimeSpan.FromHours(20);
 
         private readonly IPowerPlaywright powerPlaywright;
         private readonly IPlaywright playwright;
@@ -73,9 +74,10 @@
         [Given(@"I am logged in to the 'EU Imports' app as {string}")]
         public async Task GivenIAmLoggedInToTheEuImportsAppAs(string userAlias)
         {
-            var credentials = await this.userPool.GetAsync(this.ResolvePersonas(userAlias).ToArray());
+            var personas = this.ResolvePersonas(userAlias).ToArray();
+            var credentials = await this.userPool.GetAsync(personas);
 
-            await this.LoginAndSetContextAsync(credentials.Username, credentials.Password);
+            await this.LoginAndSetContextAsync(credentials.Username, credentials.Password, personas);
         }
 
         /// <summary>
@@ -89,7 +91,7 @@
             var persona = this.ResolveSinglePersona(userAlias);
             var credentials = await this.userPool.GetAsync(persona);
 
-            await this.LoginAndSetContextAsync(credentials.Username, credentials.Password);
+            await this.LoginAndSetContextAsync(credentials.Username, credentials.Password, new[] { persona });
         }
 
         /// <summary>
@@ -124,7 +126,7 @@
             return personas.Single();
         }
 
-        private async Task LoginAndSetContextAsync(string username, string password)
+        private async Task LoginAndSetContextAsync(string username, string password, Persona[] personas)
         {
             var (browserContext, isReused) = await this.GetBrowserContextAsync(username);
             IModelDrivenAppPage homePage;
@@ -153,6 +155,7 @@
             // TODO: Add OnPageChange event to PowerPlaywright and register an event listener to update context object
             this.powerPlaywrightCtx.ActivePage = homePage;
             this.powerPlaywrightCtx.ActiveUserId = await homePage.GetActiveUserIdAsync();
+            this.powerPlaywrightCtx.UserContext.Personas = personas;
 
             if (!isReused)
             {
@@ -172,6 +175,7 @@
                 if (!string.IsNullOrEmpty(username))
                 {
                     var storagePath = this.GetStoragePathForUser(username);
+                    this.DeleteStorageStateIfStale(storagePath, username);
                     if (File.Exists(storagePath))
                     {
                         context = await browser.NewContextAsync(new BrowserNewContextOptions { StorageStatePath = storagePath });
@@ -239,6 +243,28 @@
             catch (Exception ex)
             {
                 this.outputHelper.WriteLine($"Failed to save browser storage state for user {username}: {ex.Message}");
+            }
+        }
+
+        private void DeleteStorageStateIfStale(string storagePath, string username)
+        {
+            try
+            {
+                if (!File.Exists(storagePath))
+                {
+                    return;
+                }
+
+                var age = DateTime.UtcNow - File.GetLastWriteTimeUtc(storagePath);
+                if (age >= MaxStorageStateAge)
+                {
+                    this.outputHelper.WriteLine($"Stored browser state for user {username} is {age.TotalHours:F1}h old (limit {MaxStorageStateAge.TotalHours:F0}h); discarding and logging in afresh.");
+                    File.Delete(storagePath);
+                }
+            }
+            catch (Exception ex)
+            {
+                this.outputHelper.WriteLine($"Failed to check browser storage state age for user {username}: {ex.Message}");
             }
         }
     }
