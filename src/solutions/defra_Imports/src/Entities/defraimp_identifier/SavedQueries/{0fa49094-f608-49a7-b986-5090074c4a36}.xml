@@ -11,7 +11,7 @@
       <grid name="resultset" jump="defraimp_name" select="1" icon="1" preview="1">
         <row name="result" id="defraimp_identifierid">
           <cell name="defraimp_name" width="300" />
-          <cell name="createdon" width="125" />
+          <cell name="defraimp_value" width="100" />
         </row>
       </grid>
     </layoutxml>
@@ -21,11 +21,11 @@
         <entity name="defraimp_identifier">
           <attribute name="defraimp_identifierid" />
           <attribute name="defraimp_name" />
-          <attribute name="createdon" />
           <order attribute="defraimp_name" descending="false" />
           <filter type="and">
             <condition attribute="statecode" operator="eq" value="0" />
           </filter>
+          <attribute name="defraimp_value" />
         </entity>
       </fetch>
     </fetchxml>

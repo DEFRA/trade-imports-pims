@@ -43,14 +43,6 @@
                         <control id="defraimp_animal" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="defraimp_animal" disabled="false" />
                       </cell>
                     </row>
-                    <row>
-                      <cell id="{12bf5f58-17be-42bc-b286-0fee4ec4c853}">
-                        <labels>
-                          <label description="Owner" languagecode="1033" />
-                        </labels>
-                        <control id="ownerid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ownerid" />
-                      </cell>
-                    </row>
                   </rows>
                 </section>
               </sections>
@@ -75,6 +67,12 @@
               <labels>
                 <label description="" languagecode="1033" />
               </labels>
+            </cell>
+            <cell id="{12bf5f58-17be-42bc-b286-0fee4ec4c853}" colspan="1" rowspan="1">
+              <labels>
+                <label description="Owner" languagecode="1033" />
+              </labels>
+              <control id="header_ownerid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ownerid" />
             </cell>
           </row>
         </rows>
