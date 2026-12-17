@@ -101,6 +101,13 @@ Scenario: A caseworker views an Importer Notification's commodity permanent addr
 	Then I see a 'Commodity Permanent Address information <Identifiers>' subgrid with the following columns
 		| Animal ID | Passport | Microchip | Tattoo | Address Type | Address Line1 | Address Line2 | Address Line3 | City | Post Code | Telephone | Email |
 
+@issue:60633 @acceptance-criteria:60633-4
+Scenario: A caseworker does not see the commodity permanent address subgrid for a GBN-AG Importer Notification
+	Given I am logged in to the 'EU Imports' app as 'a caseworker'
+	And I have opened an Importer Notification of type 'GBNAG'
+	When I select the 'Commodity' tab
+	Then I cannot see the 'Commodity Permanent Address information <Identifiers>' subgrid
+
 @acceptance-criteria:us-003-1
 Scenario: A caseworker views an Importer Notification's charity details
 	Given I am logged in to the 'EU Imports' app as 'a caseworker'

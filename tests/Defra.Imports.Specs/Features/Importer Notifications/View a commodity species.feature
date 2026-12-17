@@ -24,3 +24,11 @@ Scenario: A caseworker views a commodity species
 		| Species Family Name   |
 		| Species Family        |
 		| Species Common Name   |
+
+@issue:60633 @acceptance-criteria:60633-1 @acceptance-criteria:60633-3
+Scenario: A caseworker views the Animal Details subgrid on a commodity species of a GBN-AG Importer Notification
+	Given I am logged in to the 'EU Imports' app as 'a caseworker'
+	And I have opened a commodity species of an Importer Notification of type 'GBNAG'
+	When I select the 'Animal' tab
+	Then I see an 'Animal Details' subgrid with the following columns
+		| Name | Importer Notification | Address Line 1 | Address Line 2 | City | Post Code | Country | Telephone | Email |
