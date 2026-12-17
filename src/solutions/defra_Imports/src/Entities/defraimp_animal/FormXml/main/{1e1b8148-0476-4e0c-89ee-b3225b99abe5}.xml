@@ -21,7 +21,7 @@
                   <rows>
                     <row />
                     <row>
-                      <cell id="{2ba88a04-d4e4-4cbf-b460-f7a5720b3903}" colspan="1" rowspan="1">
+                      <cell id="{2ba88a04-d4e4-4cbf-b460-f7a5720b3903}" colspan="1" rowspan="1" visible="false">
                         <labels>
                           <label description="Name" languagecode="1033" />
                         </labels>
