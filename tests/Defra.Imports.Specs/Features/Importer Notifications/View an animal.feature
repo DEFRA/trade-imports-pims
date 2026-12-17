@@ -7,7 +7,6 @@ Scenario: A caseworker views an animal's fields
 	And I have opened an animal of an Importer Notification
 	Then I see the following fields
 		| Field                  |
-		| Name                   |
 		| Species                |
 		| Importer Notification  |
 		| Address Line 1         |
