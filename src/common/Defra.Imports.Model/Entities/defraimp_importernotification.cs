@@ -60,7 +60,7 @@ namespace Defra.Imports.Model
 	public partial class defraimp_ImporterNotification : Microsoft.Xrm.Sdk.Entity, System.ComponentModel.INotifyPropertyChanging, System.ComponentModel.INotifyPropertyChanged
 	{
 		
-				/// <summary>
+		/// <summary>
 		/// Available fields, a the time of codegen, for the defraimp_importernotification entity
 		/// </summary>
 		public partial class Fields

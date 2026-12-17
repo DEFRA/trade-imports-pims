@@ -405,7 +405,7 @@ namespace Defra.Imports.Model
 	public partial class SystemUser : Microsoft.Xrm.Sdk.Entity, System.ComponentModel.INotifyPropertyChanging, System.ComponentModel.INotifyPropertyChanged
 	{
 		
-				/// <summary>
+		/// <summary>
 		/// Available fields, a the time of codegen, for the systemuser entity
 		/// </summary>
 		public partial class Fields

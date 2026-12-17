@@ -60,7 +60,7 @@ namespace Defra.Imports.Model
 	public partial class defra_country : Microsoft.Xrm.Sdk.Entity, System.ComponentModel.INotifyPropertyChanging, System.ComponentModel.INotifyPropertyChanged
 	{
 		
-				/// <summary>
+		/// <summary>
 		/// Available fields, a the time of codegen, for the defra_country entity
 		/// </summary>
 		public partial class Fields

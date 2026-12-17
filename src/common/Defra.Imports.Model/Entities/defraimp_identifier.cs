@@ -48,7 +48,7 @@ namespace Defra.Imports.Model
 	public partial class defraimp_identifier : Microsoft.Xrm.Sdk.Entity, System.ComponentModel.INotifyPropertyChanging, System.ComponentModel.INotifyPropertyChanged
 	{
 		
-				/// <summary>
+		/// <summary>
 		/// Available fields, a the time of codegen, for the defraimp_identifier entity
 		/// </summary>
 		public partial class Fields
