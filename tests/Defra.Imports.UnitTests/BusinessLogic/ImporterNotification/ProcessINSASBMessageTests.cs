@@ -19,6 +19,14 @@
     /// </summary>
     public class ProcessINSASBMessageTests
     {
+        private const string FullInstanceJson = @"{
+            ""name"": ""Rex"",
+            ""identifier"": [ { ""typeCode"": ""microchip"", ""content"": ""123456"" }, null, { ""typeCode"": ""passport"", ""content"": ""P-9"" } ],
+            ""permanentLocation"": {
+              ""postalAddress"": { ""lineOne"": ""1 Road"", ""lineTwo"": ""Area"", ""cityName"": ""Paris"", ""countrySubDivisionName"": ""IDF"", ""postcodeCode"": ""75001"", ""countryId"": ""FR"" },
+              ""definedContact"": [ { ""emailURIUniversalCommunication"": ""a@b.com"", ""telephoneUniversalCommunication"": ""0123"" } ]
+            }
+          }";
         private readonly Mock<IOrganizationService> orgSvcMock;
         private readonly Mock<ILogWriter> loggerMock;
         private readonly ProcessINSASBMessage sut;
@@ -594,7 +602,7 @@
         }
 
         /// <summary>
-        /// Tests that UpsertImporterNotification updates an existing record when the incoming version is higher
+        /// Tests that UpsertImporterNotification updates an existing record when the incoming version is higher.
         /// </summary>
         [Fact]
         public void UpsertImporterNotification_WhenExistingRecordWithLowerVersion_UpdatesRecordAndReturnsTrueWithSuccessMessage()
@@ -823,7 +831,8 @@
         }
 
         /// <summary>
-        /// Tests that FormatAddress returns a single comma-delimited string when all parts are provided.        /// </summary>
+        /// Tests that FormatAddress returns a single comma-delimited string when all parts are provided.
+        /// </summary>
         [Fact]
         public void FormatAddress_WithAllParts_ReturnsSingleCommaDelimitedString()
         {
@@ -2997,7 +3006,7 @@
         [Fact]
         public void Create_WithoutInstances_AttachesNoAnimals()
         {
-            var message = BuildMessageWithIncludedTradeLineItems("INS-AN-003", 1, "SUBMITTED");
+            var message = this.BuildMessageWithIncludedTradeLineItems("INS-AN-003", 1, "SUBMITTED");
 
             this.CaptureCreate(message, out var created);
 
@@ -3065,7 +3074,169 @@
                 Times.Once);
         }
 
-        // ── Private helpers ───────────────────────────────────────────────────
+        /// <summary>
+        /// Tests that an update returns an error when deleting the existing commodity complements faults.
+        /// </summary>
+        [Fact]
+        public void Update_WhenDeleteOfExistingConsignmentItemsFaults_LogsErrorAndThrows()
+        {
+            this.SetupExistingNotificationForUpdate(Guid.NewGuid(), "INS-FLT-001");
+            this.orgSvcMock
+                .Setup(o => o.RetrieveMultiple(It.Is<QueryExpression>(qe => qe.EntityName == defraimp_commoditycomplement.EntityLogicalName)))
+                .Returns(new EntityCollection(new List<Entity> { new defraimp_commoditycomplement { Id = Guid.NewGuid() } }));
+            this.orgSvcMock
+                .Setup(o => o.Delete(It.IsAny<string>(), It.IsAny<Guid>()))
+                .Throws(new InvalidOperationException("Delete failed"));
+
+            var exception = Assert.Throws<InvalidPluginExecutionException>(() => this.sut.UpsertImporterNotification(BuildMessageWithAnimals("INS-FLT-001", 2, FullInstanceJson)));
+
+            Assert.Contains("Error deleting Commodity Complement", exception.Message);
+            Assert.Contains("Delete failed", exception.Message);
+        }
+
+        /// <summary>
+        /// Tests that an update returns an error when creating the new commodity complements faults.
+        /// </summary>
+        [Fact]
+        public void Update_WhenCreateOfConsignmentItemsFaults_LogsErrorAndThrows()
+        {
+            this.SetupExistingNotificationForUpdate(Guid.NewGuid(), "INS-FLT-002");
+            this.orgSvcMock
+                .Setup(o => o.Create(It.Is<Entity>(e => e.LogicalName == defraimp_commoditycomplement.EntityLogicalName)))
+                .Throws(new InvalidOperationException("Create failed"));
+
+            var exception = Assert.Throws<InvalidPluginExecutionException>(() => this.sut.UpsertImporterNotification(BuildMessageWithAnimals("INS-FLT-002", 2, FullInstanceJson)));
+
+            Assert.Contains("Error creating Commodity Complement", exception.Message);
+            Assert.Contains("Create failed", exception.Message);
+        }
+
+        /// <summary>
+        /// Tests that the last-updated-date update path throws when deleting existing complements faults.
+        /// </summary>
+        [Fact]
+        public void UpdateByLastUpdatedDate_WhenDeleteFaults_Throws()
+        {
+            var existingId = Guid.NewGuid();
+            var existingRecord = new defraimp_ImporterNotification
+            {
+                Id = existingId,
+                defraimp_ImporterNotificationId = existingId,
+                defraimp_Name = "INS-FLT-003",
+                defraimp_lastupdated = new DateTime(2000, 1, 1),
+            };
+
+            this.orgSvcMock
+                .Setup(o => o.RetrieveMultiple(It.Is<QueryExpression>(qe => qe.EntityName == defraimp_ImporterNotification.EntityLogicalName)))
+                .Returns(new EntityCollection(new List<Entity> { existingRecord }));
+            this.orgSvcMock
+                .Setup(o => o.RetrieveMultiple(It.Is<QueryExpression>(qe => qe.EntityName == defraimp_commoditycomplement.EntityLogicalName)))
+                .Returns(new EntityCollection(new List<Entity> { new defraimp_commoditycomplement { Id = Guid.NewGuid() } }));
+            this.orgSvcMock
+                .Setup(o => o.Delete(It.IsAny<string>(), It.IsAny<Guid>()))
+                .Throws(new InvalidOperationException("Delete failed"));
+
+            var exception = Assert.Throws<InvalidPluginExecutionException>(() => this.sut.UpsertImporterNotification(BuildMessageWithStatusChanges("INS-FLT-003", 2, "SUBMITTED", "01/01/2025 10:00:00")));
+
+            Assert.Contains("Delete failed", exception.Message);
+        }
+
+        /// <summary>
+        /// Tests that creating a new importer notification logs an error and throws when the create faults.
+        /// </summary>
+        [Fact]
+        public void Create_WhenCreateOfImporterNotificationFaults_LogsErrorAndThrows()
+        {
+            this.orgSvcMock
+                .Setup(o => o.RetrieveMultiple(It.Is<QueryExpression>(qe => qe.EntityName == defraimp_ImporterNotification.EntityLogicalName)))
+                .Returns(new EntityCollection());
+            this.orgSvcMock
+                .Setup(o => o.Create(It.Is<Entity>(e => e.LogicalName == defraimp_ImporterNotification.EntityLogicalName)))
+                .Throws(new InvalidOperationException("Create failed"));
+
+            var exception = Assert.Throws<InvalidPluginExecutionException>(() => this.sut.UpsertImporterNotification(BuildMessage("INS-FLT-004", 1, "SUBMITTED")));
+
+            Assert.Contains("Error creating Importer Notification with Name: INS-FLT-004", exception.Message);
+            Assert.Contains("Create failed", exception.Message);
+            this.loggerMock.Verify(
+                l => l.Log(
+                    Severity.Error,
+                    nameof(ProcessINSASBMessage),
+                    It.Is<string>(m => m.Contains("Error creating Importer Notification with Name: INS-FLT-004"))),
+                Times.AtLeastOnce);
+        }
+
+        /// <summary>
+        /// Tests that updating an existing importer notification logs an error and throws when the update faults.
+        /// </summary>
+        [Fact]
+        public void Update_WhenUpdateOfImporterNotificationFaults_LogsErrorAndThrows()
+        {
+            this.SetupExistingNotificationForUpdate(Guid.NewGuid(), "INS-FLT-005");
+            this.orgSvcMock
+                .Setup(o => o.Update(It.Is<Entity>(e => e.LogicalName == defraimp_ImporterNotification.EntityLogicalName)))
+                .Throws(new InvalidOperationException("Update failed"));
+
+            var exception = Assert.Throws<InvalidPluginExecutionException>(() => this.sut.UpsertImporterNotification(BuildMessageWithAnimals("INS-FLT-005", 2, FullInstanceJson)));
+
+            Assert.Contains("Error updating Importer Notification with Name: INS-FLT-005", exception.Message);
+            Assert.Contains("Update failed", exception.Message);
+            this.loggerMock.Verify(
+                l => l.Log(
+                    Severity.Error,
+                    nameof(ProcessINSASBMessage),
+                    It.Is<string>(m => m.Contains("Error updating Importer Notification with Name: INS-FLT-005"))),
+                Times.AtLeastOnce);
+        }
+
+        /// <summary>
+        /// Tests that the last-updated-date update path throws when updating the importer notification faults.
+        /// </summary>
+        [Fact]
+        public void UpdateByLastUpdatedDate_WhenUpdateFaults_LogsErrorAndThrows()
+        {
+            var existingId = Guid.NewGuid();
+            var existingRecord = new defraimp_ImporterNotification
+            {
+                Id = existingId,
+                defraimp_ImporterNotificationId = existingId,
+                defraimp_Name = "INS-FLT-006",
+                defraimp_lastupdated = new DateTime(2000, 1, 1),
+            };
+
+            this.orgSvcMock
+                .Setup(o => o.RetrieveMultiple(It.Is<QueryExpression>(qe => qe.EntityName == defraimp_ImporterNotification.EntityLogicalName)))
+                .Returns(new EntityCollection(new List<Entity> { existingRecord }));
+            this.orgSvcMock
+                .Setup(o => o.Update(It.Is<Entity>(e => e.LogicalName == defraimp_ImporterNotification.EntityLogicalName)))
+                .Throws(new InvalidOperationException("Update failed"));
+
+            var exception = Assert.Throws<InvalidPluginExecutionException>(() => this.sut.UpsertImporterNotification(BuildMessageWithStatusChanges("INS-FLT-006", 2, "SUBMITTED", "01/01/2025 10:00:00")));
+
+            Assert.Contains("Error updating Importer Notification with Name: INS-FLT-006", exception.Message);
+            Assert.Contains("Update failed", exception.Message);
+        }
+
+        // ── Private helpers
+        private static string BuildMessageWithAnimals(string identifier, int version, string instancesJson)
+        {
+            return $@"{{
+              ""aggregateVersion"": {version},
+              ""metadata"": {{ ""schemaVersion"": ""1.0"" }},
+              ""data"": {{
+                ""exchangedDocument"": {{ ""identifier"": ""{identifier}"", ""notificationStatusCode"": ""SUBMITTED"", ""versionId"": 1 }},
+                ""specifiedConsignment"": {{
+                  ""includedConsignmentItem"": [ null, {{
+                    ""includedTradeLineItem"": [ null, {{
+                      ""scientificName"": ""Canis lupus"",
+                      ""individualTradeProductInstance"": [ {instancesJson} ]
+                    }} ]
+                  }} ]
+                }}
+              }}
+            }}";
+        }
+
         private static bool IsEnvironmentVariableQuery(QueryExpression query, string schemaName)
         {
             return query.EntityName == EnvironmentVariableDefinition.EntityLogicalName
@@ -3443,6 +3614,28 @@
             }}";
         }
 
+        private static List<defraimp_animal> GetAnimals(Entity complement)
+        {
+            var relationship = new Relationship(defraimp_animal.Fields.defraimp_animal_species_defraimp_commoditycomplement);
+            if (!complement.RelatedEntities.TryGetValue(relationship, out var collection))
+            {
+                return new List<defraimp_animal>();
+            }
+
+            return collection.Entities.Select(e => e.ToEntity<defraimp_animal>()).ToList();
+        }
+
+        private static List<defraimp_identifier> GetIdentifiers(Entity animal)
+        {
+            var relationship = new Relationship(defraimp_animal.Fields.defraimp_identifier_animal_defraimp_animal);
+            if (!animal.RelatedEntities.TryGetValue(relationship, out var collection))
+            {
+                return new List<defraimp_identifier>();
+            }
+
+            return collection.Entities.Select(e => e.ToEntity<defraimp_identifier>()).ToList();
+        }
+
         private List<defraimp_commoditycomplement> SetupExistingNotificationForUpdate(Guid existingId, string identifier)
         {
             var existingRecord = new defraimp_ImporterNotification
@@ -3591,101 +3784,6 @@
                 .Returns(Guid.NewGuid());
         }
 
-        /// <summary>
-        /// Tests that an update returns an error when deleting the existing commodity complements faults.
-        /// </summary>
-        [Fact]
-        public void Update_WhenDeleteOfExistingConsignmentItemsFaults_LogsErrorAndThrows()
-        {
-            this.SetupExistingNotificationForUpdate(Guid.NewGuid(), "INS-FLT-001");
-            this.orgSvcMock
-                .Setup(o => o.RetrieveMultiple(It.Is<QueryExpression>(qe => qe.EntityName == defraimp_commoditycomplement.EntityLogicalName)))
-                .Returns(new EntityCollection(new List<Entity> { new defraimp_commoditycomplement { Id = Guid.NewGuid() } }));
-            this.orgSvcMock
-                .Setup(o => o.Delete(It.IsAny<string>(), It.IsAny<Guid>()))
-                .Throws(new InvalidOperationException("Delete failed"));
-
-            var exception = Assert.Throws<InvalidPluginExecutionException>(() => this.sut.UpsertImporterNotification(BuildMessageWithAnimals("INS-FLT-001", 2, FullInstanceJson)));
-
-            Assert.Contains("Error deleting Commodity Complement", exception.Message);
-            Assert.Contains("Delete failed", exception.Message);
-        }
-
-        /// <summary>
-        /// Tests that an update returns an error when creating the new commodity complements faults.
-        /// </summary>
-        [Fact]
-        public void Update_WhenCreateOfConsignmentItemsFaults_LogsErrorAndThrows()
-        {
-            this.SetupExistingNotificationForUpdate(Guid.NewGuid(), "INS-FLT-002");
-            this.orgSvcMock
-                .Setup(o => o.Create(It.Is<Entity>(e => e.LogicalName == defraimp_commoditycomplement.EntityLogicalName)))
-                .Throws(new InvalidOperationException("Create failed"));
-
-            var exception = Assert.Throws<InvalidPluginExecutionException>(() => this.sut.UpsertImporterNotification(BuildMessageWithAnimals("INS-FLT-002", 2, FullInstanceJson)));
-
-            Assert.Contains("Error creating Commodity Complement", exception.Message);
-            Assert.Contains("Create failed", exception.Message);
-        }
-
-        /// <summary>
-        /// Tests that the last-updated-date update path throws when deleting existing complements faults.
-        /// </summary>
-        [Fact]
-        public void UpdateByLastUpdatedDate_WhenDeleteFaults_Throws()
-        {
-            var existingId = Guid.NewGuid();
-            var existingRecord = new defraimp_ImporterNotification
-            {
-                Id = existingId,
-                defraimp_ImporterNotificationId = existingId,
-                defraimp_Name = "INS-FLT-003",
-                defraimp_lastupdated = new DateTime(2000, 1, 1),
-            };
-
-            this.orgSvcMock
-                .Setup(o => o.RetrieveMultiple(It.Is<QueryExpression>(qe => qe.EntityName == defraimp_ImporterNotification.EntityLogicalName)))
-                .Returns(new EntityCollection(new List<Entity> { existingRecord }));
-            this.orgSvcMock
-                .Setup(o => o.RetrieveMultiple(It.Is<QueryExpression>(qe => qe.EntityName == defraimp_commoditycomplement.EntityLogicalName)))
-                .Returns(new EntityCollection(new List<Entity> { new defraimp_commoditycomplement { Id = Guid.NewGuid() } }));
-            this.orgSvcMock
-                .Setup(o => o.Delete(It.IsAny<string>(), It.IsAny<Guid>()))
-                .Throws(new InvalidOperationException("Delete failed"));
-
-            var exception = Assert.Throws<InvalidPluginExecutionException>(() => this.sut.UpsertImporterNotification(BuildMessageWithStatusChanges("INS-FLT-003", 2, "SUBMITTED", "01/01/2025 10:00:00")));
-
-            Assert.Contains("Delete failed", exception.Message);
-        }
-
-        private const string FullInstanceJson = @"{
-            ""name"": ""Rex"",
-            ""identifier"": [ { ""typeCode"": ""microchip"", ""content"": ""123456"" }, null, { ""typeCode"": ""passport"", ""content"": ""P-9"" } ],
-            ""permanentLocation"": {
-              ""postalAddress"": { ""lineOne"": ""1 Road"", ""lineTwo"": ""Area"", ""cityName"": ""Paris"", ""countrySubDivisionName"": ""IDF"", ""postcodeCode"": ""75001"", ""countryId"": ""FR"" },
-              ""definedContact"": [ { ""emailURIUniversalCommunication"": ""a@b.com"", ""telephoneUniversalCommunication"": ""0123"" } ]
-            }
-          }";
-
-        private static string BuildMessageWithAnimals(string identifier, int version, string instancesJson)
-        {
-            return $@"{{
-              ""aggregateVersion"": {version},
-              ""metadata"": {{ ""schemaVersion"": ""1.0"" }},
-              ""data"": {{
-                ""exchangedDocument"": {{ ""identifier"": ""{identifier}"", ""notificationStatusCode"": ""SUBMITTED"", ""versionId"": 1 }},
-                ""specifiedConsignment"": {{
-                  ""includedConsignmentItem"": [ null, {{
-                    ""includedTradeLineItem"": [ null, {{
-                      ""scientificName"": ""Canis lupus"",
-                      ""individualTradeProductInstance"": [ {instancesJson} ]
-                    }} ]
-                  }} ]
-                }}
-              }}
-            }}";
-        }
-
         private Entity CaptureCreate(string message, out Entity created)
         {
             this.orgSvcMock
@@ -3702,28 +3800,6 @@
             Assert.True(result.Item1);
             created = captured;
             return captured;
-        }
-
-        private static List<defraimp_animal> GetAnimals(Entity complement)
-        {
-            var relationship = new Relationship(defraimp_animal.Fields.defraimp_animal_species_defraimp_commoditycomplement);
-            if (!complement.RelatedEntities.TryGetValue(relationship, out var collection))
-            {
-                return new List<defraimp_animal>();
-            }
-
-            return collection.Entities.Select(e => e.ToEntity<defraimp_animal>()).ToList();
-        }
-
-        private static List<defraimp_identifier> GetIdentifiers(Entity animal)
-        {
-            var relationship = new Relationship(defraimp_animal.Fields.defraimp_identifier_animal_defraimp_animal);
-            if (!animal.RelatedEntities.TryGetValue(relationship, out var collection))
-            {
-                return new List<defraimp_identifier>();
-            }
-
-            return collection.Entities.Select(e => e.ToEntity<defraimp_identifier>()).ToList();
         }
 
         private void SetupEnvironmentVariable(string schemaName, string defaultValue, string overrideValue)

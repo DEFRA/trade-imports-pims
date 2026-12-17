@@ -92,6 +92,7 @@
         /// <param name="importerNotification">Importer notification to populate.</param>
         /// <param name="insObject">Data object to populate from.</param>
         /// <param name="isUpdate">Indicates whether the operation is an update.</param>
+        /// <param name="countries">Dictionary of country codes to defra_country entities.</param>
         /// <returns>The populated importer notification entity.</returns>
         public defraimp_ImporterNotification PopulateImporterNotificationFields(defraimp_ImporterNotification importerNotification, INSObject insObject, bool isUpdate, Dictionary<string, defra_country> countries)
         {
@@ -420,7 +421,7 @@
                             continue;
                         }
 
-                        relatedIdentifiers.Entities.Add(this.BuildIdentifier(animal, productIdentifier));
+                        relatedIdentifiers.Entities.Add(this.BuildIdentifier(productIdentifier));
                     }
 
                     if (relatedIdentifiers.Entities.Count > 0)
@@ -440,7 +441,7 @@
             }
         }
 
-        private defraimp_identifier BuildIdentifier(defraimp_animal animal, ProductIdentifier productIdentifier)
+        private defraimp_identifier BuildIdentifier(ProductIdentifier productIdentifier)
         {
             try
             {
@@ -995,68 +996,29 @@
                 return;
             }
 
-            foreach (var consignmentItem in includedConsignmentItem)
+            var lineItems = includedConsignmentItem
+                .Where(c => c?.IncludedTradeLineItem != null)
+                .SelectMany(c => c.IncludedTradeLineItem)
+                .Where(l => l != null);
+
+            foreach (var lineItem in lineItems)
             {
-                if (consignmentItem == null)
-                {
-                    continue;
-                }
+                this.CreateCommodityComplement(importerNotification, lineItem, countries);
+            }
+        }
 
-                var includedTradeLineItems = consignmentItem.IncludedTradeLineItem;
-
-                if (includedTradeLineItems == null || includedTradeLineItems.Length == 0)
-                {
-                    continue;
-                }
-
-                var createRequests = new OrganizationRequestCollection();
-
-                //var animalCreateRequests = new OrganizationRequestCollection();
-
-                foreach (var lineItem in includedTradeLineItems)
-                {
-                    if (lineItem == null)
-                    {
-                        continue;
-                    }
-
-                    var commodityComplement = this.BuildCommodityComplement(importerNotification, lineItem, true, countries);
-                    try
-                    {
-                        this.orgSvc.Create(commodityComplement);
-                    }
-                    catch (Exception ex)
-                    {
-                        var errorMessage = $"Error creating Commodity Complement for Importer Notification with ID: {importerNotification.Id}. Exception: {ex.Message}";
-                        this.logger.Log(Severity.Error, nameof(ProcessINSASBMessage), errorMessage);
-                        throw new InvalidPluginExecutionException(errorMessage, ex);
-                    }
-                    //createRequests.Add(new CreateRequest { Target = commodityComplement });
-
-                    //if (lineItem.IndividualTradeProductInstance != null)
-                    //{
-                    //    foreach (var instance in lineItem.IndividualTradeProductInstance)
-                    //    {
-                    //        if (instance == null || (instance.PermanentLocation == null && (instance.Identifier == null || instance.Identifier.Length == 0)))
-                    //        {
-                    //            continue;
-                    //        }
-
-                    //        var animal = this.BuildAnimal(instance, lineItem.ScientificName, importerNotification, countries);
-                    //        animalCreateRequests.Add(new CreateRequest { Target = animal });
-                    //    }
-                    //}
-                }
-
-                //if (createRequests.Count > 0)
-                //{
-                //    this.ExecuteMultiple(createRequests);
-                //}
-
-                //if (animalCreateRequests.Count > 0)
-                //{
-                //    this.ExecuteMultiple(animalCreateRequests);
-                //}
+        private void CreateCommodityComplement(EntityReference importerNotification, IncludedTradeLineItem lineItem, Dictionary<string, defra_country> countries)
+        {
+            var commodityComplement = this.BuildCommodityComplement(importerNotification, lineItem, true, countries);
+            try
+            {
+                this.orgSvc.Create(commodityComplement);
+            }
+            catch (Exception ex)
+            {
+                var errorMessage = $"Error creating Commodity Complement for Importer Notification with ID: {importerNotification.Id}. Exception: {ex.Message}";
+                this.logger.Log(Severity.Error, nameof(ProcessINSASBMessage), errorMessage);
+                throw new InvalidPluginExecutionException(errorMessage, ex);
             }
         }
 
@@ -1117,7 +1079,6 @@
                 try
                 {
                     this.orgSvc.Delete(defraimp_commoditycomplement.EntityLogicalName, commodity.Id);
-
                 }
                 catch (Exception ex)
                 {
