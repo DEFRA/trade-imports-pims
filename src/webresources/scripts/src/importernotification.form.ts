@@ -37,6 +37,19 @@ export function showHidePlaceOfOrigin(executionContext: Xrm.Events.EventContext)
   formContext.ui.tabs.get('placeoforigin_tab')!.setVisible(type === TYPE_GBN_AG);
 }
 
+export function showHideCommoditySections(executionContext: Xrm.Events.EventContext): void {
+  const formContext = executionContext.getFormContext();
+
+  const type = formContext
+    .getAttribute<Xrm.Attributes.OptionSetAttribute>('defraimp_type')
+    ?.getValue();
+  const isGbnAg = type === TYPE_GBN_AG;
+
+  const sections = formContext.ui.tabs.get('commoditycomplements_tab')?.sections;
+  sections?.get('commoditycomplements_tab_section_2')?.setVisible(!isGbnAg);
+  sections?.get('animal_details_commodity_tab_section')?.setVisible(isGbnAg);
+}
+
 export function checkForMultipleCommodities(executionContext: Xrm.Events.EventContext): void {
   const formContext = executionContext.getFormContext();
   const hasMultipleCommodities = formContext
