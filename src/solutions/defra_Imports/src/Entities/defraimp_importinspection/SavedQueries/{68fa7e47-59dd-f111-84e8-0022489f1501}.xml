@@ -10,12 +10,13 @@
     <layoutxml>
       <grid name="resultset" jump="defraimp_name" select="1" icon="1" preview="1">
         <row name="result" id="defraimp_importinspectionid">
-          <cell name="defraimp_relatedimportapplication" width="169" />
-          <cell name="defraimp_relateditahc" width="128" />
-          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_importrisklevelid" width="284" />
-          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_countryoforiginid" width="283" />
-          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_placeoforigincountryid" width="325" />
-          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_commoditycode" width="282" />
+          <cell name="defraimp_relatedimportapplication" width="269" />
+          <cell name="defraimp_relatedimporternotification" width="297" />
+          <cell name="defraimp_relateditahc" width="183" />
+          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_importrisklevelid" width="266" />
+          <cell name="a_f4a9e0650cd141249f1c54d8246602ee.defraimp_countryoforiginid" width="321" />
+          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_placeoforigincountryid" width="300" />
+          <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_commoditycode" width="268" />
           <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_commoditytypeid" width="280" />
           <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_quantity" width="231" />
           <cell name="a_b7cf0d739ae84ad48f727ecc128cb882.defraimp_devolvedofficeid" width="275" />
@@ -60,7 +61,6 @@
           <attribute name="defraimp_relateditahc" />
           <link-entity alias="a_b7cf0d739ae84ad48f727ecc128cb882" name="defraimp_importapplication" to="defraimp_relatedimportapplication" from="defraimp_importapplicationid" link-type="outer" visible="false">
             <attribute name="defraimp_importrisklevelid" />
-            <attribute name="defraimp_countryoforiginid" />
             <attribute name="defraimp_placeoforigincountryid" />
             <attribute name="defraimp_commoditycode" />
             <attribute name="defraimp_commoditytypeid" />
@@ -97,6 +97,12 @@
           <order attribute="createdon" descending="true" />
           <attribute name="defraimp_regionareaallocatedtoid" />
           <attribute name="createdonbehalfby" />
+          <attribute name="defraimp_relatedimporternotification" />
+          <link-entity alias="a_f4a9e0650cd141249f1c54d8246602ee" name="defraimp_importernotification" to="defraimp_relatedimporternotification" from="defraimp_importernotificationid" link-type="outer" visible="false">
+            <attribute name="defraimp_arrivaldate" />
+            <attribute name="defraimp_healthcertificateattached" />
+            <attribute name="defraimp_countryoforiginid" />
+          </link-entity>
         </entity>
       </fetch>
     </fetchxml>

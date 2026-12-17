@@ -99,7 +99,76 @@ describe('onLoad', () => {
 });
 
 // ---------------------------------------------------------------------------
-// onLoadQuickCreateForm
+// Related Import Record lookup filter (registered by both load handlers)
+// ---------------------------------------------------------------------------
+
+describe('Related Import Record filter', () => {
+  const loaders: Array<[string, (ctx: Xrm.Events.EventContext) => void]> = [
+    ['onLoad', (ctx) => subject.onLoad(ctx)],
+    ['onLoadQuickCreateForm', (ctx) => subject.onLoadQuickCreateForm(ctx)],
+  ];
+
+  function buildFilterCtx(notification: unknown) {
+    const importRecordControl = makeControl();
+    const attrs = {
+      defraimp_samplingrequired: makeAttr(false),
+      defraimp_relatedimporternotification: makeAttr(notification),
+      defraimp_relatedimportapplication: makeAttr(null),
+    };
+    const fc = makeFormContext(
+      attrs,
+      {
+        SamplesTestsRequired: makeControl(),
+        defraimp_relatedimportapplication: importRecordControl,
+      },
+      {},
+      { formType: 1 }
+    );
+    return { fc, importRecordControl };
+  }
+
+  test.each(loaders)(
+    'registers a pre-search handler on the Related Import Record lookup (%s)',
+    (_name, load) => {
+      const { fc, importRecordControl } = buildFilterCtx(null);
+
+      load(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext);
+
+      expect(importRecordControl.addPreSearch).toHaveBeenCalledWith(expect.any(Function));
+    }
+  );
+
+  test.each(loaders)(
+    'filters Import Records by the selected Related Importer Notification (%s)',
+    (_name, load) => {
+      const notificationId = 'notification-456';
+      const { fc, importRecordControl } = buildFilterCtx([
+        { id: notificationId, name: 'Notification', entityType: 'defraimp_importernotification' },
+      ]);
+
+      load(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext);
+      const preSearchHandler = importRecordControl.addPreSearch.mock.calls[0][0];
+      preSearchHandler();
+
+      expect(importRecordControl.addCustomFilter).toHaveBeenCalledWith(
+        `<filter type="and"><condition attribute="defraimp_primaryimporternotificationid" operator="eq" value="${notificationId}" /></filter>`
+      );
+    }
+  );
+
+  test.each(loaders)(
+    'does not filter when no Related Importer Notification is selected (%s)',
+    (_name, load) => {
+      const { fc, importRecordControl } = buildFilterCtx(null);
+
+      load(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext);
+      const preSearchHandler = importRecordControl.addPreSearch.mock.calls[0][0];
+      preSearchHandler();
+
+      expect(importRecordControl.addCustomFilter).not.toHaveBeenCalled();
+    }
+  );
+});
 // ---------------------------------------------------------------------------
 
 describe('onLoadQuickCreateForm', () => {
