@@ -1660,7 +1660,7 @@
               "x-ms-odata-metadata-full": false,
               "item/defraimp_errordetails": "@coalesce(outputs('Upsert_the_Importer_Notification')?['body']?['error']?['message'], actions('Upsert_the_Importer_Notification')?['error']?['message'], 'Importer notification upsert failed or timed out.')",
               "item/defraimp_errortype": 714100000,
-              "item/defraimp_fullmessagepayload": "@json(decodeBase64(triggerOutputs()?['body/ContentData']))",
+              "item/defraimp_fullmessagepayload": "@decodeBase64(triggerOutputs()?['body/ContentData'])",
               "item/defraimp_messagesentdate": "@triggerOutputs()?['body']?['Properties']?['EnqueuedTimeUtc']",
               "item/defraimp_name": "@triggerOutputs()?['body/SessionId']",
               "item/defraimp_notificationreference": "@triggerOutputs()?['body/SessionId']"
