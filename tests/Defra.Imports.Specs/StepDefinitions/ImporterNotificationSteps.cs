@@ -234,6 +234,47 @@ namespace Defra.Imports.Specs.StepDefinitions
         }
 
         /// <summary>
+        /// Submits an Importer Notification of the given type and navigates directly to its commodity species (commodity complement) record.
+        /// </summary>
+        /// <param name="type">The type of Importer Notification.</param>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+        [Given("^I have opened a commodity species of an Importer Notification of type '(CHEDA|CVEDA|CVEDP|GBNAG|IMP)'$")]
+        public async Task GivenIHaveOpenedACommoditySpeciesOfAnImporterNotificationOfType(defraimp_importernotificationtype type)
+        {
+            await this.NavigateToChildRecordAsync(
+                a => a.WithType(type),
+                n => new EntityReference(defraimp_commoditycomplement.EntityLogicalName, n.defraimp_importernotification_defraimp_commoditycomplement_ImporterNotification.First().Id));
+        }
+
+        /// <summary>
+        /// Submits an Importer Notification and navigates directly to one of its animal records.
+        /// </summary>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+        [Given("I have opened an animal of an Importer Notification")]
+        public async Task GivenIHaveOpenedAnAnimalOfAnImporterNotification()
+        {
+            await this.NavigateToChildRecordAsync(
+                a => a.WithType(defraimp_importernotificationtype.GBNAG).WithAnimal(),
+                n => new EntityReference(
+                    defraimp_animal.EntityLogicalName,
+                    n.defraimp_importernotification_defraimp_commoditycomplement_ImporterNotification.First().defraimp_animal_species_defraimp_commoditycomplement.First().Id));
+        }
+
+        /// <summary>
+        /// Submits an Importer Notification and navigates directly to one of its animal's identifier records.
+        /// </summary>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+        [Given("I have opened an identifier of an Animal")]
+        public async Task GivenIHaveOpenedAnIdentifierOfAnAnimal()
+        {
+            await this.NavigateToChildRecordAsync(
+                a => a.WithType(defraimp_importernotificationtype.GBNAG).WithAnimal(),
+                n => new EntityReference(
+                    defraimp_identifier.EntityLogicalName,
+                    n.defraimp_importernotification_defraimp_commoditycomplement_ImporterNotification.First().defraimp_animal_species_defraimp_commoditycomplement.First().defraimp_identifier_animal_defraimp_animal.First().Id));
+        }
+
+        /// <summary>
         /// Submits an Importer Notification and navigates directly to one of its parameter set identifier records.
         /// </summary>
         /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>

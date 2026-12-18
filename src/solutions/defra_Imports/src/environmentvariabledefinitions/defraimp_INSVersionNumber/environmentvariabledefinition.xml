@@ -1,5 +1,5 @@
 <environmentvariabledefinition schemaname="defraimp_INSVersionNumber">
-  <defaultvalue>0.2.0</defaultvalue>
+  <defaultvalue>0.3.0</defaultvalue>
   <description default="The current version number that PIMS should ingest">
     <label description="The current version number that PIMS should ingest" languagecode="1033" />
   </description>

@@ -49,6 +49,7 @@
   <EntityRelationship Name="bulkoperation_defraimp_importqueries" />
   <EntityRelationship Name="BulkOperation_SyncErrors" />
   <EntityRelationship Name="bulkoperationlog_SyncErrors" />
+  <EntityRelationship Name="business_unit_defraimp_animal" />
   <EntityRelationship Name="business_unit_defraimp_apharegion" />
   <EntityRelationship Name="business_unit_defraimp_commoditycomplement" />
   <EntityRelationship Name="business_unit_defraimp_commoditycomplementparameterset" />
@@ -57,6 +58,7 @@
   <EntityRelationship Name="business_unit_defraimp_cved" />
   <EntityRelationship Name="business_unit_defraimp_docom" />
   <EntityRelationship Name="business_unit_defraimp_goldbronzecommodity" />
+  <EntityRelationship Name="business_unit_defraimp_identifier" />
   <EntityRelationship Name="business_unit_defraimp_importapplication" />
   <EntityRelationship Name="business_unit_defraimp_importernotification" />
   <EntityRelationship Name="business_unit_defraimp_importinspection" />
@@ -147,6 +149,9 @@
   <EntityRelationship Name="defraexp_commoditytype_ProcessSession" />
   <EntityRelationship Name="defraexp_configurationparameter_ProcessSession" />
   <EntityRelationship Name="defraimp_account_defraimp_importapplication" />
+  <EntityRelationship Name="defraimp_animal_country_defra_country" />
+  <EntityRelationship Name="defraimp_animal_importernotification_defraimp_importernotification" />
+  <EntityRelationship Name="defraimp_animal_species_defraimp_commoditycomplement" />
   <EntityRelationship Name="defraimp_apharegion_ProcessSession" />
   <EntityRelationship Name="defraimp_autonumber_ProcessSession" />
   <EntityRelationship Name="defraimp_commoditycomplement_ProcessSession" />
@@ -250,6 +255,7 @@
   <EntityRelationship Name="defraimp_docom_ProcessSession" />
   <EntityRelationship Name="defraimp_goldbronzecommodity_ProcessSession" />
   <EntityRelationship Name="defraimp_goldbronzecountriesnn" />
+  <EntityRelationship Name="defraimp_identifier_animal_defraimp_animal" />
   <EntityRelationship Name="defraimp_importapplication_defraimp_importqueries" />
   <EntityRelationship Name="defraimp_importapplication_ProcessSession" />
   <EntityRelationship Name="defraimp_importapplicationbusinessprocessflow_ProcessSession" />
@@ -393,6 +399,8 @@
   <EntityRelationship Name="List_ProcessSessions" unmodified="1" />
   <EntityRelationship Name="List_SyncErrors" />
   <EntityRelationship Name="listoperation_ProcessSession" />
+  <EntityRelationship Name="lk_defraimp_animal_createdby" />
+  <EntityRelationship Name="lk_defraimp_animal_modifiedby" />
   <EntityRelationship Name="lk_defraimp_apharegion_createdby" />
   <EntityRelationship Name="lk_defraimp_apharegion_modifiedby" />
   <EntityRelationship Name="lk_defraimp_autonumber_createdby" />
@@ -413,6 +421,8 @@
   <EntityRelationship Name="lk_defraimp_docom_modifiedby" />
   <EntityRelationship Name="lk_defraimp_goldbronzecommodity_createdby" />
   <EntityRelationship Name="lk_defraimp_goldbronzecommodity_modifiedby" />
+  <EntityRelationship Name="lk_defraimp_identifier_createdby" />
+  <EntityRelationship Name="lk_defraimp_identifier_modifiedby" />
   <EntityRelationship Name="lk_defraimp_importapplication_createdby" />
   <EntityRelationship Name="lk_defraimp_importapplication_modifiedby" />
   <EntityRelationship Name="lk_defraimp_importapplicationbusinessprocessflow_activestageid" />
@@ -712,6 +722,7 @@
   <EntityRelationship Name="organizationdatasyncsubscription_ProcessSession" />
   <EntityRelationship Name="organizationdatasyncsubscriptionentity_ProcessSession" />
   <EntityRelationship Name="organizationsetting_ProcessSession" />
+  <EntityRelationship Name="owner_defraimp_animal" />
   <EntityRelationship Name="owner_defraimp_apharegion" />
   <EntityRelationship Name="owner_defraimp_commoditycomplement" />
   <EntityRelationship Name="owner_defraimp_commoditycomplementparameterset" />
@@ -720,6 +731,7 @@
   <EntityRelationship Name="owner_defraimp_cved" />
   <EntityRelationship Name="owner_defraimp_docom" />
   <EntityRelationship Name="owner_defraimp_goldbronzecommodity" />
+  <EntityRelationship Name="owner_defraimp_identifier" />
   <EntityRelationship Name="owner_defraimp_importapplication" />
   <EntityRelationship Name="owner_defraimp_importernotification" />
   <EntityRelationship Name="owner_defraimp_importinspection" />
@@ -849,6 +861,7 @@
   <EntityRelationship Name="systemuserauthorizationchangetracker_SyncErrors" />
   <EntityRelationship Name="Task_ProcessSessions" unmodified="1" />
   <EntityRelationship Name="Task_SyncErrors" />
+  <EntityRelationship Name="team_defraimp_animal" />
   <EntityRelationship Name="team_defraimp_apharegion" />
   <EntityRelationship Name="team_defraimp_commoditycomplement" />
   <EntityRelationship Name="team_defraimp_commoditycomplementparameterset" />
@@ -857,6 +870,7 @@
   <EntityRelationship Name="team_defraimp_cved" />
   <EntityRelationship Name="team_defraimp_docom" />
   <EntityRelationship Name="team_defraimp_goldbronzecommodity" />
+  <EntityRelationship Name="team_defraimp_identifier" />
   <EntityRelationship Name="team_defraimp_importapplication" />
   <EntityRelationship Name="team_defraimp_importernotification" />
   <EntityRelationship Name="team_defraimp_importinspection" />
@@ -898,6 +912,7 @@
   <EntityRelationship Name="TranslationProcess_SyncErrors" />
   <EntityRelationship Name="UoM_SyncErrors" />
   <EntityRelationship Name="UoMSchedule_SyncErrors" />
+  <EntityRelationship Name="user_defraimp_animal" />
   <EntityRelationship Name="user_defraimp_apharegion" />
   <EntityRelationship Name="user_defraimp_commoditycomplement" />
   <EntityRelationship Name="user_defraimp_commoditycomplementparameterset" />
@@ -906,6 +921,7 @@
   <EntityRelationship Name="user_defraimp_cved" />
   <EntityRelationship Name="user_defraimp_docom" />
   <EntityRelationship Name="user_defraimp_goldbronzecommodity" />
+  <EntityRelationship Name="user_defraimp_identifier" />
   <EntityRelationship Name="user_defraimp_importapplication" />
   <EntityRelationship Name="user_defraimp_importernotification" />
   <EntityRelationship Name="user_defraimp_importinspection" />

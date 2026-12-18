@@ -214,6 +214,22 @@ namespace Defra.Imports.Scenarios.Events
 
                 return this;
             }
+
+            /// <summary>
+            /// Configures the Importer Notification's commodity species to have one animal record.
+            /// </summary>
+            /// <returns>The builder.</returns>
+            public Builder WithAnimal()
+            {
+                this.importerNotificationFaker ??= new ImporterNotificationFaker();
+                this.importerNotificationFaker.RuleFor(
+                    n => n.defraimp_importernotification_defraimp_commoditycomplement_ImporterNotification,
+                    f => new CommodityComplementFaker()
+                        .RuleFor(c => c.defraimp_animal_species_defraimp_commoditycomplement, g => new AnimalFaker().Generate(1))
+                        .Generate(1));
+
+                return this;
+            }
         }
     }
 }

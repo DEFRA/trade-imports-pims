@@ -128,6 +128,7 @@
     <RootComponents>
       <RootComponent type="1" schemaName="defra_country" behavior="2" />
       <RootComponent type="1" schemaName="defraexp_commoditytype" behavior="2" />
+      <RootComponent type="1" schemaName="defraimp_animal" behavior="0" />
       <RootComponent type="1" schemaName="defraimp_apharegion" behavior="0" />
       <RootComponent type="1" schemaName="defraimp_autonumber" behavior="0" />
       <RootComponent type="1" schemaName="defraimp_commoditycomplement" behavior="0" />
@@ -138,6 +139,7 @@
       <RootComponent type="1" schemaName="defraimp_cved" behavior="0" />
       <RootComponent type="1" schemaName="defraimp_docom" behavior="0" />
       <RootComponent type="1" schemaName="defraimp_goldbronzecommodity" behavior="0" />
+      <RootComponent type="1" schemaName="defraimp_identifier" behavior="0" />
       <RootComponent type="1" schemaName="defraimp_importapplication" behavior="0" />
       <RootComponent type="1" schemaName="defraimp_importapplicationbusinessprocessflow" behavior="0" />
       <RootComponent type="1" schemaName="defraimp_importcountrycommodityrisklevel" behavior="0" />

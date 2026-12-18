@@ -1606,6 +1606,65 @@
               "actionName": "defraimp_UpsertImporterNotification",
               "item/ASBMessage": "@json(decodeBase64(triggerOutputs()?['body/ContentData']))"
             },
+            "authentication": "@parameters('$authentication')",
+            "retryPolicy": {
+              "type": "none"
+            }
+          }
+        },
+        "Dead-letter_the_message_in_a_queue_-_failed_upsert": {
+          "runAfter": {
+            "Upsert_the_Importer_Notification": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "00ec2c9f-d48f-455c-ae69-463ef1dd900c"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_servicebus",
+              "operationId": "DeadLetterMessageInQueue",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_servicebus"
+            },
+            "parameters": {
+              "queueName": "defra.trade.imp.notification.upsert",
+              "lockToken": "@triggerOutputs()?['body/LockToken']",
+              "deadLetterReason": "Failed to upsert importer notification",
+              "deadLetterErrorDescription": "@coalesce(outputs('Upsert_the_Importer_Notification')?['body']?['error']?['message'], actions('Upsert_the_Importer_Notification')?['error']?['message'], 'Importer Notification upsert failed or timed out')",
+              "sessionId": "@triggerOutputs()?['body/SessionId']"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Add_a_new_row_-_Error_Notification_-_failed_upsert": {
+          "runAfter": {
+            "Dead-letter_the_message_in_a_queue_-_failed_upsert": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "43364f1b-a656-4137-8f79-a4a4bdde5910"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "CreateRecord",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "defraimp_importnotificationerrors",
+              "x-ms-odata-metadata-full": false,
+              "item/defraimp_errordetails": "@coalesce(outputs('Upsert_the_Importer_Notification')?['body']?['error']?['message'], actions('Upsert_the_Importer_Notification')?['error']?['message'], 'Importer notification upsert failed or timed out.')",
+              "item/defraimp_errortype": 714100000,
+              "item/defraimp_fullmessagepayload": "@decodeBase64(triggerOutputs()?['body/ContentData'])",
+              "item/defraimp_messagesentdate": "@triggerOutputs()?['body']?['Properties']?['EnqueuedTimeUtc']",
+              "item/defraimp_name": "@triggerOutputs()?['body/SessionId']",
+              "item/defraimp_notificationreference": "@triggerOutputs()?['body/SessionId']"
+            },
             "authentication": "@parameters('$authentication')"
           }
         }

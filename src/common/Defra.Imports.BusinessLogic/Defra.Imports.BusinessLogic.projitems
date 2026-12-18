@@ -57,7 +57,6 @@
     <Compile Include="$(MSBuildThisFileDirectory)ImporterNotification\JsonFormatterClassObjects\IdentificationOfAnimalsObjects\KeyDataPair.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ImporterNotification\JsonFormatterClassObjects\INSObject\Actor.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ImporterNotification\JsonFormatterClassObjects\INSObject\ApplicableClassification.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)ImporterNotification\JsonFormatterClassObjects\INSObject\AttachmentBinaryObject.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ImporterNotification\JsonFormatterClassObjects\INSObject\Carrier.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ImporterNotification\JsonFormatterClassObjects\INSObject\ClassCode.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ImporterNotification\JsonFormatterClassObjects\INSObject\Data.cs" />
@@ -71,7 +70,6 @@
     <Compile Include="$(MSBuildThisFileDirectory)ImporterNotification\JsonFormatterClassObjects\INSObject\IncludedTradeLineItem.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ImporterNotification\JsonFormatterClassObjects\INSObject\IndividualTradeProductInstance.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ImporterNotification\JsonFormatterClassObjects\INSObject\INSObject.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)ImporterNotification\JsonFormatterClassObjects\INSObject\Issuer.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ImporterNotification\JsonFormatterClassObjects\INSObject\LogisticsLocation.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ImporterNotification\JsonFormatterClassObjects\INSObject\MainCarriageLogisticsTransportMovement.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ImporterNotification\JsonFormatterClassObjects\INSObject\Metadata.cs" />

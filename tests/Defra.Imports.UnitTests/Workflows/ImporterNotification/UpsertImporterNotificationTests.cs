@@ -106,21 +106,19 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         /// <summary>
-        /// Tests that invoking with invalid JSON sets Response to false and includes a deserialization error message.
+        /// Tests that invoking with invalid JSON throws an InvalidPluginExecutionException with a deserialization error message.
         /// </summary>
         [Fact]
-        public void Execute_WithInvalidJson_SetsResponseFalseWithDeserializationError()
+        public void Execute_WithInvalidJson_ThrowsWithDeserializationError()
         {
             // Arrange
             var inputs = BuildInputs("not valid json {{{");
 
             // Act
-            var outputs = this.WorkflowInvoker.Invoke(inputs);
+            var exception = Assert.Throws<InvalidPluginExecutionException>(() => this.WorkflowInvoker.Invoke(inputs));
 
             // Assert
-            Assert.False((bool)outputs["Response"]);
-            Assert.Equal("error", (string)outputs["Category"]);
-            Assert.Contains("Error deserializing message", (string)outputs["Message"]);
+            Assert.Contains("Error deserializing message", exception.Message);
         }
 
         /// <summary>
@@ -206,10 +204,10 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
         }
 
         /// <summary>
-        /// Tests that invoking when the org service throws sets Response to false and includes an error message.
+        /// Tests that invoking when the org service throws results in an InvalidPluginExecutionException being thrown.
         /// </summary>
         [Fact]
-        public void Execute_WhenOrgServiceThrows_SetsResponseFalseWithErrorMessage()
+        public void Execute_WhenOrgServiceThrows_ThrowsInvalidPluginExecutionException()
         {
             // Arrange
             this.OrgSvcMock
@@ -219,12 +217,11 @@ namespace Defra.Imports.UnitTests.Workflows.ImporterNotification
             var inputs = BuildInputs(BuildMessage("INS-099", 1, "SUBMITTED"));
 
             // Act
-            var outputs = this.WorkflowInvoker.Invoke(inputs);
+            var exception = Assert.Throws<InvalidPluginExecutionException>(() => this.WorkflowInvoker.Invoke(inputs));
 
             // Assert
-            Assert.False((bool)outputs["Response"]);
-            Assert.Equal("error", (string)outputs["Category"]);
-            Assert.Contains("Error processing", (string)outputs["Message"]);
+            Assert.Contains("Error processing ASB message", exception.Message);
+            Assert.Contains("CRM unavailable", exception.Message);
         }
 
         private static Dictionary<string, object> BuildInputs(string asbMessage)

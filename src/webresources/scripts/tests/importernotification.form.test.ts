@@ -9,6 +9,7 @@ import {
 import {
   showHideCharity,
   showHidePlaceOfOrigin,
+  showHideCommoditySections,
   checkForMultipleCommodities,
 } from '../src/importernotification.form';
 
@@ -106,6 +107,48 @@ describe('showHidePlaceOfOrigin', () => {
     const { placeOfOriginTab, fc } = buildCtx(null);
     showHidePlaceOfOrigin(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext);
     expect(placeOfOriginTab.setVisible).toHaveBeenCalledWith(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// showHideCommoditySections
+// ---------------------------------------------------------------------------
+
+describe('showHideCommoditySections', () => {
+  function buildCtx(type: number | null) {
+    const addressSection = makeSection();
+    const animalSection = makeSection();
+    const tab = makeTab({
+      commoditycomplements_tab_section_2: addressSection,
+      animal_details_commodity_tab_section: animalSection,
+    });
+    const fc = makeFormContext(
+      { defraimp_type: makeAttr(type) },
+      {},
+      { commoditycomplements_tab: tab }
+    );
+    return { addressSection, animalSection, fc };
+  }
+
+  test('hides address section and shows animal section for GBN-AG', () => {
+    const { addressSection, animalSection, fc } = buildCtx(714100005);
+    showHideCommoditySections(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext);
+    expect(addressSection.setVisible).toHaveBeenCalledWith(false);
+    expect(animalSection.setVisible).toHaveBeenCalledWith(true);
+  });
+
+  test('shows address section and hides animal section for another type', () => {
+    const { addressSection, animalSection, fc } = buildCtx(714100000);
+    showHideCommoditySections(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext);
+    expect(addressSection.setVisible).toHaveBeenCalledWith(true);
+    expect(animalSection.setVisible).toHaveBeenCalledWith(false);
+  });
+
+  test('treats an empty type as not GBN-AG', () => {
+    const { addressSection, animalSection, fc } = buildCtx(null);
+    showHideCommoditySections(makeExecutionContext(fc) as unknown as Xrm.Events.EventContext);
+    expect(addressSection.setVisible).toHaveBeenCalledWith(true);
+    expect(animalSection.setVisible).toHaveBeenCalledWith(false);
   });
 });
 

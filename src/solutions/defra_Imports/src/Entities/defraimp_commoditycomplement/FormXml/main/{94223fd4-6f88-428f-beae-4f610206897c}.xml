@@ -172,6 +172,49 @@
             </column>
           </columns>
         </tab>
+        <tab name="Animal_tab" id="0c802984-c9cc-451d-b8cd-7f487042aa84" IsUserDefined="0" locklevel="0" showlabel="true">
+          <labels>
+            <label description="Animal" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section name="Animal_details_section" id="c71ab346-ff9c-426c-a19c-e95ff57f2201" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
+                  <labels>
+                    <label description="Animal Details" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row />
+                    <row>
+                      <cell locklevel="0" id="{851cd3a3-c3dd-4b1c-9be1-d4aefa07832b}" rowspan="4" colspan="1" auto="false" showlabel="false">
+                        <labels>
+                          <label description="Animal Details" languagecode="1033" />
+                        </labels>
+                        <control indicationOfSubgrid="true" id="Animal_details_subgrid" classid="{E7A81278-8635-4D9E-8D4D-59480B391C5B}">
+                          <parameters>
+                            <RecordsPerPage>4</RecordsPerPage>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableChartPicker>true</EnableChartPicker>
+                            <ChartGridMode>All</ChartGridMode>
+                            <RelationshipName>defraimp_animal_species_defraimp_commoditycomplement</RelationshipName>
+                            <TargetEntityType>defraimp_animal</TargetEntityType>
+                            <ViewId>{490F239C-8AF8-F111-A2D0-7CED8D4242E7}</ViewId>
+                            <ViewIds>{F81207E1-C91E-46C9-86F8-EC733A1016BE},{490F239C-8AF8-F111-A2D0-7CED8D4242E7}</ViewIds>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
       </tabs>
       <header id="{5b1f2dd8-2fa7-4b5c-9db4-e6f587797ed7}" columns="111">
         <rows>

@@ -27,9 +27,9 @@ namespace Defra.Imports.BusinessLogic.ImporterNotification.JsonFormatterClassObj
         public string IssueDateTime { get; internal set; }
 
         /// <summary>
-        /// Gets attachment binary objects.
+        /// Gets the Url.
         /// </summary>
-        [DataMember(Name = "attachmentBinaryObject")]
-        public AttachmentBinaryObject[] AttachmentBinaryObject { get; internal set; }
+        [DataMember(Name = "urlId")]
+        public string UrlId { get; internal set; }
     }
 }
