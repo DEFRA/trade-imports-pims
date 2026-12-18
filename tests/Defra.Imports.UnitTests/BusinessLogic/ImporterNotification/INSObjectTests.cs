@@ -395,7 +395,7 @@ namespace Defra.Imports.UnitTests.BusinessLogic.ImporterNotification
         public void ExchangedDocument_WithIssuer_DeserializesIssuerAsParty()
         {
             // Arrange
-            var json = @"{
+            const string json = @"{
                 ""identifier"": ""INS-1"",
                 ""issuer"": {
                     ""name"": ""Issuer Ltd"",

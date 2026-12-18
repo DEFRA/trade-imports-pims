@@ -27,6 +27,7 @@
               ""definedContact"": [ { ""emailURIUniversalCommunication"": ""a@b.com"", ""telephoneUniversalCommunication"": ""0123"" } ]
             }
           }";
+
         private readonly Mock<IOrganizationService> orgSvcMock;
         private readonly Mock<ILogWriter> loggerMock;
         private readonly ProcessINSASBMessage sut;
@@ -2984,7 +2985,7 @@
         [Fact]
         public void Create_WithIdentifierOnlyAndEmptyInstances_HandlesEachCase()
         {
-            var instances = @"{ ""identifier"": [ { ""content"": ""ABC"" } ] }, { }, { ""identifier"": [] },
+            const string instances = @"{ ""identifier"": [ { ""content"": ""ABC"" } ] }, { }, { ""identifier"": [] },
                 { ""permanentLocation"": { ""postalAddress"": { ""countryId"": ""ZZ"" } } }";
             var message = BuildMessageWithAnimals("INS-AN-002", 1, instances);
 

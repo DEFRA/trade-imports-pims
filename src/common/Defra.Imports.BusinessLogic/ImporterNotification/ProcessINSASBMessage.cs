@@ -1072,8 +1072,6 @@
 
             var results = this.orgSvc.RetrieveMultiple(query);
 
-            var deleteRequests = new OrganizationRequestCollection();
-
             foreach (var commodity in results.Entities)
             {
                 try
