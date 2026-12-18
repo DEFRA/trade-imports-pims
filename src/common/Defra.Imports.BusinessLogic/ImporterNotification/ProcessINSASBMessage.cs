@@ -608,7 +608,7 @@
                 this.AddIfNotNull(codes, consignment.DeliveryParty?.PostalAddress?.CountryId);
                 this.AddIfNotNull(codes, consignment.Carrier?.PostalAddress?.CountryId);
 
-                var instances = (consignment.IncludedConsignmentItem ?? new IncludedConsignmentItem[0])
+                var instances = (consignment.IncludedConsignmentItem ?? Array.Empty<IncludedConsignmentItem>())
                     .Where(item => item?.IncludedTradeLineItem != null)
                     .SelectMany(item => item.IncludedTradeLineItem)
                     .Where(lineItem => lineItem?.IndividualTradeProductInstance != null)
