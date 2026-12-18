@@ -1633,7 +1633,7 @@
               "queueName": "defra.trade.imp.notification.upsert",
               "lockToken": "@triggerOutputs()?['body/LockToken']",
               "deadLetterReason": "Failed to upsert importer notification",
-              "deadLetterErrorDescription": "@outputs('Upsert_the_Importer_Notification')?['body/ResponseDetail']",
+              "deadLetterErrorDescription": "@coalesce(outputs('Upsert_the_Importer_Notification')?['body']?['error']?['message'], actions('Upsert_the_Importer_Notification')?['error']?['message'], 'Importer Notification upsert failed or timed out')",
               "sessionId": "@triggerOutputs()?['body/SessionId']"
             },
             "authentication": "@parameters('$authentication')"
