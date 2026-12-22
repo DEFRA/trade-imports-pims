@@ -36,6 +36,12 @@
   <this:XrmWorkflow978333a7fa094b8f86c9d559217d6d0d.CreatedEntities>
     <InArgument x:TypeArguments="scg:IDictionary(x:String, mxs:Entity)" />
   </this:XrmWorkflow978333a7fa094b8f86c9d559217d6d0d.CreatedEntities>
+  <this:XrmWorkflow978333a7fa094b8f86c9d559217d6d0d.importerNotification>
+    <InArgument x:TypeArguments="mxs:EntityReference" />
+  </this:XrmWorkflow978333a7fa094b8f86c9d559217d6d0d.importerNotification>
+  <this:XrmWorkflow978333a7fa094b8f86c9d559217d6d0d.importRecord>
+    <InArgument x:TypeArguments="mxs:EntityReference" />
+  </this:XrmWorkflow978333a7fa094b8f86c9d559217d6d0d.importRecord>
   <this:XrmWorkflow978333a7fa094b8f86c9d559217d6d0d.Target>
     <InArgument x:TypeArguments="mxs:EntityReference" />
   </this:XrmWorkflow978333a7fa094b8f86c9d559217d6d0d.Target>

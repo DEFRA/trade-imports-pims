@@ -1246,6 +1246,14 @@
                       </cell>
                     </row>
                     <row>
+                      <cell id="{f0d5cb17-9cac-4994-ab9b-d6ec1b53b2a2}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="County" languagecode="1033" />
+                        </labels>
+                        <control id="defraimp_importeraddresscounty" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="defraimp_importeraddresscounty" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
                       <cell id="{7ea3622d-226d-46f5-91ac-5da94e6db610}" showlabel="true" locklevel="0">
                         <labels>
                           <label description="Postcode" languagecode="1033" />
@@ -1371,6 +1379,14 @@
                       </cell>
                     </row>
                     <row>
+                      <cell id="{af63619e-c37a-4518-a40a-c83dde73eab4}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="County" languagecode="1033" />
+                        </labels>
+                        <control id="defraimp_consignoraddresscounty" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="defraimp_consignoraddresscounty" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
                       <cell id="{0f9bd9b1-b5a4-4bbd-8eb1-7e7e37692df1}" showlabel="true" locklevel="0">
                         <labels>
                           <label description="Postcode" languagecode="1033" />
@@ -1463,6 +1479,14 @@
                           <label description="City" languagecode="1033" />
                         </labels>
                         <control id="defraimp_placeoforigincity" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="defraimp_placeoforigincity" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{ad458a22-e4a9-487d-857a-da981e00523e}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="County" languagecode="1033" />
+                        </labels>
+                        <control id="defraimp_placeoforigincounty" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="defraimp_placeoforigincounty" disabled="false" />
                       </cell>
                     </row>
                     <row>
@@ -1588,6 +1612,14 @@
                           <label description="City" languagecode="1033" />
                         </labels>
                         <control id="defraimp_placeofdestinationaddresscity" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="defraimp_placeofdestinationaddresscity" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{00e577bb-80c6-4ded-9dfa-c08dc3e97f23}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="County" languagecode="1033" />
+                        </labels>
+                        <control id="defraimp_placeofdestinationcounty" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="defraimp_placeofdestinationcounty" disabled="false" />
                       </cell>
                     </row>
                     <row>
@@ -1884,6 +1916,14 @@
                           <label description="City" languagecode="1033" />
                         </labels>
                         <control id="defraimp_transporteraddresscity" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="defraimp_transporteraddresscity" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{b11f06bb-602f-403e-84cd-8f1bb9484b5a}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="County" languagecode="1033" />
+                        </labels>
+                        <control id="defraimp_transporteraddresscounty" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="defraimp_transporteraddresscounty" disabled="false" />
                       </cell>
                     </row>
                     <row>
