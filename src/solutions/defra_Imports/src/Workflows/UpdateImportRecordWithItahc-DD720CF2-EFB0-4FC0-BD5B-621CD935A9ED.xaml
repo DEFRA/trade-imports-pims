@@ -27,6 +27,9 @@
   <this:XrmWorkflowdd720cf2efb04fc0bd5b621cd935a9ed.CreatedEntities>
     <InArgument x:TypeArguments="scg:IDictionary(x:String, mxs:Entity)" />
   </this:XrmWorkflowdd720cf2efb04fc0bd5b621cd935a9ed.CreatedEntities>
+  <this:XrmWorkflowdd720cf2efb04fc0bd5b621cd935a9ed.overwriteExistingData>
+    <InArgument x:TypeArguments="x:Boolean" />
+  </this:XrmWorkflowdd720cf2efb04fc0bd5b621cd935a9ed.overwriteExistingData>
   <this:XrmWorkflowdd720cf2efb04fc0bd5b621cd935a9ed.Target>
     <InArgument x:TypeArguments="mxs:EntityReference" />
   </this:XrmWorkflowdd720cf2efb04fc0bd5b621cd935a9ed.Target>
