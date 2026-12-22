@@ -230,6 +230,7 @@
             return string.Equals(address1.LineOne, address2.LineOne, StringComparison.OrdinalIgnoreCase) &&
                    string.Equals(address1.LineTwo, address2.LineTwo, StringComparison.OrdinalIgnoreCase) &&
                    string.Equals(address1.CityName, address2.CityName, StringComparison.OrdinalIgnoreCase) &&
+                   string.Equals(address1.CountyName, address2.CountyName, StringComparison.OrdinalIgnoreCase) &&
                    string.Equals(address1.PostcodeCode, address2.PostcodeCode, StringComparison.OrdinalIgnoreCase) &&
                    string.Equals(address1.CountryId, address2.CountryId, StringComparison.OrdinalIgnoreCase);
         }
@@ -702,6 +703,7 @@
                 importerNotification.defraimp_consigneeaddressaddressline1 = address.LineOne;
                 importerNotification.defraimp_consigneeaddressaddressline2 = address.LineTwo;
                 importerNotification.defraimp_consigneeaddresscity = address.CityName;
+                importerNotification.defraimp_consigneeaddresscounty = address.CountyName;
                 importerNotification.defraimp_consigneeaddresspostalzipcode = address.PostcodeCode;
 
                 if (!string.IsNullOrWhiteSpace(address.CountryId) && countries.TryGetValue(address.CountryId, out var country))
@@ -733,6 +735,7 @@
                 importerNotification.defraimp_importeraddressaddressline1 = address.LineOne;
                 importerNotification.defraimp_importeraddressaddressline2 = address.LineTwo;
                 importerNotification.defraimp_importeraddresscity = address.CityName;
+                importerNotification.defraimp_importeraddresscounty = address.CountyName;
                 importerNotification.defraimp_importeraddresspostalzipcode = address.PostcodeCode;
 
                 if (!string.IsNullOrWhiteSpace(address.CountryId) && countries.TryGetValue(address.CountryId, out var country))
@@ -764,6 +767,7 @@
                 importerNotification.defraimp_consignoraddressaddressline1 = address.LineOne;
                 importerNotification.defraimp_consignoraddressaddressline2 = address.LineTwo;
                 importerNotification.defraimp_consignoraddresscity = address.CityName;
+                importerNotification.defraimp_consignoraddresscounty = address.CountyName;
                 importerNotification.defraimp_consignoraddresspostalzipcode = address.PostcodeCode;
 
                 if (!string.IsNullOrWhiteSpace(address.CountryId) && countries.TryGetValue(address.CountryId, out var country))
@@ -795,6 +799,7 @@
                 importerNotification.defraimp_PlaceofOriginAddressLine1 = address.LineOne;
                 importerNotification.defraimp_PlaceofOriginAddressLine2 = address.LineTwo;
                 importerNotification.defraimp_PlaceofOriginCity = address.CityName;
+                importerNotification.defraimp_placeoforigincounty = address.CountyName;
                 importerNotification.defraimp_PlaceofOriginPostcode = address.PostcodeCode;
 
                 if (!string.IsNullOrWhiteSpace(address.CountryId) && countries.TryGetValue(address.CountryId, out var country))
@@ -828,6 +833,7 @@
                 importerNotification.defraimp_placeofdestinationaddressaddressline1 = address.LineOne;
                 importerNotification.defraimp_placeofdestinationaddressaddressline2 = address.LineTwo;
                 importerNotification.defraimp_placeofdestinationaddresscity = address.CityName;
+                importerNotification.defraimp_placeofdestinationaddresscounty = address.CountyName;
                 importerNotification.defraimp_placeofdestinationaddresspostalzipcode = address.PostcodeCode;
 
                 if (!string.IsNullOrWhiteSpace(address.CountryId) && countries.TryGetValue(address.CountryId, out var country))
@@ -885,6 +891,7 @@
                 importerNotification.defraimp_transporteraddressaddressline1 = address.LineOne;
                 importerNotification.defraimp_transporteraddressaddressline2 = address.LineTwo;
                 importerNotification.defraimp_transporteraddresscity = address.CityName;
+                importerNotification.defraimp_transporteraddresscounty = address.CountyName;
                 importerNotification.defraimp_transporteraddresspostalzipcode = address.PostcodeCode;
 
                 if (!string.IsNullOrWhiteSpace(address.CountryId) && countries.TryGetValue(address.CountryId, out var country))

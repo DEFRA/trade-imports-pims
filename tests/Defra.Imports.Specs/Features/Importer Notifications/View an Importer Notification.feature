@@ -302,6 +302,38 @@ Scenario: A caseworker does not see the place of origin details for an Importer 
 	Then I do not see the following tabs
 		| Place of Origin |
 
+@issue:64139 @acceptance-criteria:64139-2
+Scenario: A caseworker views the County field on each address tab of a GBN-AG Importer Notification
+	Given I am logged in to the 'EU Imports' app as 'a caseworker'
+	And I have opened an Importer Notification of type 'GBNAG'
+	When I select the 'Importer' tab
+	Then I see the following fields
+		| Field  |
+		| County |
+	When I select the 'Consignor' tab
+	Then I see the following fields
+		| Field  |
+		| County |
+	When I select the 'Place of Origin' tab
+	Then I see the following fields
+		| Field  |
+		| County |
+	When I select the 'Place of Destination' tab
+	Then I see the following fields
+		| Field  |
+		| County |
+	When I select the 'Transporter' tab
+	Then I see the following fields
+		| Field  |
+		| County |
+
+@issue:64139 @acceptance-criteria:64139-3
+Scenario: A county is populated on an Importer Notification's Importer address from the submitted data
+	Given I am logged in to the 'EU Imports' app as 'a caseworker'
+	And I have opened an Importer Notification with county information for its Importer address
+	When I select the 'Importer' tab
+	Then the 'County' field is populated
+
 @issue:62439 @acceptance-criteria:62439-2 @acceptance-criteria:62439-3
 Scenario: A caseworker views an Importer Notification's Post Import Checks
 	Given I am logged in to the 'EU Imports' app as 'a caseworker'

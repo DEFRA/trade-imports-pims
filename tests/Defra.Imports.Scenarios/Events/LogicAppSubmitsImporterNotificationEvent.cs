@@ -216,6 +216,18 @@ namespace Defra.Imports.Scenarios.Events
             }
 
             /// <summary>
+            /// Configures the Importer Notification's Importer address to have a county.
+            /// </summary>
+            /// <returns>The builder.</returns>
+            public Builder WithImporterAddressCounty()
+            {
+                this.importerNotificationFaker ??= new ImporterNotificationFaker();
+                this.importerNotificationFaker.RuleFor(n => n.defraimp_importeraddresscounty, f => f.Address.County());
+
+                return this;
+            }
+
+            /// <summary>
             /// Configures the Importer Notification's commodity species to have one animal record.
             /// </summary>
             /// <returns>The builder.</returns>

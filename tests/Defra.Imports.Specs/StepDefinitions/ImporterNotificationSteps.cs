@@ -169,6 +169,18 @@ namespace Defra.Imports.Specs.StepDefinitions
         }
 
         /// <summary>
+        /// Submits an Importer Notification with a county on its Importer address, and navigates to it.
+        /// </summary>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+        [Given("I have opened an Importer Notification with county information for its Importer address")]
+        public async Task GivenIHaveOpenedAnImporterNotificationWithCountyInformationForItsImporterAddress()
+        {
+            await this.NavigateToChildRecordAsync(
+                a => a.WithType(defraimp_importernotificationtype.GBNAG).WithImporterAddressCounty(),
+                notification => notification.ToEntityReference());
+        }
+
+        /// <summary>
         /// Submits an Importer Notification with a given purpose of consignment and navigates to it.
         /// </summary>
         /// <param name="purposeOfConsignment">The purpose of consignment.</param>

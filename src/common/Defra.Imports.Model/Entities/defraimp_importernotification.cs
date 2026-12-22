@@ -225,6 +225,12 @@ namespace Defra.Imports.Model
 			public const string defraimp_personresponsiblecountry = "defraimp_personresponsiblecountry";
 			public const string defraimp_PersonResponsibleCountryId = "defraimp_personresponsiblecountryid";
 			public const string defraimp_personresponsiblecounty = "defraimp_personresponsiblecounty";
+			public const string defraimp_consigneeaddresscounty = "defraimp_consigneeaddresscounty";
+			public const string defraimp_importeraddresscounty = "defraimp_importeraddresscounty";
+			public const string defraimp_consignoraddresscounty = "defraimp_consignoraddresscounty";
+			public const string defraimp_placeoforigincounty = "defraimp_placeoforigincounty";
+			public const string defraimp_placeofdestinationaddresscounty = "defraimp_placeofdestinationaddresscounty";
+			public const string defraimp_transporteraddresscounty = "defraimp_transporteraddresscounty";
 			public const string defraimp_personresponsibleemail = "defraimp_personresponsibleemail";
 			public const string defraimp_personresponsiblefax = "defraimp_personresponsiblefax";
 			public const string defraimp_personresponsibleid = "defraimp_personresponsibleid";
@@ -3128,6 +3134,114 @@ namespace Defra.Imports.Model
 				this.OnPropertyChanging("defraimp_personresponsiblecounty");
 				this.SetAttributeValue("defraimp_personresponsiblecounty", value);
 				this.OnPropertyChanged("defraimp_personresponsiblecounty");
+			}
+		}
+
+		/// <summary>
+		/// County
+		/// </summary>
+		[Microsoft.Xrm.Sdk.AttributeLogicalNameAttribute("defraimp_consigneeaddresscounty")]
+		public string defraimp_consigneeaddresscounty
+		{
+			get
+			{
+				return this.GetAttributeValue<string>("defraimp_consigneeaddresscounty");
+			}
+			set
+			{
+				this.OnPropertyChanging("defraimp_consigneeaddresscounty");
+				this.SetAttributeValue("defraimp_consigneeaddresscounty", value);
+				this.OnPropertyChanged("defraimp_consigneeaddresscounty");
+			}
+		}
+
+		/// <summary>
+		/// County
+		/// </summary>
+		[Microsoft.Xrm.Sdk.AttributeLogicalNameAttribute("defraimp_importeraddresscounty")]
+		public string defraimp_importeraddresscounty
+		{
+			get
+			{
+				return this.GetAttributeValue<string>("defraimp_importeraddresscounty");
+			}
+			set
+			{
+				this.OnPropertyChanging("defraimp_importeraddresscounty");
+				this.SetAttributeValue("defraimp_importeraddresscounty", value);
+				this.OnPropertyChanged("defraimp_importeraddresscounty");
+			}
+		}
+
+		/// <summary>
+		/// County
+		/// </summary>
+		[Microsoft.Xrm.Sdk.AttributeLogicalNameAttribute("defraimp_consignoraddresscounty")]
+		public string defraimp_consignoraddresscounty
+		{
+			get
+			{
+				return this.GetAttributeValue<string>("defraimp_consignoraddresscounty");
+			}
+			set
+			{
+				this.OnPropertyChanging("defraimp_consignoraddresscounty");
+				this.SetAttributeValue("defraimp_consignoraddresscounty", value);
+				this.OnPropertyChanged("defraimp_consignoraddresscounty");
+			}
+		}
+
+		/// <summary>
+		/// County
+		/// </summary>
+		[Microsoft.Xrm.Sdk.AttributeLogicalNameAttribute("defraimp_placeoforigincounty")]
+		public string defraimp_placeoforigincounty
+		{
+			get
+			{
+				return this.GetAttributeValue<string>("defraimp_placeoforigincounty");
+			}
+			set
+			{
+				this.OnPropertyChanging("defraimp_placeoforigincounty");
+				this.SetAttributeValue("defraimp_placeoforigincounty", value);
+				this.OnPropertyChanged("defraimp_placeoforigincounty");
+			}
+		}
+
+		/// <summary>
+		/// County
+		/// </summary>
+		[Microsoft.Xrm.Sdk.AttributeLogicalNameAttribute("defraimp_placeofdestinationaddresscounty")]
+		public string defraimp_placeofdestinationaddresscounty
+		{
+			get
+			{
+				return this.GetAttributeValue<string>("defraimp_placeofdestinationaddresscounty");
+			}
+			set
+			{
+				this.OnPropertyChanging("defraimp_placeofdestinationaddresscounty");
+				this.SetAttributeValue("defraimp_placeofdestinationaddresscounty", value);
+				this.OnPropertyChanged("defraimp_placeofdestinationaddresscounty");
+			}
+		}
+
+		/// <summary>
+		/// County
+		/// </summary>
+		[Microsoft.Xrm.Sdk.AttributeLogicalNameAttribute("defraimp_transporteraddresscounty")]
+		public string defraimp_transporteraddresscounty
+		{
+			get
+			{
+				return this.GetAttributeValue<string>("defraimp_transporteraddresscounty");
+			}
+			set
+			{
+				this.OnPropertyChanging("defraimp_transporteraddresscounty");
+				this.SetAttributeValue("defraimp_transporteraddresscounty", value);
+				this.OnPropertyChanged("defraimp_transporteraddresscounty");
 			}
 		}
 		

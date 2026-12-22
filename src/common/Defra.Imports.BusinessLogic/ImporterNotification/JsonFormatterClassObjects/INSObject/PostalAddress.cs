@@ -27,6 +27,12 @@ namespace Defra.Imports.BusinessLogic.ImporterNotification.JsonFormatterClassObj
         public string CityName { get; internal set; }
 
         /// <summary>
+        /// Gets county name.
+        /// </summary>
+        [DataMember(Name = "countyName")]
+        public string CountyName { get; internal set; }
+
+        /// <summary>
         /// Gets postcode code.
         /// </summary>
         [DataMember(Name = "postcodeCode")]
