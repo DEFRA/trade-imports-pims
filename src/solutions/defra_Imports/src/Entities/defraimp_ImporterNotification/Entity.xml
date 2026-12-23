@@ -9150,7 +9150,7 @@
           <AppDefaultValue>-1</AppDefaultValue>
           <OptionSetName>defraimp_purposeofconsignment</OptionSetName>
           <displaynames>
-            <displayname description="Purpose of Consignment" languagecode="1033" />
+            <displayname description="Reason for Import" languagecode="1033" />
           </displaynames>
           <Descriptions>
             <Description description="" languagecode="1033" />

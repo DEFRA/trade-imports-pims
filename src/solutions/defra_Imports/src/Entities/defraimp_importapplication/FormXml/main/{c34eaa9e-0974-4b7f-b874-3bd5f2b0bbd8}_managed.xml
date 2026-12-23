@@ -104,7 +104,7 @@
                     <row>
                       <cell id="{9b65600b-82be-997a-c8a6-08003b32aeb5}" showlabel="true" locklevel="0">
                         <labels>
-                          <label description="Purpose of Consignment" languagecode="1033" />
+                          <label description="Reason for Import" languagecode="1033" />
                         </labels>
                         <control id="defraimp_purposeofconsignment" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="defraimp_purposeofconsignment" disabled="false" uniqueid="{d53dd037-791d-38b9-b17b-68b722490291}" />
                       </cell>

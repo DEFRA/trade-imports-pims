@@ -1,13 +1,13 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Entity xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-  <Name LocalizedName="IPAFFS Document" OriginalName="IPAFFS Document">defraimp_ipaffsdocument</Name>
+  <Name LocalizedName="Document" OriginalName="IPAFFS Document">defraimp_ipaffsdocument</Name>
   <EntityInfo>
     <entity Name="defraimp_ipaffsdocument">
       <LocalizedNames>
-        <LocalizedName description="IPAFFS Document" languagecode="1033" />
+        <LocalizedName description="Document" languagecode="1033" />
       </LocalizedNames>
       <LocalizedCollectionNames>
-        <LocalizedCollectionName description="IPAFFS Documents" languagecode="1033" />
+        <LocalizedCollectionName description="Documents" languagecode="1033" />
       </LocalizedCollectionNames>
       <Descriptions>
         <Description description="" languagecode="1033" />
@@ -480,6 +480,38 @@
               <option value="714100003" ExternalValue="" Color="#0000ff" IsHidden="0">
                 <labels>
                   <label description="Other" languagecode="1033" />
+                </labels>
+                <Descriptions>
+                  <Description description="" languagecode="1033" />
+                </Descriptions>
+              </option>
+              <option value="714100019" Color="#0000ff" IsHidden="0">
+                <labels>
+                  <label description="Other veterinary certificate / veterinary declaration" languagecode="1033" />
+                </labels>
+                <Descriptions>
+                  <Description description="" languagecode="1033" />
+                </Descriptions>
+              </option>
+              <option value="714100020" Color="#0000ff" IsHidden="0">
+                <labels>
+                  <label description="Self-declaration" languagecode="1033" />
+                </labels>
+                <Descriptions>
+                  <Description description="" languagecode="1033" />
+                </Descriptions>
+              </option>
+              <option value="714100021" Color="#0000ff" IsHidden="0">
+                <labels>
+                  <label description="CITES permit/certificate" languagecode="1033" />
+                </labels>
+                <Descriptions>
+                  <Description description="" languagecode="1033" />
+                </Descriptions>
+              </option>
+              <option value="714100022" Color="#0000ff" IsHidden="0">
+                <labels>
+                  <label description="Packing list / species list" languagecode="1033" />
                 </labels>
                 <Descriptions>
                   <Description description="" languagecode="1033" />

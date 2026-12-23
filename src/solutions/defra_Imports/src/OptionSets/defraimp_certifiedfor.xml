@@ -92,5 +92,61 @@
         <Description description="" languagecode="1033" />
       </Descriptions>
     </option>
+    <option value="714100011" Color="#0000ff" IsHidden="0">
+      <labels>
+        <label description="Germinal products" languagecode="1033" />
+      </labels>
+      <Descriptions>
+        <Description description="" languagecode="1033" />
+      </Descriptions>
+    </option>
+    <option value="714100012" Color="#0000ff" IsHidden="0">
+      <labels>
+        <label description="Event or activity near borders" languagecode="1033" />
+      </labels>
+      <Descriptions>
+        <Description description="" languagecode="1033" />
+      </Descriptions>
+    </option>
+    <option value="714100013" Color="#0000ff" IsHidden="0">
+      <labels>
+        <label description="Release into the wild" languagecode="1033" />
+      </labels>
+      <Descriptions>
+        <Description description="" languagecode="1033" />
+      </Descriptions>
+    </option>
+    <option value="714100014" Color="#0000ff" IsHidden="0">
+      <labels>
+        <label description="Dispatch centre" languagecode="1033" />
+      </labels>
+      <Descriptions>
+        <Description description="" languagecode="1033" />
+      </Descriptions>
+    </option>
+    <option value="714100015" Color="#0000ff" IsHidden="0">
+      <labels>
+        <label description="Ornamental aquaculture establishment" languagecode="1033" />
+      </labels>
+      <Descriptions>
+        <Description description="" languagecode="1033" />
+      </Descriptions>
+    </option>
+    <option value="714100016" Color="#0000ff" IsHidden="0">
+      <labels>
+        <label description="Technical use" languagecode="1033" />
+      </labels>
+      <Descriptions>
+        <Description description="" languagecode="1033" />
+      </Descriptions>
+    </option>
+    <option value="714100017" Color="#0000ff" IsHidden="0">
+      <labels>
+        <label description="Live aquatic animals for human consumption" languagecode="1033" />
+      </labels>
+      <Descriptions>
+        <Description description="" languagecode="1033" />
+      </Descriptions>
+    </option>
   </options>
 </optionset>
