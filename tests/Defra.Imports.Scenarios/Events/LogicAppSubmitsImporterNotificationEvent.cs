@@ -23,6 +23,7 @@ namespace Defra.Imports.Scenarios.Events
         private readonly ILogger<LogicAppSubmitsImporterNotificationEvent> logger = logger;
         private ImporterNotificationFaker importerNotificationFaker;
         private bool withHealthCertificate;
+        private bool withDocument;
 
         private ImporterNotificationFaker ImporterNotificationFaker
         {
@@ -49,6 +50,8 @@ namespace Defra.Imports.Scenarios.Events
 
             this.logger.LogInformation("Created Importer Notification {ImporterNotificationId}.", importerNotificationId);
 
+            Guid? documentId = null;
+
             // Created after the notification, not deep inserted: the document's workflow updates the parent, which must already exist.
             if (this.withHealthCertificate)
             {
@@ -60,7 +63,16 @@ namespace Defra.Imports.Scenarios.Events
                 await client.CreateAsync(healthCertificate);
             }
 
-            context.Set(nameof(LogicAppSubmitsImporterNotificationEvent), new Info { ImporterNotificationId = importerNotificationId, ImporterNotification = importerNotification });
+            if (this.withDocument)
+            {
+                var document = new IpaffsDocumentFaker()
+                    .RuleFor(d => d.defraimp_ImporterNotificationId, f => new EntityReference(defraimp_ImporterNotification.EntityLogicalName, importerNotificationId))
+                    .Generate();
+
+                documentId = await client.CreateAsync(document);
+            }
+
+            context.Set(nameof(LogicAppSubmitsImporterNotificationEvent), new Info { ImporterNotificationId = importerNotificationId, ImporterNotification = importerNotification, DocumentId = documentId });
         }
 
         /// <summary>
@@ -77,6 +89,11 @@ namespace Defra.Imports.Scenarios.Events
             /// Gets or sets the created Importer Notification, as generated and submitted by this event (not re-retrieved from Dataverse).
             /// </summary>
             public defraimp_ImporterNotification ImporterNotification { get; set; }
+
+            /// <summary>
+            /// Gets or sets the ID of the Document created by <see cref="Builder.WithDocument"/>, if one was requested. Not set for a health certificate created by <see cref="Builder.WithHealthCertificate"/>.
+            /// </summary>
+            public Guid? DocumentId { get; set; }
         }
 
         /// <summary>
@@ -94,6 +111,7 @@ namespace Defra.Imports.Scenarios.Events
             // Field name/type must match LogicAppSubmitsImporterNotificationEvent.importerNotificationFaker exactly - the base builder copies it across by name.
             private ImporterNotificationFaker importerNotificationFaker;
             private bool withHealthCertificate;
+            private bool withDocument;
 
             /// <summary>
             /// Overrides the faker used to generate the Importer Notification.
@@ -197,6 +215,17 @@ namespace Defra.Imports.Scenarios.Events
             public Builder WithHealthCertificate()
             {
                 this.withHealthCertificate = true;
+
+                return this;
+            }
+
+            /// <summary>
+            /// Configures the Importer Notification to have one Document record, with a Document Type picked at random from <see cref="IpaffsDocumentFaker"/>'s defaults.
+            /// </summary>
+            /// <returns>The builder.</returns>
+            public Builder WithDocument()
+            {
+                this.withDocument = true;
 
                 return this;
             }

@@ -1,7 +1,7 @@
 @issue:US-003
 Feature: View an Importer Notification
 
-@acceptance-criteria:us-003-1 @acceptance-criteria:us-003-2 @issue:US-044 @acceptance-criteria:us-044-4 @issue:US-029 @acceptance-criteria:us-029-7 @issue:US-006 @acceptance-criteria:us-044-1
+@acceptance-criteria:us-003-1 @acceptance-criteria:us-003-2 @issue:US-044 @acceptance-criteria:us-044-4 @issue:US-029 @acceptance-criteria:us-029-7 @issue:US-006 @acceptance-criteria:us-044-1 @issue:61782 @acceptance-criteria:61782-1
 Scenario: A caseworker views an Importer Notification's importer notification details
 	Given I am logged in to the 'EU Imports' app as 'a caseworker'
 	And I have opened an Importer Notification
@@ -39,30 +39,55 @@ Scenario: A caseworker views an Importer Notification's importer notification de
 		# | Commodity Intended For         |
 		# | Consigned Country              |
 	And I do not see the following fields
-		| Field                  |
-		| Purpose of Consignment |
-		| Certified For          |
-		| Number of Packages     |
+		| Field              |
+		| Reason for Import  |
+		| Certified For      |
+		| Number of Packages |
 	And I see a 'Watch Flags <Subgrid_WatchFlags>' subgrid with the following columns
 		| Name | Watch List | Created On |
 	And I see an 'IPAFFS Documents (Importer Notification) <documents_Subgrid>' subgrid with the following columns
 		| Document Type | Document Reference | Document Issue Date | Document URL |
 
-@acceptance-criteria:us-003-1 @acceptance-criteria:us-003-2 @issue:US-044 @acceptance-criteria:us-044-1 @acceptance-criteria:us-044-7
+@acceptance-criteria:us-003-1 @acceptance-criteria:us-003-2 @issue:US-044 @acceptance-criteria:us-044-1 @acceptance-criteria:us-044-7 @issue:61782 @acceptance-criteria:61782-1
 Scenario: A caseworker views an Importer Notification's importer notification details (CHEDA/CVEDA)
 	Given I am logged in to the 'EU Imports' app as 'a caseworker'
 	And I have opened an Importer Notification of type CHEDA or CVEDA
 	When I select the 'Importer Notification Details' tab
 	Then I see the following fields
-		| Field                  |
-		| Purpose of Consignment |
-		| Certified For          |
-		| Number of Packages     |
+		| Field              |
+		| Reason for Import  |
+		| Certified For      |
+		| Number of Packages |
 	And I do not see the following fields
 		| Field               |
 		| Purpose of Movement |
 		| Weight (KG)         |
 		| Imp Type            |
+
+@issue:61782 @acceptance-criteria:61782-2
+Scenario: A caseworker views the available options for an Importer Notification's Certified For field
+	Given I am logged in to the 'EU Imports' app as 'a caseworker'
+	And I have opened an Importer Notification of type CHEDA or CVEDA
+	When I select the 'Importer Notification Details' tab
+	Then I can see the following options in the 'Certified For' field
+		| Option                                      |
+		| Approved Bodies                             |
+		| Breeding / Production                       |
+		| Pets                                        |
+		| Registered Equidae                          |
+		| Slaughter                                   |
+		| Other                                       |
+		| Relaying                                    |
+		| Fattening                                   |
+		| Quarantine                                  |
+		| Circus / Exhibition                         |
+		| Germinal products                           |
+		| Event or activity near borders              |
+		| Release into the wild                       |
+		| Dispatch centre                             |
+		| Ornamental aquaculture establishment        |
+		| Technical use                               |
+		| Live aquatic animals for human consumption  |
 
 @issue:US-044 @acceptance-criteria:us-044-4
 Scenario: A caseworker views an Importer Notification's Health Certificate Attached field when a health certificate document is attached

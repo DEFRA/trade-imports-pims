@@ -12,6 +12,8 @@ namespace Defra.Imports.Specs.StepDefinitions
     using FluentAssertions;
     using Microsoft.Extensions.Logging;
     using Microsoft.Xrm.Sdk;
+    using Microsoft.Xrm.Sdk.Messages;
+    using Microsoft.Xrm.Sdk.Metadata;
     using PowerPlaywright.Framework.Controls.Pcf.Classes;
     using PowerPlaywright.Framework.Pages;
     using Reqnroll;
@@ -231,6 +233,54 @@ namespace Defra.Imports.Specs.StepDefinitions
             await this.NavigateToChildRecordAsync(
                 a => a.WithPermanentAddress(),
                 n => new EntityReference(defraimp_notificationpermanentaddress.EntityLogicalName, n.defraimp_defraimp_importernotification_defraimp_notificationpermanentaddress_ImporterNotificationId.First().Id));
+        }
+
+        /// <summary>
+        /// Submits an Importer Notification with one Document record, and navigates directly to that document.
+        /// </summary>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+        [Given("I have opened a document of an Importer Notification")]
+        public async Task GivenIHaveOpenedADocumentOfAnImporterNotification()
+        {
+            this.powerPlaywrightCtx.Validate();
+
+            var scenario = await new ImporterNotificationScenario.Builder(this.clientFactory, this.loggerProvider)
+                .SubmittedByLogicApp(a => a.WithDocument())
+                .BuildAsync();
+
+            var documentId = scenario.LogicAppSubmitsImporterNotificationEvent.DocumentId!.Value;
+
+            this.powerPlaywrightCtx.ActivePage = await this.recordNavigator.NavigateToRecordAsync(
+                new EntityReference(defraimp_ipaffsdocument.EntityLogicalName, documentId));
+        }
+
+        /// <summary>
+        /// Asserts the options configured for a choice column in Dataverse metadata. Used where the form control is read-only for the persona, so the rendered options cannot be read.
+        /// </summary>
+        /// <param name="columnLogicalName">The column logical name.</param>
+        /// <param name="tableLogicalName">The table logical name.</param>
+        /// <param name="table">The expected options.</param>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+        [Then("the {string} column of the {string} table is configured with the following options")]
+        public Task ThenTheColumnOfTheTableIsConfiguredWithTheFollowingOptions(string columnLogicalName, string tableLogicalName, DataTable table)
+        {
+            this.powerPlaywrightCtx.Validate();
+
+            using var client = this.clientFactory.GetClient(this.powerPlaywrightCtx.ActiveUserId);
+
+            var response = (RetrieveAttributeResponse)client.Execute(new RetrieveAttributeRequest
+            {
+                EntityLogicalName = tableLogicalName,
+                LogicalName = columnLogicalName,
+                RetrieveAsIfPublished = false,
+            });
+
+            var actualOptions = ((EnumAttributeMetadata)response.AttributeMetadata).OptionSet.Options
+                .Select(o => o.Label.UserLocalizedLabel?.Label ?? o.Label.LocalizedLabels.First().Label);
+
+            actualOptions.Should().BeEquivalentTo(table.Rows.Select(r => r[0]), "because the column options should match the expected options");
+
+            return Task.CompletedTask;
         }
 
         /// <summary>
